@@ -15,7 +15,8 @@ local C = NS.Constants
 --   M.PrimaryZone / PrimarySubzone / Close      Finish's pure half (§5.4; the subzone #51 F80)
 --   M.Place                                     a session's "Zone - Subzone" (the lists' Zone, #51 F80)
 --   M.Subzone                                   a subzone text read against its zone (one equal to it is none)
---   M.Pack / Unpack / Log / TrimLog / TrimCap   the packed log and the two caps (§4.3)
+--   M.Pack / Unpack / Log / TrimLog             the packed log and its cap (§4.3)
+--   M.DetailExpired / TrimDetail                the retention's end of a saved session's log and kills
 --   M.Totals / Value / PerHour                  the sums and the rates (§5.3, F8)
 --   M.ApplyGain / SetPrices / ApplyCost / ApplyCurrencyCost      the tallies (§5.5, §5.6, F4)
 --   M.NoteMob / MobSet                          the corpse ring (§5.7)
@@ -386,22 +387,18 @@ function M.Log(s, now, k, ...)
   M.TrimLog(s)
 end
 
---- The saved-sessions cap: while `keep > 0` and there are more, the oldest automatic sessions go
---- first (LH#61, NS.FarmAutoRules.IsAuto), then the oldest of the player's own. Answers how many.
-function M.TrimCap(sessions, keep)
-  local n = (keep and keep > 0) and max(0, #sessions - keep) or 0
-  if n == 0 then return 0 end
-  local isAuto, left, i = NS.FarmAutoRules.IsAuto, n, 1
-  while left > 0 and i <= #sessions do
-    if isAuto(sessions[i]) then
-      table.remove(sessions, i)
-      left = left - 1
-    else
-      i = i + 1
-    end
-  end
-  for _ = 1, left do table.remove(sessions, 1) end
-  return n
+--- Whether saved session `s` ended before `cutoff` and still has a log or kills for the retention to clear.
+function M.DetailExpired(s, cutoff)
+  if s.trimmed or (s.endedAt or s.startedAt or 0) >= cutoff then return false end
+  return #(s.log or {}) > 0 or #(s.kills or {}) > 0
+end
+
+--- Clear a saved session's detail: its log and its kills go, and `trimmed` says so. Its name, times, zones,
+--- items, money, currencies, costs, activity and totals stay, and nothing but the two tabs reads the detail.
+function M.TrimDetail(s)
+  s.log, s.logDropped = {}, 0
+  s.kills, s.killsDropped = nil, nil
+  s.trimmed = true
 end
 
 M.NAME_MAX = 48

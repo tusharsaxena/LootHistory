@@ -212,7 +212,9 @@ local CEIL = {
   tabAgainGoldSummary        = { bytes = 1731500, api = 846, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   tabAgainGoldIncome         = { bytes = 1624700, api = 337, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   tabAgainGoldHistory        = { bytes = 2422000, api = 237, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
-  tabAgainGoldInsights       = { bytes = 1955300, api = 540, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  -- tabAgainGoldInsights api 540 -> 598 at LH-02 (2026-12-30): the week grid reads the days' hours, which the
+  -- fixture now has, and asks the client for each day's weekday (584 on Retail, 586 on Forever).
+  tabAgainGoldInsights       = { bytes = 1955300, api = 598, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   -- api at LH-DEF and LH-TIP (2026-12-29), the larger of the two clients plus 2%: goldBrokerRefresh 7 -> 10, the
   -- default text now asks who the player is and works out the session's change (8 on Retail, 9 on Forever);
   -- goldTooltip 521 -> 547, each arrow's tint is one more skin read and the current character is looked up for its
@@ -221,9 +223,12 @@ local CEIL = {
   -- The gold broker's hover window (2026-12-30), the larger of the two clients plus 2%: made at the first hover (3
   -- frames: itself, the chart's clip and the chart), then filled again over a changed store, where the gold model is
   -- most of the bytes, as it is of goldTooltip's.
-  goldHoverFirst             = { bytes = 1401500, api = 425, frames = 3, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  -- goldHoverFirst 1401500 -> 1443900 and 425 -> 438 (2026-12-30): the window's two rulers, made at the first hover and
+  -- asked for each line's width, so exact amounts fit; 1415519 and 429 measured on Retail plus 2%.
+  goldHoverFirst             = { bytes = 1443900, api = 438, frames = 3, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   goldHover                  = { bytes = 1743600, api = 598, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   goldBrokerRefresh          = { bytes = 1366100, api = 10, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  farmTrimLogin600           = { bytes = 53900, api = 7, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   farmAutoStart200           = { bytes = 237300, api = 85, frames = 9, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
 }
 
@@ -301,6 +306,18 @@ local GOLD_DAYS, GOLD_CHARS = 400, 20
 local GOLD_REASONS = { { "KILL", "i" }, { "QUEST", "i" }, { "SELL", "i" }, { "AH_SOLD", "i" }, { "REPAIR", "o" },
   { "TRAVEL", "o" }, { "AH_BUY", "o" } }
 
+-- Holder `i`'s gold by source on the day `back` days ago, hours included; answers the day's net.
+local function goldDay(NS, day, at, back, i, h)
+  local store, Ledger, net = NS.db.global.goldDaily, NS.Ledger, 0
+  for k, r in ipairs(GOLD_REASONS) do
+    local n, into = 1000 + (back * 7 + i * 13 + k * 31) % 97 * 100, r[2] == "i"
+    Ledger.GoldFlow(store, day, h, r[1], into and "IN" or "OUT", n)
+    net = net + (into and n or -n)
+    if into then Ledger.GoldHour(store, h, at + (i + k) % 6 * 3600, n) end
+  end
+  return net
+end
+
 local function buildGoldFixture(NS, now)
   local g, Ledger = NS.db.global, NS.Ledger
   local holders = { NS.Util.PlayerKey() }
@@ -309,15 +326,10 @@ local function buildGoldFixture(NS, now)
   local today, held = Ledger.DayKey(now), {}
   for i = 1, #holders do held[i] = 1000000 * i end
   for back = GOLD_DAYS - 1, 0, -1 do
-    local day = Ledger.ShiftDay(today, -back)
+    local day, at = Ledger.ShiftDay(today, -back), now - back * 86400
     g.daily[day] = {}
     for i, h in ipairs(holders) do
-      local net = 0
-      for k, r in ipairs(GOLD_REASONS) do
-        local n = 1000 + (back * 7 + i * 13 + k * 31) % 97 * 100
-        Ledger.GoldFlow(g.goldDaily, day, h, r[1], r[2] == "i" and "IN" or "OUT", n)
-        net = net + (r[2] == "i" and n or -n)
-      end
+      local net = goldDay(NS, day, at, back, i, h)
       held[i] = held[i] + net
       g.daily[day][h] = { g = { c = held[i], i = net > 0 and net or nil, o = net < 0 and -net or nil } }
     end
@@ -394,6 +406,28 @@ local function checkFarmAuto(NS, Bud, now)
   NS.FarmAutoNotice:Remove(F:Active())
   g.farm, farm.auto = savedFarm, savedAuto
   F:Reconcile()
+end
+
+-- The login prune's farm half (LH-03, 2026-12-30): 600 saved sessions over six characters, none ever deleted
+-- by a count, and 540 of them past the retention at once, the first login on this version at its worst.
+local function checkFarmTrim(NS, Bud, now)
+  local g, F = NS.db.global, NS.Farm
+  local saved = g.farm
+  local function fill()
+    g.farm = {}
+    for c = 1, 6 do
+      local list = {}
+      for i = 1, 100 do
+        local at = now - (101 - i) * 9 * 86400
+        list[i] = { id = i, startedAt = at - 3600, endedAt = at, log = { "1|m|5|KILL" }, kills = { "1|7|Boar|1|5|0|1|" } }
+      end
+      g.farm["C" .. c .. "-R"] = { sessions = list, nextId = 101 }
+    end
+  end
+  Bud:frame("farmTrimLogin600", function()
+    assert(F:TrimDetail(now - 90 * 86400) == 540, "farmTrimLogin600: 90 of each hundred are past the retention")
+  end, { iters = 3, budget = 5, setup = fill, ceilings = ceil("farmTrimLogin600") })
+  g.farm = saved
 end
 
 -- The sessions list's first open (LootHistory#62), on a window nothing in the run has built: the panel beside
@@ -691,6 +725,7 @@ return function(NS, mocks, frames)
 
   checkGold(NS, Bud, now, mocks)
   checkFarmAuto(NS, Bud, now)
+  checkFarmTrim(NS, Bud, now)
 
   api.restore()
   return Bud:finish(true)

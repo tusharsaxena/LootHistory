@@ -423,7 +423,8 @@ The [Timeline](#timeline-tab) still charts gold beside everything else, one line
 losses** or **Record gold**, `GT.Unavailable` puts it in place of the page, and Export says it in chat.
 
 **On a broker bar.** `modules/GoldBroker.lua` is a second LibDataBroker object, `LootHistoryGold`: the
-current character's gold and the session's change as its text (**Gold broker text** picks), a left click for
+current character's gold and the session's change as its text (**Gold broker text** picks), the change behind a
+green fat up arrow or a red fat down one, a left click for
 Summary and a right click for the Gold settings page. It reads the saved record, so test mode and a simulation do
 not show on it.
 
@@ -432,8 +433,8 @@ button to the object's `OnEnter`, as EllesmereUI's data bars and Bazooka do. It 
 a header each, **Characters**, **Gold, last 30 days** and **Change, everyone**: a bar for each character, the current one first and the others by gold, fifteen at most, each against the largest; the Warband
 bank with a bar of its own on Retail; the mail on its way; everyone's gold over the last 30 days as a filled line,
 from the day the record began when that is later; and **Change, everyone**, the eight periods with a bar from one
-shared zero, a loss to its left. The total, the line and the changes count the Warband bank. Held gold drops its copper, a change
-is whole gold from 10 gold on. A display that only offers its own tooltip gets the text version, `GB.Lines`: the
+shared zero, a loss to its left; a thin line marks that zero while any period is a loss. The total, the line and the changes count the Warband bank. Every amount is exact, in gold,
+silver and copper, and the window grows from 300 px to what its widest line needs, 480 px at most (the owner, 2026-12-30). Both hovers mark a change with the same arrows (`GP.Arrow`) and nothing moved with a dash. A display that only offers its own tooltip gets the text version, `GB.Lines`: the
 current character, the others under a separator, the totals and the eight periods, for this character and for all.
 
 **Repaint.** One bus target for every gold page: `HoldingsChanged`, `HistoryChanged` and `SettingsChanged`
@@ -458,9 +459,9 @@ between your own characters is in none of them, which the footer says.
 - **Profit by character**, those who made or lost something; left out when one character is picked.
 - **Average profit by weekday**: each weekday's profit over how often it came in the days counted. Left out
   under seven days.
-- **When you earn gold**: the week by hour, the copper earned in each. It is read from the single gold rows of
-  the history, so the line under its heading says from which day they are kept. `GN:Grid` walks the history
-  once and keeps the grid until a row, the period or the character changes.
+- **When you earn gold**: the week by hour, the copper earned in each. It is summed from the hours
+  kept with each day, which no retention clears; the line under its heading says from which day they go. For
+  Session `GN:Grid` walks the history's gold rows instead, once, until a row or the character changes.
 
 A list that is left out closes the gap: the next one takes its place, two abreast. The bars are this file's
 own, because the library's bar rows have no column for a share; the value column is as wide as the list's

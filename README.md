@@ -6,7 +6,7 @@
 <br>
 [![License](https://img.shields.io/badge/License-MIT-orange)](LICENSE)
 [![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)](https://github.com/tusharsaxena/WowAddonStandards)
-[![Tests](https://img.shields.io/badge/Tests-3996%2F3996_passing-green)](docs/automated-tests/RESULTS.md)
+[![Tests](https://img.shields.io/badge/Tests-4015%2F4015_passing-green)](docs/automated-tests/RESULTS.md)
 
 ![Loot History: Every item you loot, and where it came from](https://media.forgecdn.net/attachments/2505/236/loothistory-showcase-webp.webp)
 
@@ -152,6 +152,7 @@ The value shown throughout the History table and Insights is the higher of an it
 | Do I need another addon to see auction values? | Only if you want them. Prices come from **Auctionator**, **TSM** or **OribosExchange** if you have one installed. With none, every value falls back to the vendor sell price. The value shown is always the higher of the two. |
 | How do I stop tracking one specific item, or force-track one below my threshold? | Use the **Filters** tab in settings. Blacklist an item (by id, name or a shift-clicked link) to skip it from now on. Whitelist one to always record it, even if it's below **Minimum quality**, from a source unticked under **Capture > Record data from**, or a quest item. Both lists only affect future loots and never touch rows you already have. |
 | Does Export send my loot anywhere? | No. It opens a box with the text for you to copy by hand. Nothing leaves the game. |
+| How long is everything kept? | Loot records stay for 90 days unless you change **Keep history for** on the settings' **History** tab. Gold and your saved farm sessions are kept for good; only a session's **Log** and **Kills** tabs are cleared with the old records. |
 | How do I wipe everything and start clean? | `/lh purge` deletes all history, and asks you to confirm first. To reset your settings but keep the history, use `/lh resetall`, or **Reset all settings** on the Master controls tab. Both reset only the profile you're on. |
 | What is `/lh test` for? | It shows sample data in every part (History, Insights and Gold, the toasts, the farm windows and sessions, and the holdings tooltip), so you can see how they look before you have real loot. The **Test mode** box on Master controls is the same switch. For one part alone, name it: `/lh history test`, `/lh toast test`, `/lh farm test` or `/lh tooltip test` (or `/lh test history` and so on). `/lh toast test edge` shows the rarer toasts instead: a reputation loss, a level-up, and a currency and a skill-up at their caps. It's never saved, and it clears when you run the command again, untick the box, or enter combat. |
 | Does `/lh sim` change my history? | No. A simulation records into a scratch copy that's thrown away when it stops, so your history, holdings and Timeline are exactly as they were. While it runs, purging, deleting a row and forgetting a character are refused. |

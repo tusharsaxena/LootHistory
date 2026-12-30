@@ -1047,6 +1047,8 @@ function Database:PruneOld()
     NS.db.global.history = kept
     fireHistoryChanged()
   end
+  -- The same cutoff ends an older farm session's Log and Kills detail; the session itself is never pruned.
+  if NS.Farm and NS.Farm.TrimDetail then NS.Farm:TrimDetail(cutoff) end
   if NS.State.debug and NS.Debug then
     NS.Debug("Prune", "retention %sd: removed %s rows", tostring(days), tostring(removed))
   end

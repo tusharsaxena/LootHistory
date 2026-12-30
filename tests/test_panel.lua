@@ -512,7 +512,7 @@ test("Farm page: the strip is General, Auto start, then Activity, each drawing i
   assertEqual(ctx.activeTab, "General", "General first")
   assertTrue(findByLabel(created, "Show in the HUD") ~= nil, "General draws Show in the HUD")
   assertTrue(findByLabel(created, "Headline value") == nil, "and no retired Headline value (F3)")
-  assertTrue(findByLabel(created, "Sessions kept per character (0 = all)") ~= nil, "and the cap")
+  assertTrue(findByLabel(created, "Sessions kept per character (0 = all)") == nil, "and no cap")
   assertTrue(findByLabel(created, "Mobs looted") == nil, "but no activity line")
   assertTrue(findByLabel(created, "Offer a farm session in instances") == nil, "nor the instance offer (LH#61)")
   local auto = clickTab(panel, ctx, 2)
@@ -529,21 +529,16 @@ test("Farm page: the strip is General, Auto start, then Activity, each drawing i
   panel:Hide()
 end)
 
-test("Farm page: Defaults restores every Farm row and leaves Sessions kept per character", function()
-  -- farm spec §9.3: page-wide (options-ui-§13), and the account-wide cap is reset-exempt (D18).
-  local f, g = NS.db.profile.settings.farm, NS.db.global
-  local savedKeep = g.farmKeep
+test("Farm page: Defaults restores every Farm row", function()
+  -- farm spec §9.3: page-wide (options-ui-§13).
+  local f = NS.db.profile.settings.farm
   show(farmPanel())
   NS.Schema:Set("settings.farm.hudBasis", "net")
   NS.Schema:Set("settings.farm.activity.deaths", true)
-  NS.Schema:Set("settings.farm.keep", 250)
   NS.FarmPage.ctx.panel.defaultsOnClick()
   assertEqual(f.hudBasis, "gross", "a General row back to its default")
   assertEqual(f.activity.deaths, false, "an Activity row too")
-  assertEqual(g.farmKeep, 250, "the cap stays as it is")
-  assertEqual(NS.FarmPage.DEFAULTS_TOOLTIP, "Restores every setting on the Farm page to its default. "
-    .. "Sessions kept per character is account-wide and stays as it is.")
-  NS.Schema:Set("settings.farm.keep", savedKeep)
+  assertEqual(NS.FarmPage.DEFAULTS_TOOLTIP, "Restores every setting on the Farm page to its default.")
   farmPanel():Hide()
 end)
 

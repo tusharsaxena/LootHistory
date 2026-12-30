@@ -386,6 +386,7 @@ local function buildGold(records, holdings, daily, days, now)
     end
     bookGoldDay({ store = store, day = days[n], left = left }, chars, rows[days[n]], n)
   end
+  NS.Ledger.FillGoldHours(store, records or {})   -- When you earn gold: the sample's own rows
   return { daily = store, since = days[GOLD_SINCE], session = sampleSession(holdings, now) }
 end
 

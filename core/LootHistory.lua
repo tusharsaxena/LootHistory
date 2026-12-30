@@ -192,8 +192,6 @@ function addon:OnEnterWorld(_, _, isReload)
       NS.Rollup:SeedOnce(time())
       NS.Rollup:Prune(time())
     end
-    -- Gold by source keeps the rollup's days (#60).
-    if NS.GoldStore and NS.GoldStore._hook then NS.GoldStore:Prune(time()) end
   end)
   NS.AfterOutOfCombat(20, function()
     -- The simulator refuses to start until this has run (req-lh-sim §5.1 item 9): the prune, the

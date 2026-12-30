@@ -16,7 +16,6 @@ local GS = NS.GoldStore
 
 local Ledger = NS.Ledger
 
-local DAY = 86400
 local WARBAND = NS.Constants.WARBAND_HOLDER
 
 -- Session-only: the counter readers cache against, whether this load's record has begun, and whether
@@ -92,8 +91,8 @@ end
 --- The same from the saved record, whatever a simulation is doing.
 function GS:SavedSession() return liveSession() end
 
---- A counter that moves whenever a figure could: a flow, a mail balance, a gold balance, the session, a
---- prune or a forget. Readers cache against it.
+--- A counter that moves whenever a figure could: a flow, a mail balance, a gold balance, the session or a
+--- forget. Readers cache against it.
 function GS:Rev() return rev end
 
 --- Something the figures read has changed.
@@ -131,8 +130,9 @@ function GS:OnWrite(row, delta, isNew)
   local dir, holder, qty = NS.Util.RowDir(row), NS.Util.RowHolder(row), delta or 0
   if not holder or qty <= 0 or (dir ~= "IN" and dir ~= "OUT") then return end
   local ts = (isNew ~= false) and row.ts or time()
-  local reason = row.source or "OTHER"
-  Ledger.GoldFlow(self:Store(), Ledger.DayKey(ts), holder, reason, dir, qty)
+  local reason, store = row.source or "OTHER", self:Store()
+  Ledger.GoldFlow(store, Ledger.DayKey(ts), holder, reason, dir, qty)
+  if Ledger.GoldEarned(dir, reason) then Ledger.GoldHour(store, holder, ts, qty) end
   addToSession(self, holder, reason, dir, qty)
   self:Touch()
 end
@@ -202,7 +202,8 @@ function GS:BeforeSession(holder, copper, write)
   self._before = nil
 end
 
--- ── forget, prune and the one-time backfill ──────────────────────────────────────────────────
+-- ── forget and the one-time backfills ────────────────────────────────────────────────────────
+-- Nothing prunes the record (owner ruling, 2026-12-30), whatever either retention says.
 
 --- Drop a holder from every day and from the running session. Answers the number of day cells dropped.
 function GS:ForgetHolder(holder)
@@ -212,19 +213,6 @@ function GS:ForgetHolder(holder)
   return Ledger.ForgetHolderGold(self:Store(), holder)
 end
 
---- The rollup's retention (db.global.rollupRetentionDays, 0 = Always), run beside NS.Rollup:Prune
---- from the login deferral. Live-only: it names the saved store and never touches a simulation's.
-function GS:Prune(now)
-  self:Touch()
-  local g = global()
-  local days = g and g.rollupRetentionDays
-  if not days or days == 0 or not g.goldDaily then return 0 end
-  local cutoff = Ledger.DayKey((now or time()) - days * DAY)
-  local removed = Ledger.PruneGold(g.goldDaily, cutoff)
-  if g.goldSince and g.goldSince < cutoff then g.goldSince = cutoff end
-  debug("retention %dd: removed %d days", days, removed)
-  return removed
-end
 
 -- The oldest stored row's day, and whether any row is gold.
 local function historySpan(rows)
@@ -306,6 +294,14 @@ function GS.Migrate(g)
   end
   g.goldDaily = store
   return used
+end
+
+--- The v27 step's gold half: the hours earned (`h`) filled from every row still stored, before the write
+--- hook is on, so nothing is counted twice. It rewrites no other field. Running it again changes nothing.
+--- Answers the number of holder-days filled.
+function GS.FillHours(g)
+  g.goldDaily = g.goldDaily or {}
+  return Ledger.FillGoldHours(g.goldDaily, g.history or {}, g.goldZero and g.goldZero.doubt)
 end
 
 -- A write hook, not a bus subscription, like the rollup's: the stand-down proof is behavioral (a row

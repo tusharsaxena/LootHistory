@@ -23,7 +23,6 @@ GB.NAME = "LootHistoryGold"
 
 local ICON = "Interface\\Icons\\INV_Misc_Coin_01"
 local MAX_CHARS = 15   -- the current character's line included
-local ARROW_SIZE = 10
 local NO_CHANGE = "\226\128\148"
 
 local function coins(copper) return NS.Compat.CoinMarkup(copper) end
@@ -33,6 +32,11 @@ local function coins(copper) return NS.Compat.CoinMarkup(copper) end
 local function textMode()
   local s = NS.db and NS.db.profile and NS.db.profile.settings
   return s and s.gold and s.gold.text or "charSession"
+end
+
+-- A change that is not 0: an arrow in place of the sign and the amount, both in the skin's color `token`.
+local function arrowed(n, token)
+  return NS.GoldTip.Arrow(n, token) .. NS.SkinEscape(token) .. coins(math.abs(n)) .. "|r"
 end
 
 --- What the bar reads: `mode` "account" everyone's gold, "char" this character's, "charSession" that and
@@ -45,7 +49,7 @@ function GB.Text(mode, model)
   local change = model:Change("session", me)
   local n = change and change.profit or 0
   if n == 0 then return text end
-  return text .. "  " .. NS.SkinEscape(n > 0 and "sem.good" or "sem.bad") .. (n > 0 and "+" or "-") .. coins(math.abs(n)) .. "|r"
+  return text .. "  " .. arrowed(n, n > 0 and "sem.good" or "sem.bad")
 end
 
 -- ── the tooltip ──────────────────────────────────────────────────────────────────────────────
@@ -82,15 +86,10 @@ local function addTotals(out, model)
   out[#out + 1] = { L["Total"], coins(model:Balance()), total = true }
 end
 
--- A period's change: an arrow in place of the sign, both in the skin's green or red; nothing moved is a
--- plain dash. The arrow is a texture, because the game's fonts carry no arrow glyph.
+-- A period's change; nothing moved is a plain dash.
 local function changeText(n)
   if n == 0 then return NO_CHANGE end
-  local token = n > 0 and "sem.goodAlt" or "sem.badAlt"
-  local r, g, b = NS.SkinColor(token)
-  local arrow = n > 0 and NS.IconMarkup("arrow-up", "Interface\\Buttons\\Arrow-Up-Up", ARROW_SIZE, r, g, b)
-    or NS.IconMarkup("arrow-down", "Interface\\Buttons\\Arrow-Down-Up", ARROW_SIZE, r, g, b)
-  return arrow .. " " .. NS.SkinEscape(token) .. coins(math.abs(n)) .. "|r"
+  return arrowed(n, n > 0 and "sem.goodAlt" or "sem.badAlt")
 end
 
 -- One line for each period under a heading; `holder` nil is everyone.

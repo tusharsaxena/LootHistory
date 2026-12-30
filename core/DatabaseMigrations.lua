@@ -399,6 +399,26 @@ local function eachStoredFeed(perFeed)
   return n
 end
 
+-- v26 -> v27 helper (2026-12-30): the default retention went from 30 days to 90. AceDB strips a value
+-- equal to its default at logout, so most accounts store none and follow the new default by themselves;
+-- a 30 that is literally stored moves here, and any other value is the player's. It writes 90, never nil:
+-- AceDB has already copied the defaults into this raw table, so a nil would read as no value until the
+-- next load. Both figures are frozen here, as V14_TABS is.
+local V26_RETENTION, V27_RETENTION = 30, 90
+
+local function raiseDefaultRetention(g)
+  if g.retentionDays ~= V26_RETENTION then return 0 end
+  g.retentionDays = V27_RETENTION
+  return 1
+end
+
+-- "Sessions kept per character" is retired: every saved farm session stays.
+local function dropFarmKeep(g)
+  if g.farmKeep == nil then return 0 end
+  g.farmKeep = nil
+  return 1
+end
+
 local MIGRATIONS = {
   -- v1 -> v2: point-in-time filtering (removed soft-add/soft-delete). Strip the retired
   -- per-record `viaWhitelist` flag; rows are never hidden/resurrected after capture. Non-
@@ -567,6 +587,9 @@ local MIGRATIONS = {
   { to = 25, apply = function() return splitFarmInsightsView() end },
   -- v25 -> v26 (#60): gold by source per day, filled once from the stored rows (GoldStore.Migrate). Rewrites no row; idempotent.
   { to = 26, apply = function(g) return NS.GoldStore.Migrate(g) end },
+  -- v26 -> v27 (2026-12-30): a stored retention of 30 days, the old default, becomes 90; the gold record
+  -- gains the hours earned, filled from the stored rows (GoldStore.FillHours). Idempotent.
+  { to = 27, apply = function(g) return raiseDefaultRetention(g) + dropFarmKeep(g) + NS.GoldStore.FillHours(g) end },
 }
 
 -- The runner's target (savedvariables-§1): the ladder's highest step, which is the version a migrated

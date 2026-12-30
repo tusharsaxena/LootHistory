@@ -43,11 +43,12 @@ if type(StaticPopupDialogs) == "table" then
     preferredIndex = 3,
   }
   -- The "Keep history for" confirm (settings/Schema.lua, S:OnRetentionChanged): raised only when
-  -- a shorter retention would delete records. %s = the new retention's label, %s = the count.
+  -- a shorter retention would delete records or clear farm sessions' detail. %s = the new retention's
+  -- label, %s = what it would do, in whole sentences.
   -- No is not a mere dismissal: it writes the previous retention back, so nothing is deleted at
   -- the next login either.
   StaticPopupDialogs["KA0S_LOOTHISTORY_PRUNE"] = {
-    text = "Shorten 'Keep history for' to %s? %s older records will be deleted. This cannot be undone.",
+    text = "Shorten 'Keep history for' to %s? %s This cannot be undone.",
     button1 = YES or "Yes",
     button2 = NO or "No",
     -- The confirm of a settings row's change: an accept that lands in combat is refused through the

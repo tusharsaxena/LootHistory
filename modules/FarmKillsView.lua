@@ -319,11 +319,12 @@ function View:Show(s)
   self.s, self.mode = s, FKV.Mode()
   local m = FKV.Model(s)
   self.sessionValue = m.sessionValue
-  self.strip:SetText(FKV.StripText(m.summary))
+  self.strip:SetText(s.trimmed and "" or FKV.StripText(m.summary))   -- a cleared session's kills are not 0
   if self.groupBy then self.groupBy:SelectValue(self.mode) end
   self.flatHost:SetShown(self.mode == "none")
   self.groupHost:SetShown(self.mode ~= "none")
   local list = self:Current()
+  list.spec.empty = select(2, FKV.Cleared(s)) or L["No kills yet."]
   if self.mode == "none" then
     list:Relayout()
     list:SetData(m.entries)
@@ -337,9 +338,18 @@ end
 --- The rows the shown list holds, in its sort (never the unfolded kills).
 function View:Rows() return self:Current():Data() end
 
---- The note under the tab: a session saved before kills were recorded says so; a trimmed record says
+--- What the Log and Kills tabs say of a session whose detail the retention cleared, and the line where
+--- their rows were; nil for any other. It names no day count: the setting may have changed since.
+function FKV.Cleared(s)
+  if not s.trimmed then return nil end
+  return L["Cleared with old history (Keep history for). The session's totals are kept."], L["Cleared with old history."]
+end
+
+--- The note under the tab: a cleared session says so; a session saved before kills were recorded says so; a trimmed record says
 --- how many it shows; otherwise what cannot be seen.
 function FKV.Note(s)
+  local cleared = FKV.Cleared(s)
+  if cleared then return cleared end
   if s.kills == nil then return L["This session was saved before kills were recorded."] end
   if (s.killsDropped or 0) > 0 then
     return (L["Showing the most recent %s kills."]):format(FM().Grouped(NS.Constants.FARM.KILL_CAP))

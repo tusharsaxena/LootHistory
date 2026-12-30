@@ -1,6 +1,6 @@
 -- tests/test_farm_model.lua — modules/FarmModel.lua, farm mode's pure session model (#39, farm spec
 -- docs/superpowers/specs/2026-11-27-39-farm-mode-design.md §4.3, §5.2, §5.3, §5.5, §5.6, §5.9, §13):
--- the clock, zone banking, Finish's pure half, the packed log and its trims, the saved-sessions cap,
+-- the clock, zone banking, Finish's pure half, the packed log and its trims, the detail trim,
 -- totals and rates (with the mockup's goldens), the gain and cost tallies and their source rule, the
 -- corpse ring, the best-per-zone star and the display formatters. Plain tables only: no client, no
 -- store, no bus.
@@ -319,31 +319,22 @@ test("FarmModel TrimLog: batches of 100 past 2100 while open (2101 -> 2001), exa
   assertEqual((FM().Unpack(s.log[#s.log])), 0, "a stamp before the start reads 0")
 end)
 
-test("FarmModel TrimCap: drops the oldest past keep; keep 0 keeps all", function()
-  local list = {}
-  for i = 1, 103 do list[i] = { id = i } end
-  assertEqual(FM().TrimCap(list, 100), 3)
-  assertEqual(#list, 100); assertEqual(list[1].id, 4, "oldest first")
-  assertEqual(FM().TrimCap(list, 0), 0); assertEqual(#list, 100)
-  assertEqual(FM().TrimCap(list, 100), 0)
-end)
-
-test("FarmModel TrimCap: automatic sessions go first, oldest first; one the player took over does not", function()
-  -- red under: a trim by age alone, which lets automatic runs push out the player's own.
-  local list = {}
-  for i = 1, 10 do list[i] = { id = i } end
-  list[4].auto, list[7].auto = "loot", "loot"
-  list[2].auto, list[2].owned = "loot", true
-  local function ids()
-    local out = {}
-    for i, s in ipairs(list) do out[i] = s.id end
-    return table.concat(out, ",")
+test("FarmModel TrimDetail: the log and the kills go, everything else stays", function()
+  local s = FM().New(T0, 1, "A-R", "MAGE", "Duskwood", "Raven Hill")
+  FM().Log(s, T0 + 5, "m", 800, "KILL"); s.money.KILL = 800; s.kills[1] = "5|1|x|1|800|0|1|"
+  FM().Bank(s, T0 + 600); FM().Close(s, "manual", T0 + 600)
+  local before = NS.Util.DeepCopy(s)
+  assertFalse(FM().DetailExpired(s, T0 + 600), "ended at the cutoff: kept, as a row of that second is")
+  assertTrue(FM().DetailExpired(s, T0 + 601))
+  FM().TrimDetail(s)
+  assertEqual(#s.log, 0); assertEqual(s.kills, nil); assertEqual(s.trimmed, true)
+  assertFalse(FM().DetailExpired(s, T0 + 601), "once")
+  for k, v in pairs(before) do
+    if k ~= "log" and k ~= "logDropped" and k ~= "kills" and k ~= "killsDropped" then
+      assertEqual(type(v) == "table" and NS.Util.DeepCopy(v) ~= nil and type(s[k]) or s[k], type(v) == "table" and "table" or v, k)
+    end
   end
-  assertEqual(FM().TrimCap(list, 9), 1); assertEqual(ids(), "1,2,3,5,6,7,8,9,10")
-  assertEqual(FM().TrimCap(list, 8), 1); assertEqual(ids(), "1,2,3,5,6,8,9,10")
-  assertEqual(FM().TrimCap(list, 7), 1); assertEqual(ids(), "2,3,5,6,8,9,10", "then the oldest")
-  list[5].auto = "instance"
-  assertEqual(FM().TrimCap(list, 4), 3); assertEqual(ids(), "5,6,9,10", "both kinds in one trim")
+  assertEqual(FM().Value(s.totals, "ah", "gross"), 800)
 end)
 
 -- ── totals and rates ─────────────────────────────────────────────────────────────────────────

@@ -5,20 +5,13 @@ local C = NS.Constants
 -- Load-time reads: defaults/ loads above this file, and settings/Schema.lua below it appends SF.Rows()
 -- beside the Toasts rows, before its runtime is built (LootHistory.toc).
 local PD = NS.defaults.profile
-local GD = NS.defaults.global
 
 -- The Farm page's rows (#39, farm spec docs/superpowers/specs/2026-11-27-39-farm-mode-design.md §9.2;
--- D23). Three tabs, General first (options-ui-§13/§14): how the session counts and keeps, and the farm
+-- D23). Three tabs, General first (options-ui-§13/§14): how the session counts, and the farm
 -- panel; then when a session starts by itself (LH#61) or is offered on entering an instance (D37); then
 -- which activity lines the panel and the summary draw.
--- Every row's default READS defaults/Profile.lua, or defaults/Global.lua for the account-wide cap
--- (savedvariables-§2), and every write sends SETTINGS_CHANGED `farm`, which the companion panel, the
+-- Every row's default READS defaults/Profile.lua (savedvariables-§2), and every write sends SETTINGS_CHANGED `farm`, which the companion panel, the
 -- Details window, the Farm tab and the instance offer (modules/FarmOffer.lua) hear.
---
--- `settings.farm.keep` is ACCOUNT-WIDE (D18, the D6 reasoning): it deletes saved sessions every
--- profile shares, so its own get/set read and write `global.farmKeep`, S.RESET_EXEMPT names it, and no
--- profile event, profile reset or page Defaults moves it. Lowering it past what is saved asks first
--- (SF.OnKeepChanged, the `S:OnRetentionChanged` / `ConfirmRetention` shape).
 
 local PAGE = "Farm"
 SF.PAGE = PAGE
@@ -52,8 +45,8 @@ SF.GROUP_OPTIONS = { { value = "none", text = "No groups" }, { value = "zone", t
 SF.KILLS_GROUP_OPTIONS = { { value = "none", text = "None" }, { value = "mob", text = "Mob" },
   { value = "subzone", text = "Subzone" }, { value = "zone", text = "Zone" }, { value = "block", text = "10-minute block" } }
 
--- General is two subjects, so each has its subsection heading (options-ui-§7): how a session counts
--- and how many are kept, then the farm panel (its auto-show, its lock and its HUD basis; settings rework
+-- General is two subjects, so each has its subsection heading (options-ui-§7): how a session counts,
+-- then the farm panel (its auto-show, its lock and its HUD basis; settings rework
 -- 2026-12-09, D5). Each subgroup's rows are declared contiguous.
 SF.SESSION_SUBGROUP = "Session"
 SF.PANEL_SUBGROUP = "Farm panel"
@@ -70,21 +63,6 @@ local function generalRows(out)
     label = "Pause after idle (minutes, 0 = off)",
     tooltip = "Stops the clock after this many minutes without a gain, and takes those minutes off the "
       .. "clock. Your next gain or Resume starts it again." })
-  r(SF.SESSION_SUBGROUP, "keep", { type = "number", widget = "Slider", min = 0, max = 500, step = 10, default = GD.farmKeep,
-    label = "Sessions kept per character (0 = all)",
-    tooltip = "Account-wide: shared by every profile. When a session finishes, the oldest sessions past "
-      .. "this count are deleted, automatic ones first. Lowering it asks first.",
-    get = function()
-      local g = NS.db and NS.db.global
-      return g and g.farmKeep
-    end,
-    set = function(v)
-      local g = NS.db and NS.db.global
-      if not g then return end
-      if SF._confirmed == nil then SF._confirmed = g.farmKeep end
-      g.farmKeep = v
-    end,
-    onChange = function(v) SF.OnKeepChanged(v) end })
   r(SF.PANEL_SUBGROUP, "showPanelOnStart", { type = "bool", widget = "CheckBox", label = "Show the panel when a session starts",
     tooltip = "Opens the farm panel when you start a session. Sessions that start by themselves follow Open "
       .. "the farm panel too on the Auto start tab. Default: on." })
@@ -286,94 +264,4 @@ function SF.Rows()
   autoRows(out)
   activityRows(out)
   return out
-end
-
--- ── Sessions kept per character: confirm before a lower cap deletes (§9.2) ───────────────────
---
--- The write still goes through Schema:Set first (architecture-§5); the row's onChange counts what
--- the new cap would drop over every character in the saved store (Farm:CountOverCap) and, when that
--- is anything, raises KA0S_LOOTHISTORY_FARM_TRIM naming the count. Accept trims every character
--- (Farm:OnKeepChanged). Cancel writes the last CONFIRMED cap back, quietly, and says so. With no
--- StaticPopup_Show (headless) it trims at once. `SF._confirmed` is the cap the player last agreed
--- to, seeded by the row's own `set` from the store it is about to overwrite; `restoring` keeps the
--- write-back from raising a second confirm.
-local restoring = false
-local TRIM_REFUSED = "Trim farm sessions"
-
-local function keepLabel(v)
-  if v == 0 then return "all" end
-  return tostring(v)
-end
-
-local function kept()
-  if SF._confirmed == nil then return GD.farmKeep end
-  return SF._confirmed
-end
-
---- Write `v` through the seam without re-entering OnKeepChanged, then redraw the settings panel.
-local function writeQuietly(v)
-  restoring = true
-  local ok, err = pcall(NS.Schema.Set, NS.Schema, "settings.farm.keep", v)
-  restoring = false
-  if not ok then error(err, 0) end
-  if NS.Panel and NS.Panel.Refresh then NS.Panel:Refresh() end
-end
-SF._writeQuietly = writeQuietly   -- tests only
-
-local function sendChanged()
-  if NS.bus then NS.bus:SendMessage(NS.MSG.SETTINGS_CHANGED, "farm") end
-end
-
---- The keep row's onChange. Trims only once the player has confirmed, or when nothing can ask.
-function SF.OnKeepChanged(v)
-  if restoring then return end
-  local Farm = NS.Farm
-  local n = (Farm and v and v > 0) and Farm:CountOverCap(v) or 0
-  if n == 0 then SF._confirmed = v; return sendChanged() end
-  if NS.SimBlocks(TRIM_REFUSED) then return writeQuietly(kept()) end
-  if type(StaticPopup_Show) ~= "function" then
-    Farm:OnKeepChanged(v)
-    SF._confirmed = v
-    return sendChanged()
-  end
-  StaticPopup_Show("KA0S_LOOTHISTORY_FARM_TRIM", v, n, { keep = v })
-end
-
---- KA0S_LOOTHISTORY_FARM_TRIM's two answers. Accept stores the cap the player agreed to (the store may
---- have moved while the popup was open) and trims to it; cancel restores the last confirmed cap.
-function SF.ConfirmKeep(v, accepted)
-  if accepted and NS.SimBlocks(TRIM_REFUSED) then return writeQuietly(kept()) end
-  if accepted then
-    local g = NS.db and NS.db.global
-    if g and g.farmKeep ~= v then writeQuietly(v) end
-    if NS.Farm then NS.Farm:OnKeepChanged(v) end
-    SF._confirmed = v
-    return sendChanged()
-  end
-  local keep = kept()
-  writeQuietly(keep)
-  NS.Format("sessions kept at %s; no sessions were deleted.", keepLabel(keep))
-end
-
-if type(StaticPopupDialogs) == "table" then
-  -- %d = the new cap, %d = the saved sessions it deletes. Cancel is not a mere dismissal: it writes
-  -- the previous cap back, so the next finish trims nothing either.
-  StaticPopupDialogs["KA0S_LOOTHISTORY_FARM_TRIM"] = {
-    text = "Keep %d sessions per character? This deletes %d saved sessions.",
-    button1 = NS.L["Delete"],
-    button2 = NS.L["Cancel"],
-    -- The confirm of a settings row's change: an accept that lands in combat is refused through the
-    -- library (options-ui-§2) and takes the Cancel path, so the last confirmed cap is back and no
-    -- session is deleted.
-    OnAccept = function(_, data)
-      SF.ConfirmKeep(data.keep, not NS.Options.RefuseInCombat("trim", "farm sessions"))
-    end,
-    -- A newer value re-shows this popup with reason "override": not the player's Cancel.
-    OnCancel = function(_, data, reason)
-      if reason == "override" then return end
-      SF.ConfirmKeep(data.keep, false)
-    end,
-    timeout = 0, whileDead = true, hideOnEscape = true, showAlert = true,
-    preferredIndex = 3,
-  }
 end

@@ -22,7 +22,7 @@ NS.defaults.global = {
   -- "§warband" holder currently owns; daily[day][holder][thingKey] is the sparse rollup Phase 3 reads.
   holdings = {},
   daily = {},
-  -- Gold by source per day (schema v26, modules/GoldStore.lua): goldDaily[day][holder] = { r, m }.
+  -- Gold by source per day (schema v26, modules/GoldStore.lua): goldDaily[day][holder] = { r, m, h }.
   -- goldSince, goldZero and goldSession beside it are deliberately NOT declared, as ledgerSince is not.
   goldDaily = {},
   -- ledgerSince (ts the v11 step ran), resetPrompt (nil | "reset" | "kept") and resetPromptPending
@@ -32,7 +32,8 @@ NS.defaults.global = {
   -- decision D6): it decides what the login prune deletes from the shared history, so a profile
   -- switch, copy or reset must never change it. The schema row `settings.retentionDays` reads and
   -- writes this key through its own get/set (settings/Schema.lua).
-  retentionDays = 30,
+  -- 90 since schema v27 (30 before).
+  retentionDays = 90,
   rollupRetentionDays = 0,   -- the Timeline's daily rollup: 0 = Always (spec §11)
   -- rollupSeeded (ts of the one-time seed, modules/Rollup.lua) is deliberately NOT declared, for
   -- the reason ledgerSince is not: AceDB strips a value equal to its default.
@@ -43,9 +44,5 @@ NS.defaults.global = {
   -- like the history, account-wide so an open session on one character survives playing another.
   -- Additive and backfilled by AceDB, so no migration step is owed.
   farm = {},
-  -- "Sessions kept per character" (D18; 0 = keep all). ACCOUNT-WIDE, outside every profile, for
-  -- retentionDays' reason (D6): the cap deletes recorded sessions, so a profile switch, copy or reset
-  -- must never move it. The schema row `settings.farm.keep` reads and writes this key (M4.5).
-  farmKeep = 100,
   -- debug is session-only (NS.State.debug), never persisted here.
 }

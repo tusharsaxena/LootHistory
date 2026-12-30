@@ -357,34 +357,39 @@ function Ledger.RollupFlow(daily, day, holder, key, dir, qty)
   end
 end
 
--- Newest close per (holder, key) across `days` (sorted ascending), as last[holder][key].
-local function lastCloses(daily, days)
-  local last = {}
-  for _, day in ipairs(days) do
-    for holder, things in pairs(daily[day]) do
-      local h = last[holder] or {}
-      last[holder] = h
-      for key, cell in pairs(things) do
-        if cell.c ~= nil then h[key] = cell.c end
+-- Drop every cell but gold's from one day, and the holders and the day itself when nothing is left.
+-- Each dropped close goes into last[holder][key]. Answers 1 when a cell went, else 0.
+local function pruneDay(daily, day, last)
+  local dropped = 0
+  local holders = daily[day]
+  for holder, things in pairs(holders) do
+    for key, cell in pairs(things) do
+      if key ~= "g" then
+        last[holder] = last[holder] or {}
+        if cell.c ~= nil then last[holder][key] = cell.c end
+        things[key], dropped = nil, 1
       end
     end
+    if next(things) == nil then holders[holder] = nil end
   end
-  return last
+  if next(holders) == nil then daily[day] = nil end
+  return dropped
 end
 
--- Drop days before `cutoffDay`. What a pruned day knew that the Timeline still needs is each
--- thing's last close -- without it a balance that did not move after the cutoff would draw nothing
--- until its next change -- so the newest pruned close is folded onto the cutoff day, unless that
--- day already has a close of its own (which is newer). In/out tallies are not folded.
+-- Drop what days before `cutoffDay` hold of items and currencies. Gold's cells, and so the days that hold
+-- one, are never dropped (owner ruling, 2026-12-30): the Gold tab's All time reads their closes. What a
+-- pruned day knew that the Timeline still needs is each thing's last close -- without it a balance that did
+-- not move after the cutoff would draw nothing until its next change -- so the newest pruned close is
+-- folded onto the cutoff day, unless that day already has a close of its own (which is newer). In/out
+-- tallies are not folded. Answers the number of days that lost something.
 function Ledger.PruneDaily(daily, cutoffDay)
   local old = {}
   for day in pairs(daily) do
     if day < cutoffDay then old[#old + 1] = day end
   end
-  if #old == 0 then return 0 end
   table.sort(old)
-  local last = lastCloses(daily, old)
-  for _, day in ipairs(old) do daily[day] = nil end
+  local last, removed = {}, 0
+  for _, day in ipairs(old) do removed = removed + pruneDay(daily, day, last) end
   for holder, things in pairs(last) do
     for key, c in pairs(things) do
       local d = daily[cutoffDay]
@@ -392,7 +397,7 @@ function Ledger.PruneDaily(daily, cutoffDay)
       if not (cell and cell.c ~= nil) then Ledger.RollupClose(daily, cutoffDay, holder, key, c) end
     end
   end
-  return #old
+  return removed
 end
 
 function Ledger.ForgetHolderDaily(daily, holder)
@@ -497,10 +502,11 @@ end
 
 -- ── Gold by source per day (issue #60) ───────────────────────────────────────────────────────
 --
--- goldDaily[day][holder] = { r = { [reason] = { i, o } }, m = copper }, sparse: `reason` is the row's
--- source, `i` / `o` the copper that came in and went out under it that day (absent when 0), and `m`
--- the gold in the mail to the holder from own characters at the end of the day (absent when that day
--- never changed it). The rollup's `g` cells keep the closes; this store says where the gold came from.
+-- goldDaily[day][holder] = { r = { [reason] = { i, o } }, h = { [hour] = copper }, m = copper }, sparse:
+-- `reason` is the row's source, `i` / `o` the copper that came in and went out under it that day (absent
+-- when 0), `h` the copper earned in each hour (0-23, GoldEarned's rule), and `m` the gold in the mail to
+-- the holder from own characters at the end of the day (absent when that day never changed it). The
+-- rollup's `g` cells keep the closes; this store says where the gold came from. No retention prunes it.
 
 local function goldCell(store, day, holder)
   local d = store[day]
@@ -526,28 +532,19 @@ function Ledger.GoldFlow(store, day, holder, reason, dir, qty)
   Ledger.AddFlow(h.r, reason, dir, qty)
 end
 
-function Ledger.GoldMail(store, day, holder, copper)
-  goldCell(store, day, holder).m = copper
+-- Whether a gold flow is earned: a gain from outside the player's own characters.
+function Ledger.GoldEarned(dir, reason) return dir == "IN" and not HOLDER_MOVE_REASON[reason] end
+
+-- Add `qty` earned at `ts` to its hour of that day.
+function Ledger.GoldHour(store, holder, ts, qty)
+  if not (qty and qty > 0) then return end
+  local cell, hour = goldCell(store, Ledger.DayKey(ts), holder), tonumber(date("%H", ts))
+  cell.h = cell.h or {}
+  cell.h[hour] = (cell.h[hour] or 0) + qty
 end
 
--- Drop days before `cutoffDay`. The tallies go; each holder's last mail balance is carried onto the
--- cutoff day, unless that day has one of its own, as PruneDaily carries the closes. An empty mailbox
--- needs no carrying: no `m` reads as none. Answers the number of days dropped.
-function Ledger.PruneGold(store, cutoffDay)
-  local old = {}
-  for day in pairs(store) do if day < cutoffDay then old[#old + 1] = day end end
-  table.sort(old)
-  local mail = {}
-  for _, day in ipairs(old) do
-    for holder, h in pairs(store[day]) do if h.m then mail[holder] = h.m end end
-    store[day] = nil
-  end
-  for holder, copper in pairs(mail) do
-    local d = store[cutoffDay]
-    local own = d and d[holder] and d[holder].m
-    if copper > 0 and own == nil then Ledger.GoldMail(store, cutoffDay, holder, copper) end
-  end
-  return #old
+function Ledger.GoldMail(store, day, holder, copper)
+  goldCell(store, day, holder).m = copper
 end
 
 function Ledger.ForgetHolderGold(store, holder)
@@ -586,4 +583,30 @@ function Ledger.BackfillGold(rows, since)
     end
   end
   return store, used
+end
+
+-- Whether stored row `r` counts in the hours: earned gold with a holder, and none of the warband's false
+-- swings from up to `doubt`, the last day one may be on (nil: no doubt; BackfillGold leaves them out too).
+local function hourRow(r, doubt)
+  if NS.Util.RowKind(r) ~= "GOLD" or not r.ts then return false end
+  local holder = NS.Util.RowHolder(r)
+  if not (holder and Ledger.GoldEarned(NS.Util.RowDir(r), r.source)) then return false end
+  return not (doubt and holder == NS.Constants.WARBAND_HOLDER and Ledger.DayKey(r.ts) <= doubt)
+end
+
+-- Fill the hours of `store` from `rows`, on every day they reach back to. A holder-day that has hours
+-- already is left as it is, so filling again adds nothing twice and takes nothing away. Answers the number
+-- of holder-days filled.
+function Ledger.FillGoldHours(store, rows, doubt)
+  local fresh, n = {}, 0
+  for _, r in ipairs(rows) do
+    if hourRow(r, doubt) then Ledger.GoldHour(fresh, NS.Util.RowHolder(r), r.ts, r.quantity) end
+  end
+  for day, holders in pairs(fresh) do
+    for holder, cell in pairs(holders) do
+      local own = goldCell(store, day, holder)
+      if own.h == nil then own.h, n = cell.h, n + 1 end
+    end
+  end
+  return n
 end

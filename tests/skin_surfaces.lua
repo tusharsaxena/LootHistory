@@ -302,7 +302,10 @@ return function(NS, mocks)
     local GT, GM, F = NS.GoldTab, NS.GoldModel, dofile("tests/gold_support.lua")
     local live, state = GM.Live, { period = GT.state.period, char = GT.state.char }
     later(function() GM.Live, GT.state.period, GT.state.char = live, state.period, state.char end)
-    local model = GM.New(F.src())
+    local src = F.src()
+    NS.Ledger.FillGoldHours(src.gold,
+      { { kind = "GOLD", dir = "IN", source = "QUEST", quantity = 900000, char = F.A, ts = F.at("2026-12-28", 11) } })
+    local model = GM.New(src)
     GM.Live, GT.state.period, GT.state.char = function() return model end, period, nil
     local pane = fresh(mod, keys)
     pane:SetSize(900, 400)
@@ -323,13 +326,9 @@ return function(NS, mocks)
 
   local function build_goldInsights()
     local GN = NS.GoldInsights
-    local state, rows = { period = GN.state.period, char = GN.state.char }, NS.Database.ActiveHistory
-    local at = dofile("tests/gold_support.lua").at("2026-12-28", 11)
-    later(function() GN.state.period, GN.state.char, NS.Database.ActiveHistory = state.period, state.char, rows end)
+    local state = { period = GN.state.period, char = GN.state.char }
+    later(function() GN.state.period, GN.state.char = state.period, state.char end)
     GN.state.period, GN.state.char = "month", nil
-    NS.Database.ActiveHistory = function()
-      return { { kind = "GOLD", dir = "IN", source = "QUEST", quantity = 900000, char = NS.Util.PlayerKey(), ts = at } }
-    end
     return goldPage(GN, { "pane", "scroll", "content", "cards", "note", "reach", "empty", "heads", "charts", "bars",
       "bare", "view", "lists", "sinceNote", "week", "gridKey", "grid" })
   end

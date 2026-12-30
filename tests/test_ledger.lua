@@ -347,25 +347,40 @@ end)
 test("Ledger: PruneDaily drops old days and folds each thing's last close onto the cutoff day", function()
   -- Review Focus 3
   local d = {
-    ["2026-01-01"] = { ["A-R"] = { g = { c = 10, i = 10 }, ["i:7"] = { c = 3 } } },
-    ["2026-02-01"] = { ["A-R"] = { g = { c = 40 } } },
+    ["2026-01-01"] = { ["A-R"] = { ["c:9"] = { c = 10, i = 10 }, ["i:7"] = { c = 3 } } },
+    ["2026-02-01"] = { ["A-R"] = { ["c:9"] = { c = 40 } } },
     ["2026-06-01"] = { ["A-R"] = { ["i:7"] = { c = 9 } } },
   }
   assertEqual(NS.Ledger.PruneDaily(d, "2026-05-01"), 2)
   assertEqual(d["2026-01-01"], nil); assertEqual(d["2026-02-01"], nil)
-  assertEqual(d["2026-05-01"]["A-R"].g.c, 40, "the newest pruned close is the one carried")
-  assertEqual(d["2026-05-01"]["A-R"].g.i, nil, "flows are history, not state: never carried")
+  assertEqual(d["2026-05-01"]["A-R"]["c:9"].c, 40, "the newest pruned close is the one carried")
+  assertEqual(d["2026-05-01"]["A-R"]["c:9"].i, nil, "flows are history, not state: never carried")
   assertEqual(d["2026-05-01"]["A-R"]["i:7"].c, 3, "carried to the cutoff even though June has a close")
   assertEqual(d["2026-06-01"]["A-R"]["i:7"].c, 9, "days at or after the cutoff are untouched")
 end)
 
 test("Ledger: PruneDaily never overwrites a close already on the cutoff day", function()
   local d = {
-    ["2026-01-01"] = { ["A-R"] = { g = { c = 10 } } },
-    ["2026-05-01"] = { ["A-R"] = { g = { c = 77, o = 3 } } },
+    ["2026-01-01"] = { ["A-R"] = { ["i:7"] = { c = 10 } } },
+    ["2026-05-01"] = { ["A-R"] = { ["i:7"] = { c = 77, o = 3 } } },
   }
   NS.Ledger.PruneDaily(d, "2026-05-01")
-  assertEqual(d["2026-05-01"]["A-R"].g.c, 77); assertEqual(d["2026-05-01"]["A-R"].g.o, 3)
+  assertEqual(d["2026-05-01"]["A-R"]["i:7"].c, 77); assertEqual(d["2026-05-01"]["A-R"]["i:7"].o, 3)
+end)
+
+test("Ledger: PruneDaily never drops gold, nor the day that holds it", function()
+  -- red under: the whole day dropped, or the last gold close folded onto the cutoff day a second time
+  local d = {
+    ["2026-01-01"] = { ["A-R"] = { g = { c = 10, i = 10 }, ["i:7"] = { c = 3 } }, ["B-R"] = { ["i:7"] = { c = 1 } } },
+    ["2026-02-01"] = { ["A-R"] = { g = { c = 40, o = 2 } } },
+  }
+  assertEqual(NS.Ledger.PruneDaily(d, "2026-05-01"), 1, "only a day that lost something counts")
+  local cell = d["2026-01-01"]["A-R"].g
+  assertEqual(cell.c, 10); assertEqual(cell.i, 10)
+  assertEqual(d["2026-01-01"]["A-R"]["i:7"], nil); assertEqual(d["2026-01-01"]["B-R"], nil)
+  assertEqual(d["2026-02-01"]["A-R"].g.o, 2)
+  assertEqual(d["2026-05-01"]["A-R"].g, nil); assertEqual(d["2026-05-01"]["A-R"]["i:7"].c, 3)
+  assertEqual(NS.Ledger.PruneDaily(d, "2026-05-01"), 0, "and the next login finds nothing old")
 end)
 
 test("Ledger: PruneDaily with nothing old is a no-op", function()

@@ -41,9 +41,9 @@ end
 local function dump(v)
   if type(v) ~= "table" then return tostring(v) end
   local keys, out = {}, {}
-  for k in pairs(v) do keys[#keys + 1] = tostring(k) end
-  table.sort(keys)
-  for _, k in ipairs(keys) do out[#out + 1] = k .. "=" .. dump(v[k]) end
+  for k in pairs(v) do keys[#keys + 1] = k end
+  table.sort(keys, function(a, b) return tostring(a) < tostring(b) end)
+  for _, k in ipairs(keys) do out[#out + 1] = tostring(k) .. "=" .. dump(v[k]) end
   return "{" .. table.concat(out, ",") .. "}"
 end
 local function holds(holder, copper)
@@ -64,6 +64,20 @@ case("a gold row counts on its day by reason and direction, an amend by what it 
   assertEqual(g.goldDaily["2026-12-27"][ALPHA].r.KILL.i, 5, "a new row counts on its own day")
   GS():OnWrite(gold(ALPHA, "IN", "KILL", 9, at(2026, 12, 27)), 4, false)
   assertEqual(r.KILL.i, 4, "an amend counts today")
+end)
+
+case("a gain from outside counts in its hour, an amend in the hour it was written", function(g, setTime)
+  local early = at(2026, 12, 28, 9)
+  GS():OnWrite(gold(ALPHA, "IN", "QUEST", 500, early), 500, true)
+  GS():OnWrite(gold(ALPHA, "IN", "KILL", 40, early), 40, true)
+  GS():OnWrite(gold(ALPHA, "OUT", "REPAIR", 30, early), 30, true)
+  for reason in pairs(L().HOLDER_MOVE_REASON) do GS():OnWrite(gold(ALPHA, "IN", reason, 7, early), 7, true) end
+  -- red under: a loss or a move between own characters counted as earned
+  assertEqual(dump(g.goldDaily[TODAY][ALPHA].h), "{9=540}")
+  setTime(at(2026, 12, 29, 0))
+  GS():OnWrite(gold(ALPHA, "IN", "QUEST", 520, early), 20, false)
+  assertEqual(dump(g.goldDaily[TODAY][ALPHA].h), "{9=540}", "the day it began keeps what it had")
+  assertEqual(dump(g.goldDaily["2026-12-29"][ALPHA].h), "{0=20}", "what the amend added, at midnight")
 end)
 
 case("items, moves and nothing count nothing; a row with no holder is its character's", function(g)
@@ -157,6 +171,50 @@ case("Migrate takes a stored warband 0 for unread, unless a withdrawal emptied t
   taken[#taken + 1] = gold(W, "OUT", "OTHER", 50, at(2026, 12, 8))
   assertNil(run(taken, 0).money, "only the newest gold row says")
   assertEqual(run(legacy(1), 900).money, 900, "a balance is a balance")
+end)
+
+-- ── the v26 -> v27 step's hours ──
+
+case("FillHours fills each hour from the stored rows, and leaves a holder-day that has hours alone", function()
+  local function rows()
+    return { gold(ALPHA, "IN", "SELL", 100, at(2026, 11, 2, 9)), gold(ALPHA, "IN", "SELL", 5, at(2026, 12, 6, 9)),
+      gold(ALPHA, "IN", "QUEST", 7, at(2026, 12, 6, 9)), gold(ALPHA, "IN", "ALT_MAIL", 9, at(2026, 12, 6, 9)),
+      gold(ALPHA, "OUT", "REPAIR", 3, at(2026, 12, 6, 9)), { ts = NOW, itemID = 7, quantity = 1 },
+      { kind = "GOLD", quantity = 4, source = "KILL", char = BETA, ts = at(2026, 12, 6, 23) } }
+  end
+  local g = { history = rows(), goldDaily = { ["2026-12-06"] = { [ALPHA] = { r = { SELL = { i = 5 } } } } } }
+  assertEqual(NS.GoldStore.FillHours(g), 3, "holder-days filled")
+  assertEqual(dump(g.goldDaily["2026-12-06"][ALPHA]), "{h={9=12},r={SELL={i=5}}}")
+  assertEqual(dump(g.goldDaily["2026-12-06"][BETA]), "{h={23=4}}")
+  assertEqual(dump(g.goldDaily["2026-11-02"][ALPHA]), "{h={9=100}}", "a day from before the record too")
+  local once = dump(g.goldDaily)
+  -- red under: a second run that adds the same rows again, or that forgets the hours of rows since deleted
+  assertEqual(NS.GoldStore.FillHours(g), 0); assertEqual(dump(g.goldDaily), once)
+  g.history = {}
+  assertEqual(NS.GoldStore.FillHours(g), 0); assertEqual(dump(g.goldDaily), once)
+  assertEqual(NS.GoldStore.FillHours({}), 0, "an empty store is a store")
+end)
+
+case("FillHours leaves out the warband's doubted swings, up to the day of the v26 step", function()
+  local g = { history = { gold(W, "IN", "OTHER", 999, at(2026, 12, 6)), gold(W, "IN", "OTHER", 8, at(2026, 12, 10)) },
+    goldDaily = {}, goldZero = { doubt = "2026-12-06" } }
+  NS.GoldStore.FillHours(g)
+  assertNil(g.goldDaily["2026-12-06"]); assertEqual(g.goldDaily["2026-12-10"][W].h[12], 8)
+end)
+
+case("a store the v26 and v27 steps upgrade in one pass has both, and the hook adds to it once", function(g)
+  local savedVer, savedDays = g.schemaVersion, g.retentionDays
+  g.schemaVersion, g.ledgerSince, g.goldSince, g.goldDaily = 25, at(2026, 12, 1), nil, {}
+  g.history = { gold(ALPHA, "IN", "QUEST", 50) }
+  NS:RunMigrations()
+  local ver = g.schemaVersion
+  g.schemaVersion, g.retentionDays = savedVer, savedDays
+  assertEqual(ver, NS.SCHEMA_VERSION)
+  local cell = g.goldDaily[TODAY][ALPHA]
+  assertEqual(cell.r.QUEST.i, 50); assertEqual(cell.h[12], 50)
+  local row = gold(ALPHA, "IN", "QUEST", 60)
+  GS():OnWrite(row, 10, false)
+  assertEqual(cell.r.QUEST.i, 60); assertEqual(cell.h[12], 60, "the row's old half was the step's")
 end)
 
 -- The warband's closes as `{ [day] = copper }` on the rollup's shape.
@@ -380,6 +438,7 @@ case("a simulation writes its own record and session, never the saved ones", fun
   GS():BeginSession(NOW + 9)
   assertEqual(GS():Session().at, NOW + 5, "one record per simulation")
   assertEqual(NS.SimStores.goldDaily[TODAY][me].r.QUEST.i, 30); assertEqual(s.r[me].QUEST.i, 30)
+  assertEqual(NS.SimStores.goldDaily[TODAY][me].h[12], 30, "and its own hours")
   assertEqual(GS():Since(), TODAY)
   NS.SimStores.goldDaily, NS.SimStores.goldSession = nil, nil
   assertEqual(dump(g), before, "the saved account store is byte-identical")
@@ -395,30 +454,38 @@ case("test mode's sample is read, never written", function(g)
   assertTrue(GS():ActiveStore() == g.goldDaily)
 end)
 
--- ── prune, forget, purge, stand-down ──
+-- ── retention, forget, purge, stand-down ──
 
-case("Prune follows the rollup's retention, carries the mail balance and moves goldSince", function(g)
-  g.goldDaily = { ["2026-11-18"] = { [ALPHA] = { m = 7, r = { QUEST = { i = 1 } } }, [BETA] = { m = 0 } },
-    ["2026-12-27"] = { [ALPHA] = { r = { QUEST = { i = 2 } } } } }
-  g.goldSince = "2026-11-01"
-  g.rollupRetentionDays = 0
-  assertEqual(GS():Prune(NOW), 0); assertTrue(g.goldDaily["2026-11-18"] ~= nil, "0 keeps every day")
-  g.rollupRetentionDays = 30
-  assertEqual(GS():Prune(NOW), 1)
-  assertNil(g.goldDaily["2026-11-18"])
-  assertEqual(g.goldDaily["2026-11-28"][ALPHA].m, 7); assertNil(g.goldDaily["2026-11-28"][ALPHA].r)
-  assertNil(g.goldDaily["2026-11-28"][BETA], "an empty mailbox is not carried")
-  assertEqual(g.goldDaily["2026-12-27"][ALPHA].r.QUEST.i, 2)
-  assertEqual(g.goldSince, "2026-11-28")
-  g.goldSince = "2026-12-20"; GS():Prune(NOW)
-  assertEqual(g.goldSince, "2026-12-20", "a later start stays")
-end)
-
-case("PruneGold keeps a mail balance the cutoff day already has", function()
-  local store = { ["2026-11-01"] = { [ALPHA] = { m = 7 } }, ["2026-11-02"] = { [ALPHA] = { m = 9 } },
-    ["2026-11-28"] = { [ALPHA] = { m = 0 } } }
-  assertEqual(L().PruneGold(store, "2026-11-28"), 2)
-  assertEqual(store["2026-11-28"][ALPHA].m, 0)
+case("the login's prunes leave every gold figure as it was, however short both retentions are", function(g)
+  local old = { "2025-02-03", "2026-10-06" }
+  g.daily = { [old[1]] = { [ALPHA] = { g = { c = 100 }, ["i:7"] = { c = 4 } } }, [old[2]] = { [ALPHA] = { g = { c = 700 } } } }
+  g.goldDaily = { [old[2]] = { [ALPHA] = { r = { QUEST = { i = 600 } }, h = { [9] = 600 }, m = 7 } } }
+  g.goldSince, g.rollupRetentionDays = old[2], 90
+  g.history = { gold(ALPHA, "IN", "QUEST", 600, at(2026, 10, 6, 9)) }
+  holds(ALPHA, 700)
+  local saved = { g.retentionDays, NS.State.cleanupDone, NS.AfterOutOfCombat, NS.Rollup._hook, GS()._hook }
+  g.retentionDays, NS.State.cleanupDone = 7, false
+  NS.Rollup._hook, GS()._hook = NS.Rollup._hook or {}, GS()._hook or {}
+  local function figures()
+    GS():Touch()
+    local model, out = NS.GoldModel.Real(), {}
+    for _, p in ipairs({ "all", "year", "lastmonth" }) do
+      out[#out + 1] = p .. dump(model:Insights(p)) .. dump(model:EarnGrid(p))
+    end
+    return table.concat(out, "\n")
+  end
+  local before, jobs = figures(), {}
+  NS.AfterOutOfCombat = function(sec, fn) jobs[sec] = fn; return {} end
+  local savedAfter = NS.After
+  NS.After = function() return {} end
+  local ok, err = pcall(function() NS.addon:OnEnterWorld("PLAYER_ENTERING_WORLD", true, false); jobs[5]() end)
+  NS.After = savedAfter
+  g.retentionDays, NS.State.cleanupDone, NS.AfterOutOfCombat, NS.Rollup._hook, GS()._hook =
+    saved[1], saved[2], saved[3], saved[4], saved[5]
+  if not ok then error(err, 0) end
+  assertEqual(#g.history, 0, "the row went"); assertNil(g.daily[old[1]][ALPHA]["i:7"], "and the item's day")
+  -- red under: either prune taking a gold day
+  assertEqual(figures(), before); assertEqual(g.goldSince, old[2]); assertEqual(g.goldDaily[old[2]][ALPHA].m, 7)
 end)
 
 case("forgetting a character takes it off every day and out of the session", function(g)

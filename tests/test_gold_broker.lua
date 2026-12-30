@@ -16,10 +16,10 @@ local function plain(s) return (s:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
 
 -- A period's change as the tooltip draws it: the arrow in the skin's color, then the amount in it.
 local function arrowed(token, name, fallback, copper)
-  return NS.IconMarkup(name, fallback, 10, NS.SkinColor(token)) .. " " .. NS.SkinEscape(token) .. coins(copper) .. "|r"
+  return NS.IconMarkup(name, fallback, 14, NS.SkinColor(token)) .. " " .. NS.SkinEscape(token) .. coins(copper) .. "|r"
 end
-local function up(copper) return arrowed("sem.goodAlt", "arrow-up", "Interface\\Buttons\\Arrow-Up-Up", copper) end
-local function down(copper) return arrowed("sem.badAlt", "arrow-down", "Interface\\Buttons\\Arrow-Down-Up", copper) end
+local function up(copper) return arrowed("sem.goodAlt", "ph:arrow-fat-up", "Interface\\Buttons\\Arrow-Up-Up", copper) end
+local function down(copper) return arrowed("sem.badAlt", "ph:arrow-fat-down", "Interface\\Buttons\\Arrow-Down-Up", copper) end
 
 -- An object that counts what is written to it, as LibDataBroker's attribute proxy sees every write.
 local function countingLdb()
@@ -99,8 +99,9 @@ test("gold broker: the text is the account's gold, this character's, or that and
   withBroker(function(_, _, m)
     assertEqual(GB.Text("account", m), coins(590 * G), "the 10 in the mail counts")
     assertEqual(GB.Text("char", m), coins(420 * G))
-    assertEqual(plain(GB.Text("charSession", m)), coins(420 * G) .. "  +" .. coins(30 * G))
-    assertTrue(GB.Text("charSession", m):find(NS.SkinEscape("sem.good"), 1, true) ~= nil, "a gain is green")
+    -- LH-05. red under: a "+" typed before the change, or the thin arrow.
+    assertEqual(GB.Text("charSession", m), coins(420 * G) .. "  "
+      .. arrowed("sem.good", "ph:arrow-fat-up", "Interface\\Buttons\\Arrow-Up-Up", 30 * G))
   end)
 end)
 
@@ -108,9 +109,8 @@ test("gold broker: a session's loss is red, and no change shows the gold alone",
   local src = F.src()
   src.session.start[A] = 450 * G; src.session.r = {}
   withBroker(function(_, _, m)
-    local text = GB.Text("charSession", m)
-    assertEqual(plain(text), coins(420 * G) .. "  -" .. coins(30 * G))
-    assertTrue(text:find(NS.SkinEscape("sem.bad"), 1, true) ~= nil)
+    assertEqual(GB.Text("charSession", m), coins(420 * G) .. "  "
+      .. arrowed("sem.bad", "ph:arrow-fat-down", "Interface\\Buttons\\Arrow-Down-Up", 30 * G))
   end, { session = src.session })
   src.session.start[A] = 420 * G
   withBroker(function(_, _, m) assertEqual(GB.Text("charSession", m), coins(420 * G)) end, { session = src.session })
@@ -166,7 +166,7 @@ test("gold broker: after a reload the session's change shows as soon as the logi
   if not ok then error(err, 0) end
   assertEqual(before, coins(900 * G), "the scan has not run")
   -- red under: the gold alone until something moves, because no holding changed in the scan
-  assertEqual(after, coins(900 * G) .. "  +" .. coins(5 * G))
+  assertEqual(after, coins(900 * G) .. "  " .. plain(arrowed("sem.good", "ph:arrow-fat-up", "", 5 * G)))
 end)
 
 test("gold broker: a burst of holdings messages is one refresh", function()

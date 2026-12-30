@@ -10,10 +10,9 @@ local O = NS.Options
 -- key bindings are on General > Keybindings (O.KeybindingsTab reads NS.BINDINGS); no third copy here.
 --
 -- The page Defaults is page-wide (options-ui-§13): every Farm row back to its default, in one bulk
--- bracket, which the seam's resetExempt veto keeps off `settings.farm.keep` (account-wide, D18).
+-- bracket.
 
-FPg.DEFAULTS_TOOLTIP = "Restores every setting on the Farm page to its default. Sessions kept per "
-  .. "character is account-wide and stays as it is."
+FPg.DEFAULTS_TOOLTIP = "Restores every setting on the Farm page to its default."
 
 --- The page builder (settings/Panel.lua P:Register, after Toasts and before Profiles).
 function FPg.Build(mainCategory)

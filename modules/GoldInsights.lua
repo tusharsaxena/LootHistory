@@ -5,7 +5,7 @@ local GN = NS.GoldInsights
 -- Insights: Gold (issue #60, spec 7.5), the third page under the Insights header: five figure cards, where
 -- the gold came from and went to, the profit by character, the average by weekday and the week grid When
 -- you earn gold. Gold moved between your own characters is in none of them. The figures are NS.GoldModel's
--- (M:Insights, GM.EarnGrid); Cards, Lists and ExportTable are pure over them (tests/test_gold_insights.lua).
+-- (M:Insights, M:EarnGrid); Cards, Lists and ExportTable are pure over them (tests/test_gold_insights.lua).
 --
 -- It has a period and a character of its own, GN.state, apart from the Gold tab's, for the session.
 --
@@ -110,24 +110,25 @@ end
 
 -- ── the week grid's rows ─────────────────────────────────────────────────────────────────────
 
--- The times a period covers. A session starts at its login, and all time is every row there is.
-local function span(model, period)
-  if period == "all" then return nil, nil end
-  local TM, r = NS.TimelineModel, model:Range(period)
-  local from = period == "session" and model.session and model.session.at or TM.DayStart(r.from)
-  return from, TM.DayStart(TM.NextDay(r.to))
+-- The times a session covers: from its login to the end of today.
+local function span(model)
+  local TM, r = NS.TimelineModel, model:Range("session")
+  return model.session and model.session.at or TM.DayStart(r.from), TM.DayStart(TM.NextDay(r.to))
 end
 
---- The week grid of one period and holder over the active history, kept until a row, the dataset, the
---- period or the holder moves: it walks every stored row.
+--- The week grid of one period and holder: the model's, from the gold record. A session's may begin in the
+--- middle of an hour, so it is read from the active history's rows, every one of them, and kept until a row,
+--- the dataset, the session or the holder moves.
 function GN:Grid(model, period, holder)
-  local rows, from, to = NS.Database:ActiveHistory(), span(model, period)
+  if period ~= "session" then return model:EarnGrid(period, holder) end
+  local rows, from, to = NS.Database:ActiveHistory(), span(model)
   local rev, base, amend = NS.Database:Rev()
-  local now = { rows, from or false, to or false, holder or false, rev, base, amend }
+  local now = { rows, from, to, holder or false, rev, base, amend }
   local kept = self.gridKey
   local same = kept ~= nil
   for i = 1, #now do same = same and kept[i] == now[i] end
   if not same then self.gridKey, self.grid = now, NS.GoldModel.EarnGrid(rows, from, to, holder) end
+  self.grid.first = model:EarnedSince(holder)
   return self.grid
 end
 
@@ -274,15 +275,16 @@ local function layoutLists(self, y, w)
   return y
 end
 
--- When you earn gold: the heading, then the line on how far single gains go back with the legend at its
--- right end, then the grid. The line stands above the legend in a window too narrow for both.
+-- When you earn gold: the heading, then the line on how far the hours go back with the legend at its right
+-- end, then the grid. The line stands above the legend in a window too narrow for both.
 local function layoutWeek(self, y, w)
   local ctx, week = self.charts, self.week
   if not (ctx.renderHeatmap and week and next(week.cells)) then return y end
   y = ctx:placeHeader(self.heads.heat, y, PAD)
   local head = self.reach
-  head:SetText(L['Single gold gains go back to %s, as far as "Keep history for" allows.']
-    :format(NS.Util.FormatDate(week.firstTs)))
+  local first = week.first
+  head:SetText(first and L["Gold earned by the hour goes back to %s."]
+    :format(NS.Util.FormatDate(NS.TimelineModel.DayStart(first))) or "")
   head:SetWidth(w)
   put(head, PAD, y, "text.muted")
   if widthOf(head) > w - LEGEND_W then

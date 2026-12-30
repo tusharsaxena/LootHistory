@@ -258,6 +258,8 @@ local SUITES = {
   -- groups and the Insights best tile. After test_farm_tab, with the addon brought up; every case
   -- closes the windows it opened and puts the list's rows back.
   "test_farm_sessions",
+  -- What the retention leaves behind: the v27 step, the gold summaries and the farm sessions' detail.
+  "test_retention",
   -- modules/FarmInsightsView.lua and the Farm tab's Sessions / Insights switch (#48). After
   -- test_farm_tab, with the addon brought up; every case closes the windows it opened.
   "test_farm_insights_view",
