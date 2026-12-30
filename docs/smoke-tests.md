@@ -192,7 +192,7 @@ that has history. **Expected:** no Lua error; `/lh debug on` then `/reload` show
 **INSTALL-10. Keep history for moves from 30 to 90 days once.** Client: both. Log in with a 2.2.0 install that never
 changed **Keep history for**. **Expected:** General > **History** reads **90 days**, no question is asked and no
 row goes. Pick **30 days** (answer **Yes** if it asks), `/reload` → it still reads 30 days. On an install that had 14
-or 60 days, that value is unchanged. **Fail:** 30 days after the upgrade, or your own 30 turned into 90. Result:
+or 60 days, that value is unchanged. **Fail:** 30 days after the upgrade, or your own 30 turned into 90. Result: pass (owner, 2026-12-30)
 
 ## Slash commands
 
@@ -554,7 +554,7 @@ of the seven missing, or no line on Master scale. Result:
 it drops loot records older than this and clears the Log and Kills detail of older farm sessions, gold and farm
 session totals are always kept, default 90 days. Hover **Keep Timeline history for** → daily item and currency
 balances, gold is always kept. On **Farm > General** there is no **Sessions kept per character**, and
-`/lh set settings.farm.keep 50` is refused. Result:
+`/lh set settings.farm.keep 50` is refused. Result: pass (owner, 2026-12-30)
 
 ## Profiles
 
@@ -1004,12 +1004,12 @@ pruned. Result: pass (owner-marked 2026-10-10)
 **CAP-45. The confirm counts farm sessions too.** Client: both. With saved farm sessions older than a week, pick **7
 days** under **Keep history for** → the question names the records that go and how many farm sessions lose their Log
 and Kills detail. **No** → nothing changes. With only old sessions left to clear (every loot row newer than
-that), it still asks, and names the sessions alone. Result:
+that), it still asks, and names the sessions alone. Result: pass (owner, 2026-12-30)
 
 **CAP-46. A question left unanswered deletes nothing.** Client: both. With records older than 7 days, change
 **Keep history for** from 90 to 7 and leave the question open. **Expected:** the dropdown still reads **90 days**.
 `/reload` without answering, wait ten seconds: it still reads **90 days** and no record or farm session detail
-is gone. Result:
+is gone. Result: pass (owner, 2026-12-30)
 
 **CAP-33. Capture reads go through Compat (regression, LootHistory#37).** Kill a mob and loot it,
 open a lockbox, take an item from mail and buy from a vendor → the rows record with the same sources
@@ -3202,24 +3202,24 @@ everyone** does not count the move. On WoW Forever there is no such line. Result
 **All time**, and **Insights > Gold**'s **When you earn gold**, all characters. Set **Keep Timeline history for** to
 90 days and **Keep history for** to 7 days, answer **Yes**, `/reload` and wait ten seconds. **Expected:** every one of those
 figures and the first day of the History line are as before; the Timeline's gold line too. **Fail:** a smaller All time, a line that
-starts later, or an emptier week. Result:
+starts later, or an emptier week. Result: pass (owner, 2026-12-30)
 
 **GOLD-18. When you earn gold counts as it happens.** Client: both. **Insights > Gold** on All time, loot or sell for some gold,
 then look again → the square of this weekday and hour grew by it; gold mailed or traded to your own character adds
-nothing. **Session** shows this login's alone. Result:
+nothing. **Session** shows this login's alone. Result: pass (owner, 2026-12-30)
 
 **GOLD-20. Exact amounts in the hover window (the owner, 2026-12-30).** Client: both, on an EllesmereUI data bar. Hover it.
 **Expected:** the total, every character, the mail and all eight changes read in gold, silver and copper, nothing rounded
 to whole gold (a part that is 0 is left out, as everywhere in Loot History). The window is as wide as that needs: no
 amount touches its bar or a name, and the gold line and the character bars reach both edges. With no loss in the eight
 periods the bars start with no line; with one, a thin line marks zero in every row and the loss runs left of it. **Fail:** `34` gold where
-Gold > Summary shows silver and copper too, a cut-off amount, or a chart narrower than the window. Result:
+Gold > Summary shows silver and copper too, a cut-off amount, or a chart narrower than the window. Result: pass (owner, 2026-12-30)
 
 **GOLD-19. The fat arrows (the owner, 2026-12-30).** Client: both, on an EllesmereUI data bar and, if installed, a display
 that shows its own tooltip. Loot some gold → the bar reads your gold, then a fat green up arrow and the change; repair or
 buy for more than you made → a fat red down arrow. Hover → the same arrows in the window (or the tooltip), a dash on a
 period with no change. **Fail:** a `+` or `-`, a thin arrow, an amount that touches its bar, arrows and amounts
-out of line, or rows further apart than before. Result:
+out of line, or rows further apart than before. Result: pass (owner, 2026-12-30)
 
 **GOLD-13. Gold settings, verb, menu and key.** Client: both. Change both settings on the Gold
 settings page; type `/lh gold`, `/lh gold` again, `/lh gold history`; right-click the minimap button; bind **Toggle
@@ -4749,10 +4749,10 @@ Result:
 older than the retention. **Expected:** **Log** and **Kills** are empty and say *Cleared with old history (Keep history
 for). The session's totals are kept.*, with no totals strip over Kills; Items, Money, Currencies, Costs and Activity
 are full; the session's row, its star and Insights: Farm read as before; Export works on every tab. A newer
-session's Log and Kills are whole. **Fail:** *This session was saved before kills were recorded* on it, or a 0 total. Result:
+session's Log and Kills are whole. **Fail:** *This session was saved before kills were recorded* on it, or a 0 total. Result: pass (owner, 2026-12-30)
 
 **FARM-89. No session is dropped by a count.** Client: both. Finish a farm session → it joins the list and none leaves it; the
-open session's log and kills are never cleared, however long ago it started. Delete one by hand → it goes. Result:
+open session's log and kills are never cleared, however long ago it started. Delete one by hand → it goes. Result: pass (owner, 2026-12-30)
 
 ## Simulator
 
