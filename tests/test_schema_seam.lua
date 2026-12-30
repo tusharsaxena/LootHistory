@@ -440,7 +440,7 @@ settings.recordAppearances | bool | true | nil | nil | nil
 settings.recordCurrency | bool | true | nil | nil | nil
 settings.recordGold | bool | true | nil | nil | nil
 settings.recordReputation | bool | true | nil | nil | nil
-settings.retentionDays | number | 30 | nil | nil | nil
+settings.retentionDays | number | 90 | nil | nil | nil
 settings.rollupRetentionDays | number | 0 | nil | nil | nil
 settings.rowHeight | number | 18 | 14 | 28 | 1
 settings.scale | number | 1 | 0.5 | 2 | 0.05

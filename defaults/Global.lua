@@ -32,7 +32,8 @@ NS.defaults.global = {
   -- decision D6): it decides what the login prune deletes from the shared history, so a profile
   -- switch, copy or reset must never change it. The schema row `settings.retentionDays` reads and
   -- writes this key through its own get/set (settings/Schema.lua).
-  retentionDays = 30,
+  -- 90 since schema v27 (30 before).
+  retentionDays = 90,
   rollupRetentionDays = 0,   -- the Timeline's daily rollup: 0 = Always (spec §11)
   -- rollupSeeded (ts of the one-time seed, modules/Rollup.lua) is deliberately NOT declared, for
   -- the reason ledgerSince is not: AceDB strips a value equal to its default.

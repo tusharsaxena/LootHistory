@@ -131,7 +131,7 @@ test("diagnostics: a changed setting prints as path = value (default); the alway
       "a non-default row prints with its default")
     -- The three rows DX-LH names print at their defaults too.
     assertTrue(find(lines, "settings.enabled = true (true)") ~= nil, "enabled is always printed")
-    assertTrue(find(lines, "settings.retentionDays = 30 (30)") ~= nil, "retention is always printed")
+    assertTrue(find(lines, "settings.retentionDays = 90 (90)") ~= nil, "retention is always printed")
     assertTrue(find(lines, "settings.auction.enabled = true (true)") ~= nil,
       "the AH switch is always printed")
     -- red under: a walk that prints every row, which buries the one a player changed.
