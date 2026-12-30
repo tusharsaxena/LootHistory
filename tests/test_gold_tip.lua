@@ -101,6 +101,28 @@ test("gold tip: the bars share one zero, a loss runs left of it", function()
   end)
 end)
 
+test("gold tip: a gain is a fat up arrow, a loss a fat down arrow, nothing a dash", function()
+  -- LH-05. red under: the thin arrows, a sign beside one, or a mark on a zero.
+  local moved = { session = -10, today = 30, yesterday = 0 }
+  withTip(function(obj, m)
+    m.Change = function(_, p) return { profit = (moved[p] or 0) * G } end
+    obj.OnEnter(button())
+    local said = {}
+    for i, p in ipairs(GM.PERIODS) do said[p] = GP.frame.changes[i].value:GetText() end
+    local function arrow(name, fallback, token) return NS.IconMarkup(name, fallback, 14, NS.SkinColor(token)) .. " " end
+    assertEqual(said.today, arrow("ph:arrow-fat-up", "Interface\\Buttons\\Arrow-Up-Up", "sem.goodAlt") .. coins(30 * G))
+    assertEqual(said.session, arrow("ph:arrow-fat-down", "Interface\\Buttons\\Arrow-Down-Up", "sem.badAlt") .. coins(10 * G))
+    assertEqual(said.yesterday, "\226\128\148")
+  end)
+end)
+
+test("gold tip: both fat arrows are shipped icons, not the fallbacks", function()
+  for _, name in ipairs({ "ph:arrow-fat-up", "ph:arrow-fat-down" }) do
+    assertTrue(NS.Icon(name) ~= nil, name)
+    assertTrue(NS.IconMarkup(name, "fallback", 14):find("fallback", 1, true) == nil, name)
+  end
+end)
+
 test("gold tip: the line's left end is 30 days ago, or the day a younger record began", function()
   withTip(function(_, m)
     local v = GP.View(m)

@@ -1791,13 +1791,15 @@ Total.
 - gold broker: left-click opens Gold: Summary, right-click the gold settings
 - gold broker: stood down it reads Off, listens to nothing, and a click says one line
 
-### test_gold_tip.lua (13)
+### test_gold_tip.lua (15)
 
 - gold tip: amounts drop the small change
 - gold tip: on Retail the Warband bank has its bar after the characters, on WoW Forever no line
 - gold tip: a bank that holds the most sets every bar's length
 - gold tip: gold put in the Warband bank is no loss for everyone, and the line counts it
 - gold tip: the bars share one zero, a loss runs left of it
+- gold tip: a gain is a fat up arrow, a loss a fat down arrow, nothing a dash
+- gold tip: both fat arrows are shipped icons, not the fallbacks
 - gold tip: the line's left end is 30 days ago, or the day a younger record began
 - gold tip: with nothing recorded there is no line and no bar, and no error
 - gold tip: seventeen characters are fifteen bars and '+2 more'
@@ -4589,7 +4591,7 @@ Total.
 | test_layers.lua | 15 |
 | test_launcher.lua | 24 |
 | test_gold_broker.lua | 21 |
-| test_gold_tip.lua | 13 |
+| test_gold_tip.lua | 15 |
 | test_launcher_skin_entry.lua | 2 |
 | test_keybinding.lua | 22 |
 | test_slash.lua | 50 |
@@ -4699,4 +4701,4 @@ Total.
 | test_lizard_sighted.lua | 9 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **4010** |
+| **Total** | **4012** |

@@ -21,7 +21,7 @@ local WIDTH, PAD, GAP = 300, 12, 8
 local SECTION, HEAD_H = 16, 19   -- the space above a section, and its header's own height
 local TITLE_H, LINE_H, BAR_H, HOLDER_H = 30, 16, 4, 23
 local CHART_H, BAR_W, VALUE_W = 48, 96, 84
-local ARROW_SIZE = 10
+local ARROW_SIZE = 14
 local NO_CHANGE = "\226\128\148"
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 
@@ -39,6 +39,14 @@ end
 function GP.Brief(copper)
   local unit = copper >= 10 * GOLD and GOLD or copper >= SILVER and SILVER or 1
   return coins(math.floor(copper / unit + 0.5) * unit)
+end
+
+--- The arrow that stands for the sign of `n` (not 0) in the color `token`, and the space after it: a fat one,
+--- up for a gain. A texture, because the game's fonts carry no arrow glyph. The broker's text and both hovers.
+function GP.Arrow(n, token)
+  local r, g, b = NS.SkinColor(token)
+  if n > 0 then return NS.IconMarkup("ph:arrow-fat-up", "Interface\\Buttons\\Arrow-Up-Up", ARROW_SIZE, r, g, b) .. " " end
+  return NS.IconMarkup("ph:arrow-fat-down", "Interface\\Buttons\\Arrow-Down-Up", ARROW_SIZE, r, g, b) .. " "
 end
 
 local function holderRow(model, holder)
@@ -274,10 +282,7 @@ end
 local function changeText(n)
   if n == 0 then return NO_CHANGE, "gtip.muted" end
   local token = n > 0 and "sem.goodAlt" or "sem.badAlt"
-  local r, g, b = NS.SkinColor(token)
-  local arrow = n > 0 and NS.IconMarkup("arrow-up", "Interface\\Buttons\\Arrow-Up-Up", ARROW_SIZE, r, g, b)
-    or NS.IconMarkup("arrow-down", "Interface\\Buttons\\Arrow-Down-Up", ARROW_SIZE, r, g, b)
-  return arrow .. " " .. GP.Brief(math.abs(n)), token
+  return GP.Arrow(n, token) .. GP.Brief(math.abs(n)), token
 end
 
 local function drawChanges(f, v, y)

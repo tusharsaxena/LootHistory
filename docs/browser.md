@@ -423,7 +423,8 @@ The [Timeline](#timeline-tab) still charts gold beside everything else, one line
 losses** or **Record gold**, `GT.Unavailable` puts it in place of the page, and Export says it in chat.
 
 **On a broker bar.** `modules/GoldBroker.lua` is a second LibDataBroker object, `LootHistoryGold`: the
-current character's gold and the session's change as its text (**Gold broker text** picks), a left click for
+current character's gold and the session's change as its text (**Gold broker text** picks), the change behind a
+green fat up arrow or a red fat down one, a left click for
 Summary and a right click for the Gold settings page. It reads the saved record, so test mode and a simulation do
 not show on it.
 
@@ -433,7 +434,7 @@ a header each, **Characters**, **Gold, last 30 days** and **Change, everyone**: 
 bank with a bar of its own on Retail; the mail on its way; everyone's gold over the last 30 days as a filled line,
 from the day the record began when that is later; and **Change, everyone**, the eight periods with a bar from one
 shared zero, a loss to its left. The total, the line and the changes count the Warband bank. Held gold drops its copper, a change
-is whole gold from 10 gold on. A display that only offers its own tooltip gets the text version, `GB.Lines`: the
+is whole gold from 10 gold on. Both hovers mark a change with the same arrows (`GP.Arrow`) and nothing moved with a dash. A display that only offers its own tooltip gets the text version, `GB.Lines`: the
 current character, the others under a separator, the totals and the eight periods, for this character and for all.
 
 **Repaint.** One bus target for every gold page: `HoldingsChanged`, `HistoryChanged` and `SettingsChanged`
