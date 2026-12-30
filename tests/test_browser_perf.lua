@@ -893,7 +893,8 @@ case("Browser perf: a second /lh diagnostics reads only the rows added since", f
       local out = {}
       for i = before + 1, #(D.buffer or {}) do
         local l = tostring(D.buffer[i].text or D.buffer[i])
-        if l:find("history: by", 1, true) then out[#out + 1] = l end
+        local at = l:find("[Diag] history: by", 1, true)   -- without the clock, which can tick between two reports
+        if at then out[#out + 1] = l:sub(at) end
       end
       return table.concat(out, "\n")
     end
