@@ -2,7 +2,7 @@
 -- docs/superpowers/specs/2026-11-27-39-farm-mode-design.md §5, §11, §13): store routing and
 -- Reconcile (no session, no registration), the GAIN receiver through the feed's real senders, the
 -- pauses, the cost hook, the logout intent, suspend and restore, the activity notifications, the
--- zone, death and AFK rows, the price pass, the F6 discard, the saved-sessions cap and the verbs.
+-- zone, death and AFK rows, the price pass, the F6 discard and the verbs.
 --
 -- After tests/test_dispatch.lua, with the whole addon brought up (tests/test_disabled.lua). Every case
 -- runs on a scratch db.global.farm (and, where it writes rows, a scratch history and daily store),
@@ -46,7 +46,7 @@ end
 --- is open and put every store, the clock and the session flags back.
 local function world(body)
   local g = NS.db.global
-  local saved = { g.farm, g.history, g.daily, g.farmKeep, NS.State.farmLogoutIntent, F._containerAt }
+  local saved = { g.farm, g.history, g.daily, NS.State.farmLogoutIntent, F._containerAt }
   g.farm, g.history, g.daily = {}, {}, {}
   clock.t = T0
   local ok, err
@@ -60,8 +60,8 @@ local function world(body)
     end)
   end)
   NS.GainFeed:ResetState()
-  g.farm, g.history, g.daily, g.farmKeep, NS.State.farmLogoutIntent, F._containerAt =
-    saved[1], saved[2], saved[3], saved[4], saved[5], saved[6]
+  g.farm, g.history, g.daily, NS.State.farmLogoutIntent, F._containerAt =
+    saved[1], saved[2], saved[3], saved[4], saved[5]
   if not ok then error(err, 0) end
 end
 
@@ -849,7 +849,7 @@ test("Farm: during a perf capture pause, resume and finish refuse and leave the 
   end)
 end)
 
--- ── finishing, the cap and the verbs ─────────────────────────────────────────────────────────
+-- ── finishing and the verbs ─────────────────────────────────────────────────────────────────
 
 test("Farm: a session with nothing logged is discarded on one line (F6)", function()
   world(function(g)
@@ -860,9 +860,8 @@ test("Farm: a session with nothing logged is discarded on one line (F6)", functi
   end)
 end)
 
-test("Farm: the finish names the session, its value and its clock, then trims to the cap", function()
+test("Farm: the finish names the session, its value and its clock, and every one is kept", function()
   world(function(g)
-    g.farmKeep = 2
     for n = 1, 3 do
       F:Start()
       clock.t = clock.t + 600
@@ -872,12 +871,8 @@ test("Farm: the finish names the session, its value and its clock, then trims to
         "the chat line draws the coin icons (LH-02)")
     end
     local list = g.farm[me()].sessions
-    assertEqual(#list, 2, "the cap keeps two")
-    assertEqual(list[1].id, 2, "the oldest went")
-    assertEqual(F:CountOverCap(1), 1)
-    assertEqual(F:OnKeepChanged(1), 1)
-    assertEqual(#list, 1)
-    assertEqual(F:OnKeepChanged(0), 0, "0 keeps all")
+    assertEqual(#list, 3, "no count deletes one")
+    assertEqual(list[1].id, 1)
   end)
 end)
 

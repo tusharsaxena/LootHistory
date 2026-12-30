@@ -1006,6 +1006,8 @@ local function paintNote(f, s)
   local text
   if f.tab == "Costs" and not costsTracked() then
     text = L["Costs come from the loss rows History records. Needs Track holdings and losses and Record gold (the General page > Capture)."]
+  elseif f.tab == "Log" and s.trimmed then
+    text = NS.FarmKillsView.Cleared(s)
   elseif f.tab == "Log" and (s.logDropped or 0) > 0 then
     text = (L["Showing the most recent %s lines."]):format(FarmModel.Grouped(C.FARM.LOG_CAP))
   elseif f.tab == KILLS then
@@ -1028,6 +1030,7 @@ local function bindTab(f, s)
   elseif f.tab == "Log" then
     logCtx.s, logCtx.measure, logCtx.line = s, measureOf(), nil
     f.logRows = logRows(s, f.logRows or {})
+    list.spec.empty = select(2, NS.FarmKillsView.Cleared(s)) or L[SPECS.Log.empty]
     list:SetData(f.logRows)
   else
     list:SetData(ROWS[f.tab](s))

@@ -24,13 +24,12 @@ local PD = NS.defaults.profile
 local GD = NS.defaults.global
 
 -- One row per setting. Drives AceDB defaults, panel widgets, and slash get/set/list/reset.
--- Paths resolve against the ACTIVE PROFILE, NS.db.profile. Four stored rows live outside it, in
+-- Paths resolve against the ACTIVE PROFILE, NS.db.profile. Three stored rows live outside it, in
 -- the global store, and each owns its storage through its own get/set: the Master controls'
 -- `minimap.shown` (the LibDBIcon table, launcher-§3) and the History tab's `settings.retentionDays`
 -- (`global.retentionDays`, owner decision D6: the setting that governs recorded data stays
 -- account-wide, so no profile event can change what the prune deletes),
--- `settings.rollupRetentionDays` (`global.rollupRetentionDays`, the Timeline's rollup, same reason)
--- and the Farm page's `settings.farm.keep` (`global.farmKeep`, D18, settings/SchemaFarm.lua).
+-- and `settings.rollupRetentionDays` (`global.rollupRetentionDays`, the Timeline's rollup, same reason).
 --
 -- ── page, group, path: three different questions (options-ui-§13) ──────────────────────────────
 -- `page`  names the canvas SUBCATEGORY the row is edited on. There are FIVE: "General" (R6
@@ -379,16 +378,10 @@ for _, row in ipairs(NS.SchemaGold.Rows()) do S.Schema[#S.Schema + 1] = row end
 --- settings.retentionDays` still resets it, through the same confirm as any change.
 ---
 --- `settings.rollupRetentionDays` is the third, for the same reason as the second.
----
---- `settings.farm.keep` is the fourth (#39, D18): the saved farm sessions' cap, stored at
---- `global.farmKeep`, outside every profile, because lowering it deletes sessions every profile
---- shares. Neither the profile reset nor the Farm page's Defaults moves it; `/lh reset
---- settings.farm.keep` still does, through its confirm (settings/SchemaFarm.lua).
 S.RESET_EXEMPT = {
   ["minimap.shown"]               = "minimap.hide",
   ["settings.retentionDays"]       = "retentionDays",
   ["settings.rollupRetentionDays"] = "rollupRetentionDays",
-  ["settings.farm.keep"]           = "farmKeep",
 }
 
 -- ── The degradation stub ───────────────────────────────────────────────────────────────────────
@@ -682,9 +675,8 @@ end
 --- `resetProfile` (settings/OptionsSetup.lua) and the library-less `/lh resetall`
 --- (settings/Slash.lua) both call it. Counted through the runtime's ResetCounted, so the profile
 --- event's one `[Set]` line carries N: the stored rows off their default just before the reset.
---- The RESET_EXEMPT rows are not counted -- the Minimap button (launcher-§3), the two
---- retentions (D6) and Sessions kept per character (D18) -- because their storage is global and
---- the reset cannot move them.
+--- The RESET_EXEMPT rows are not counted -- the Minimap button (launcher-§3), and the
+--- two retentions (D6) -- because their storage is global and the reset cannot move them.
 function S.ResetProfile()
   local db = NS.db
   if not (db and db.ResetProfile) then return end
@@ -695,8 +687,9 @@ end
 -- ── Keep history for: confirm before a shorter retention deletes (LootHistory-R-04) ──────────
 --
 -- The write still goes through Schema:Set first (architecture-§5); what the row's onChange no
--- longer does is prune on the spot. It counts what the new value would drop and, when that is
--- anything, raises KA0S_LOOTHISTORY_PRUNE (settings/Slash.lua) naming the count. Yes prunes. No
+-- longer does is prune on the spot. It counts what the new value would drop, the loot rows and the farm
+-- sessions that would lose their Log and Kills detail, and when that is anything raises
+-- KA0S_LOOTHISTORY_PRUNE (settings/Slash.lua) naming the counts. Yes prunes. No
 -- writes the last CONFIRMED value back through Schema:Set, so the stored retention -- which the
 -- login prune (core/LootHistory.lua) reads -- never holds a value the player refused. With no
 -- StaticPopup_Show (headless) it prunes at once, as it always did.
@@ -750,18 +743,34 @@ end
 -- and the kept value written back, so the stored retention never holds a value nobody confirmed.
 local PRUNE_REFUSED = "Shortening 'Keep history for'"
 
+-- What a shorter retention would do, for the confirm: nil when that is nothing.
+local function pruneCost(days)
+  local rows = NS.Database and NS.Database.CountOlderThan and NS.Database:CountOlderThan(days) or 0
+  local sessions = NS.Farm and NS.Farm.CountExpired and NS.Farm:CountExpired(days) or 0
+  local out = {}
+  if rows > 0 then
+    out[1] = ("%d older %s will be deleted."):format(rows, rows == 1 and "record" or "records")
+  end
+  if sessions == 1 then
+    out[#out + 1] = "1 farm session will lose its Log and Kills detail; its totals are kept."
+  elseif sessions > 1 then
+    out[#out + 1] = ("%d farm sessions will lose their Log and Kills detail; their totals are kept."):format(sessions)
+  end
+  return out[1] and table.concat(out, " ") or nil
+end
+
 --- The row's onChange. Prunes only once the player has confirmed, or when nothing can ask.
 function S:OnRetentionChanged(value)
   if restoring then return end
-  local n = NS.Database and NS.Database.CountOlderThan and NS.Database:CountOlderThan(value) or 0
-  if n == 0 then confirmedRetention = value; return end
+  local cost = pruneCost(value)
+  if not cost then confirmedRetention = value; return end
   if NS.SimBlocks(PRUNE_REFUSED) then writeRetentionQuietly(keptRetention()); return end
   if type(StaticPopup_Show) ~= "function" then
     if NS.Database.PruneOld then NS.Database:PruneOld() end
     confirmedRetention = value
     return
   end
-  StaticPopup_Show("KA0S_LOOTHISTORY_PRUNE", retentionLabel(value), n, { days = value })
+  StaticPopup_Show("KA0S_LOOTHISTORY_PRUNE", retentionLabel(value), cost, { days = value })
 end
 
 --- Write `days` through the seam without re-entering OnRetentionChanged, then redraw the panel.

@@ -226,6 +226,7 @@ local CEIL = {
   goldHoverFirst             = { bytes = 1401500, api = 425, frames = 3, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   goldHover                  = { bytes = 1743600, api = 598, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   goldBrokerRefresh          = { bytes = 1366100, api = 10, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  farmTrimLogin600           = { bytes = 53900, api = 7, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   farmAutoStart200           = { bytes = 237300, api = 85, frames = 9, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
 }
 
@@ -397,6 +398,28 @@ local function checkFarmAuto(NS, Bud, now)
   NS.FarmAutoNotice:Remove(F:Active())
   g.farm, farm.auto = savedFarm, savedAuto
   F:Reconcile()
+end
+
+-- The login prune's farm half (LH-03, 2026-12-30): 600 saved sessions over six characters, none ever deleted
+-- by a count, and 540 of them past the retention at once, the first login on this version at its worst.
+local function checkFarmTrim(NS, Bud, now)
+  local g, F = NS.db.global, NS.Farm
+  local saved = g.farm
+  local function fill()
+    g.farm = {}
+    for c = 1, 6 do
+      local list = {}
+      for i = 1, 100 do
+        local at = now - (101 - i) * 9 * 86400
+        list[i] = { id = i, startedAt = at - 3600, endedAt = at, log = { "1|m|5|KILL" }, kills = { "1|7|Boar|1|5|0|1|" } }
+      end
+      g.farm["C" .. c .. "-R"] = { sessions = list, nextId = 101 }
+    end
+  end
+  Bud:frame("farmTrimLogin600", function()
+    assert(F:TrimDetail(now - 90 * 86400) == 540, "farmTrimLogin600: 90 of each hundred are past the retention")
+  end, { iters = 3, budget = 5, setup = fill, ceilings = ceil("farmTrimLogin600") })
+  g.farm = saved
 end
 
 -- The sessions list's first open (LootHistory#62), on a window nothing in the run has built: the panel beside
@@ -694,6 +717,7 @@ return function(NS, mocks, frames)
 
   checkGold(NS, Bud, now, mocks)
   checkFarmAuto(NS, Bud, now)
+  checkFarmTrim(NS, Bud, now)
 
   api.restore()
   return Bud:finish(true)

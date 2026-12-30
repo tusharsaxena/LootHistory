@@ -691,13 +691,6 @@ end
 
 -- ── finishing (§5.4, F6) ─────────────────────────────────────────────────────────────────────
 
-function Farm:Keep()
-  local g = NS.db and NS.db.global
-  local keep = g and g.farmKeep
-  if keep == nil then keep = NS.defaults and NS.defaults.global and NS.defaults.global.farmKeep or 0 end
-  return keep
-end
-
 -- Why the automatic session `s` is not kept (LH#61), its clock banked, or nil: nothing was gained in it,
 -- unless finished by hand (its log alone would keep it, F6: walking out of an instance writes a pause
 -- line), or it is under Shortest automatic session kept.
@@ -707,24 +700,12 @@ local function unkept(s, reason)
   return nil
 end
 
--- The new session was itself the only one the cap could take: every other is the player's own. Said once a login.
-local function sayFull(self)
-  if self._fullSaid then return end
-  self._fullSaid = true
-  say("automatic farm session not saved: your list is full of sessions you started. "
-    .. "Raise Sessions kept per character to keep more.")
-end
-
--- Put the closed `s` into the saved list and apply the cap. Answers `s`, or nil when the cap took it.
-local function save(self, mine, s, reason)
+-- Put the closed `s` into the saved list, where it stays until the player deletes it. Answers `s`.
+local function save(mine, s, reason)
   mine.sessions[#mine.sessions + 1] = s
-  local trimmed = FarmModel.TrimCap(mine.sessions, self:Keep())
   debug("finish #%s (%s): %d lines, value %d", tostring(s.id), reason, #s.log,
     FarmModel.Value(s.totals, "ah", "gross"))
-  if trimmed > 0 then debug("trim: %d saved session(s) over the cap of %d", trimmed, self:Keep()) end
-  if mine.sessions[#mine.sessions] == s then return s end
-  sayFull(self)
-  return nil
+  return s
 end
 
 -- `mine.active` is over: its runtime state and, unless a new session follows at once (`keepUp`), its
@@ -738,7 +719,7 @@ local function drop(self, mine, keepUp)
 end
 
 -- Close `mine.active` at `at` for `reason`: the last price fill, the pure close, then into the saved
--- list and the cap (or discarded, F6 and `unkept`). `keepUp`: a new session follows at once. Answers the
+-- list (or discarded, F6 and `unkept`). `keepUp`: a new session follows at once. Answers the
 -- saved session, or nil when it was not saved.
 local function finishMine(self, mine, reason, at, keepUp)
   local s = mine.active
@@ -751,7 +732,7 @@ local function finishMine(self, mine, reason, at, keepUp)
   if why then
     debug("discard #%s (%s): %s", tostring(s.id), reason, why)
   else
-    kept = save(self, mine, s, reason)
+    kept = save(mine, s, reason)
   end
   drop(self, mine, keepUp)
   return kept
@@ -1020,30 +1001,36 @@ function Farm:OnSettingChanged(leaf, v)
   end
 end
 
--- ── the saved-sessions cap (D18; the confirm is settings/SchemaFarm.lua's) ───────────────────
+-- ── the retention's half (global.retentionDays; the confirm is settings/Schema.lua's) ────────
 
---- How many saved sessions, over every character in the saved store, a cap of `keep` would drop.
-function Farm:CountOverCap(keep)
-  if not keep or keep <= 0 then return 0 end
-  local n = 0
+-- Every saved session, of every character in the saved store, whose detail ended before `cutoff`. Never an
+-- open session, and never a simulation's store.
+local function expired(self, cutoff)
+  local out = {}
   for _, mine in pairs(self:LiveStore()) do
-    local over = #(mine.sessions or {}) - keep
-    if over > 0 then n = n + over end
+    for _, s in ipairs(mine.sessions or {}) do
+      if FarmModel.DetailExpired(s, cutoff) then out[#out + 1] = s end
+    end
   end
-  return n
+  return out
 end
 
---- Apply a new cap to every character's saved sessions. Answers how many were dropped.
-function Farm:OnKeepChanged(keep)
-  local n = 0
-  for _, mine in pairs(self:LiveStore()) do
-    if mine.sessions then n = n + FarmModel.TrimCap(mine.sessions, keep) end
-  end
-  if n > 0 then
-    debug("trim: %d saved session(s) over the cap of %d", n, keep)
+--- How many saved sessions a retention of `days` (0 = Always) would clear the log and kills of.
+function Farm:CountExpired(days)
+  if not days or days <= 0 then return 0 end
+  return #expired(self, time() - days * 86400)
+end
+
+--- Clear the log and kills of every saved session that ended before `cutoff` (Database:PruneOld). The
+--- sessions stay, with everything they add up to. Answers how many were cleared.
+function Farm:TrimDetail(cutoff)
+  local list = expired(self, cutoff)
+  for _, s in ipairs(list) do FarmModel.TrimDetail(s) end
+  if #list > 0 then
+    debug("retention: %d saved session(s) lost their log and kills", #list)
     self:Changed("delete")
   end
-  return n
+  return #list
 end
 
 -- ── the saved sessions' readers and edits (§7.5, §7.6; M4.4) ─────────────────────────────────
@@ -1281,8 +1268,8 @@ end
 ---
 --- A DISABLED INSTALL'S LOGIN STAND-UP RESTORES NOTHING. `addon:OnEnable` always stands up and the
 --- latch then stands a disabled install back down (core/LootHistory.lua), and `IsStoodDown()` is
---- false in between. A restore there would finish a stale session (a SavedVariables write, the
---- farmKeep trim and a chat line) or resume one only for the stand-down to re-pause it, from an
+--- false in between. A restore there would finish a stale session (a SavedVariables write
+--- and a chat line) or resume one only for the stand-down to re-pause it, from an
 --- addon the player switched off (slash-commands-§7). So while the stored switch is off the step
 --- returns before the restore and before Reconcile, `_restored` stays unset, and the first stand-up
 --- with the addon on runs the restore instead.

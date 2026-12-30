@@ -270,7 +270,7 @@ test("Retention: a shorter value raises the prune confirm and deletes nothing ye
     assertEqual(#shown, 1, "exactly one confirm is raised")
     assertEqual(shown[1].which, "KA0S_LOOTHISTORY_PRUNE")
     assertEqual(shown[1].a1, "7 days", "the confirm names the new retention by its label")
-    assertEqual(shown[1].a2, 3, "the confirm names how many records would go")
+    assertEqual(shown[1].a2, "3 older records will be deleted.", "and how many records would go")
     assertEqual(shown[1].data and shown[1].data.days, 7)
   end)
 end)
@@ -419,7 +419,6 @@ settings.farm.detailsFolded | bool | false | nil | nil | nil
 settings.farm.hideZero | bool | false | nil | nil | nil
 settings.farm.hudBasis | string | "gross" | nil | nil | nil
 settings.farm.idleMinutes | number | 5 | 0 | 30 | 1
-settings.farm.keep | number | 100 | 0 | 500 | 10
 settings.farm.killsGroup | string | "mob" | nil | nil | nil
 settings.farm.offer.enabled | bool | true | nil | nil | nil
 settings.farm.offer.party | bool | true | nil | nil | nil

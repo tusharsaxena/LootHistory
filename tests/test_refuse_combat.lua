@@ -7,8 +7,8 @@
 -- nothing; the library prints its gray notice at most once a combat (anti-pattern #132 otherwise).
 -- Each case below pins both halves under the lock, and the unlocked press or accept unchanged, with a
 -- spy on the act so a refusal that still ran it goes red. A slash verb raising the same popup keeps
--- its own rule (the Purge and preset accepts, data.panel), and the two confirms of a row's change (the
--- retention prune and the farm keep trim) take their No path when refused, so nothing is deleted.
+-- its own rule (the Purge and preset accepts, data.panel), and the confirm of a row's change (the
+-- retention prune) takes its No path when refused, so nothing is deleted.
 
 local T = _G.LH_TEST
 local NS, M = T.NS, T.mocks
@@ -151,7 +151,7 @@ test("refuse in combat: Reset feed..., a type's layout reset and Reset tooltip l
     "KA0S_LOOTHISTORY_RESET_FEED|KA0S_LOOTHISTORY_RESET_TOAST_LAYOUT|KA0S_LOOTHISTORY_RESET_TIP_LAYOUT")
 end)
 
-test("refuse in combat: the retention prune and the farm trim accepts take their No path", function()
+test("refuse in combat: the retention prune's accept takes its No path", function()
   local prunes = spying(NS.Schema, "ConfirmRetention", function()
     under(true, function() accept("KA0S_LOOTHISTORY_PRUNE", { days = 30 }) end)
     under(false, function() accept("KA0S_LOOTHISTORY_PRUNE", { days = 30 }) end)
@@ -159,13 +159,6 @@ test("refuse in combat: the retention prune and the farm trim accepts take their
   assertEqual(#prunes, 2)
   assertEqual(tostring(prunes[1][3]), "false", "refused: the previous retention back, nothing deleted")
   assertEqual(tostring(prunes[2][3]), "true", "out of combat the prune runs")
-  local trims = spying(NS.SchemaFarm, "ConfirmKeep", function()
-    under(true, function() accept("KA0S_LOOTHISTORY_FARM_TRIM", { keep = 4 }) end)
-    under(false, function() accept("KA0S_LOOTHISTORY_FARM_TRIM", { keep = 4 }) end)
-  end)
-  assertEqual(#trims, 2)
-  assertEqual(tostring(trims[1][2]), "false", "refused: the last confirmed cap back, no session deleted")
-  assertEqual(tostring(trims[2][2]), "true", "out of combat the trim runs")
 end)
 
 test("refuse in combat: the preset confirm's accept refuses when the Presets tab raised it, not the slash verb", function()
