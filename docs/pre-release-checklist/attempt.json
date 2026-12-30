@@ -13,12 +13,16 @@
       "recommendation": "Yes. It is one test, no addon code changes, and releasing-§2.B10 blocks the release without it.",
       "changes_files": true,
       "blocks_release": true,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2026-12-31",
       "applied": false
     }
   ],
-  "version": null,
+  "version": {
+    "chosen": "2.3.0",
+    "by": "owner",
+    "date": "2026-12-31"
+  },
   "waivers": [],
   "interface": null
 }
