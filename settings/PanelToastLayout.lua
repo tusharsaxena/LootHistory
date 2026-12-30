@@ -258,6 +258,11 @@ local function dropUnsaved(fid, kind)
   O.DropSaveDrafts(rows)
 end
 
+--- The same for every type of feed `fid`: Reset feed's part (settings/PanelToasts.lua).
+function TLP.DropUnsaved(fid)
+  for _, kind in ipairs(KIND_ORDER) do dropUnsaved(fid, kind) end
+end
+
 --- Put feed `fid`'s `kind` layout back to its default (today's toast): its stored layout leaves the
 --- feed's `layouts` table. Answers whether the write went through.
 function TLP.ResetKind(fid, kind)

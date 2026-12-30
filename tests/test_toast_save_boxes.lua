@@ -161,8 +161,8 @@ for _, row in ipairs(BOXES) do
     end)
   end)
 
-  test("Layout tab, " .. row.label .. ": a profile change, the layout's reset and the page's Defaults drop the unsaved text", function()
-    -- red under: no DropSaveDrafts on one of the three. The profile event keeps the profile, so the box
+  test("Layout tab, " .. row.label .. ": a profile change, the layout's reset, Reset feed and the page's Defaults drop the unsaved text", function()
+    -- red under: no DropSaveDrafts on one of the four. The profile event keeps the profile, so the box
     -- comes back for the very same setting.
     on(function()
       B.type(box(row.label), row.new)
@@ -171,6 +171,7 @@ for _, row in ipairs(BOXES) do
     end)
     for _, reset in ipairs({
       function() assertTrue(TLP.ResetKind("main", row.kind)); redraw() end,
+      function() TP.ResetFeed("main") end,
       function(ctx) ctx.panel.defaultsOnClick() end,
     }) do
       on(function(ctx)
@@ -182,6 +183,15 @@ for _, row in ipairs(BOXES) do
     end
   end)
 end
+
+test("Layout tab: Reset feed keeps another feed's unsaved text", function()
+  -- red under: a Reset feed that forgets every unsaved text of the page.
+  onBoxes(K.ITEM, function()
+    B.type(box("Slot string"), "{name} {ilvl}")
+    TP.Select("progress"); TP.ResetFeed("progress"); TP.Select("main")
+    assertEqual(box("Slot string").text, "{name} {ilvl}"); assertEqual(state("Slot string"), "unsaved")
+  end)
+end)
 
 -- ── a refused save ───────────────────────────────────────────────────────────────────────────
 

@@ -88,6 +88,7 @@ function TP.ResetFeed(fid)
   end)
   S.BulkEnd("reset", fid, not ok)
   NS.SchemaToasts.FlushChanged()
+  if ok and NS.ToastLayoutPage then NS.ToastLayoutPage.DropUnsaved(fid) end   -- typed and not saved: reset too
   redraw()
   if not ok then error(err, 0) end
   return true

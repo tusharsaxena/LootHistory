@@ -3797,7 +3797,8 @@ Money type, **Total** on Row 3 left with its editor open. Type `Bank {value}` in
 another type and come back, pick the Progress feed and come back, open the General page and come back, selecting
 Total again where you must → the words are there each time, orange, and never in another type's or feed's box. Now switch to another profile on the **Profiles** page and
 back → the box reads the stored template and **Saved**, and the toast never said *Bank*. Type it again, then press
-**Reset money layout** and confirm; add Total back and select it → its template is the shipped one, **Saved**. **Fail:** unsaved
+**Reset money layout** and confirm; add Total back and select it → its template is the shipped one, **Saved**. Type it once
+more, press **Reset feed…** and confirm; add Total back and select it → the shipped template again, **Saved**. **Fail:** unsaved
 text in another profile, or in another feed's, type's or element's box, or a Lua error. Result:
 
 ## Toast presets
