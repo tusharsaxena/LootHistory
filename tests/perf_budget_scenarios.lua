@@ -304,6 +304,18 @@ local GOLD_DAYS, GOLD_CHARS = 400, 20
 local GOLD_REASONS = { { "KILL", "i" }, { "QUEST", "i" }, { "SELL", "i" }, { "AH_SOLD", "i" }, { "REPAIR", "o" },
   { "TRAVEL", "o" }, { "AH_BUY", "o" } }
 
+-- Holder `i`'s gold by source on the day `back` days ago, hours included; answers the day's net.
+local function goldDay(NS, day, at, back, i, h)
+  local store, Ledger, net = NS.db.global.goldDaily, NS.Ledger, 0
+  for k, r in ipairs(GOLD_REASONS) do
+    local n, into = 1000 + (back * 7 + i * 13 + k * 31) % 97 * 100, r[2] == "i"
+    Ledger.GoldFlow(store, day, h, r[1], into and "IN" or "OUT", n)
+    net = net + (into and n or -n)
+    if into then Ledger.GoldHour(store, h, at + (i + k) % 6 * 3600, n) end
+  end
+  return net
+end
+
 local function buildGoldFixture(NS, now)
   local g, Ledger = NS.db.global, NS.Ledger
   local holders = { NS.Util.PlayerKey() }
@@ -315,13 +327,7 @@ local function buildGoldFixture(NS, now)
     local day, at = Ledger.ShiftDay(today, -back), now - back * 86400
     g.daily[day] = {}
     for i, h in ipairs(holders) do
-      local net = 0
-      for k, r in ipairs(GOLD_REASONS) do
-        local n = 1000 + (back * 7 + i * 13 + k * 31) % 97 * 100
-        Ledger.GoldFlow(g.goldDaily, day, h, r[1], r[2] == "i" and "IN" or "OUT", n)
-        net = net + (r[2] == "i" and n or -n)
-        if r[2] == "i" then Ledger.GoldHour(g.goldDaily, h, at + (i + k) % 6 * 3600, n) end
-      end
+      local net = goldDay(NS, day, at, back, i, h)
       held[i] = held[i] + net
       g.daily[day][h] = { g = { c = held[i], i = net > 0 and net or nil, o = net < 0 and -net or nil } }
     end
