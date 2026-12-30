@@ -3980,26 +3980,30 @@ Total.
 - Compat: AtlasExists answers whether the client resolves an atlas (#52 F88)
 - PanelToastLayout: no row of the tab draws under another subsection's heading
 
-### test_toast_save_boxes.lua (30)
+### test_toast_save_boxes.lua (34)
 
 - Layout tab, Template: typing, leaving, a refresh, a redraw and closing the page store nothing and keep the text
 - Layout tab, Template: Enter stores the text in one write, and so does the Save button
 - Layout tab, Template: Escape puts the stored text back and writes nothing
+- Layout tab, Template: a write the settings refuse leaves the text unsaved
 - Layout tab, Template: unsaved text stays with what it was typed for
 - Layout tab, Template: a profile change, the layout's reset and the page's Defaults drop the unsaved text
 - Layout tab, Text: typing, leaving, a refresh, a redraw and closing the page store nothing and keep the text
 - Layout tab, Text: Enter stores the text in one write, and so does the Save button
 - Layout tab, Text: Escape puts the stored text back and writes nothing
+- Layout tab, Text: a write the settings refuse leaves the text unsaved
 - Layout tab, Text: unsaved text stays with what it was typed for
 - Layout tab, Text: a profile change, the layout's reset and the page's Defaults drop the unsaved text
 - Layout tab, Slot string: typing, leaving, a refresh, a redraw and closing the page store nothing and keep the text
 - Layout tab, Slot string: Enter stores the text in one write, and so does the Save button
 - Layout tab, Slot string: Escape puts the stored text back and writes nothing
+- Layout tab, Slot string: a write the settings refuse leaves the text unsaved
 - Layout tab, Slot string: unsaved text stays with what it was typed for
 - Layout tab, Slot string: a profile change, the layout's reset and the page's Defaults drop the unsaved text
 - Layout tab, Custom separator: typing, leaving, a refresh, a redraw and closing the page store nothing and keep the text
 - Layout tab, Custom separator: Enter stores the text in one write, and so does the Save button
 - Layout tab, Custom separator: Escape puts the stored text back and writes nothing
+- Layout tab, Custom separator: a write the settings refuse leaves the text unsaved
 - Layout tab, Custom separator: unsaved text stays with what it was typed for
 - Layout tab, Custom separator: a profile change, the layout's reset and the page's Defaults drop the unsaved text
 - Layout tab: a refused template stays in the box unsaved, with the reason (#52 F84, F88)
@@ -4705,7 +4709,7 @@ Total.
 | test_toast_blizz.lua | 8 |
 | test_panel_toasts.lua | 29 |
 | test_panel_toast_layout.lua | 39 |
-| test_toast_save_boxes.lua | 30 |
+| test_toast_save_boxes.lua | 34 |
 | test_panel_toast_presets.lua | 21 |
 | test_sim_seam.lua | 11 |
 | test_sim_session.lua | 32 |
@@ -4733,4 +4737,4 @@ Total.
 | test_lizard_sighted.lua | 9 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **4040** |
+| **Total** | **4044** |

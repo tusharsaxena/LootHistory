@@ -128,6 +128,22 @@ for _, row in ipairs(BOXES) do
     end)
   end)
 
+  test("Layout tab, " .. row.label .. ": a write the settings refuse leaves the text unsaved", function()
+    -- red under: a row whose set answers true whatever the write did, so the box says Saved.
+    on(function()
+      local set = NS.Schema.Set
+      NS.Schema.Set = function() return false end
+      local ok, err = pcall(function()
+        B.type(box(row.label), row.new)
+        B.press(box(row.label), "Enter")
+      end)
+      NS.Schema.Set = set
+      if not ok then error(err, 0) end
+      assertEqual(box(row.label).text, row.new); assertEqual(state(row.label), "unsaved")
+      assertEqual(row.now(), row.old)
+    end)
+  end)
+
   test("Layout tab, " .. row.label .. ": unsaved text stays with what it was typed for", function()
     -- red under: no draftKey, or one that does not name the feed, the type, the slot or the element.
     on(function()
