@@ -1361,7 +1361,7 @@ test("v1.148.0: the vendored minors and the kit revision match the release", fun
     local got = mods(major)
     for file, minor in pairs(files) do assertEqual(got[file], minor, major .. " " .. file) end
   end
-  assertEqual(T.KIT_VERSION, 83)
+  assertTrue(T.KIT_VERSION >= 83) -- 84 since v1.150.0, pinned there
 end)
 
 test("v1.149.0: the vendored minors and the kit revision match the release", function()
@@ -1379,5 +1379,12 @@ test("v1.149.0: the vendored minors and the kit revision match the release", fun
     assertTrue(lib ~= nil and type(lib.MODULES) == "table", major .. " missing: re-vendor v1.149.0")
     for file, minor in pairs(files) do assertEqual(lib.MODULES[file], minor, major .. " " .. file) end
   end
-  assertEqual(T.KIT_VERSION, 83)
+  assertTrue(T.KIT_VERSION >= 83) -- 84 since v1.150.0, pinned there
+end)
+
+test("v1.150.0: the kit revision matches the release", function()
+  -- ForeverDBCreatures 6 (RecipeTaught, TradeCraft#8) is a WoW Forever file this addon does not ship, so the test kit
+  -- alone moves here. No minor this addon carries does.
+  -- red under: the v1.149.0 payload.
+  assertEqual(T.KIT_VERSION, 84)
 end)

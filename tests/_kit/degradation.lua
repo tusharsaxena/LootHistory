@@ -49,7 +49,7 @@ answers(FDB, "IndexStatus", {}, { pending = false, stepping = false })
 answers(FDB, "LoadStats", { requests = {}, fullRequests = {}, loaded = false, fullLoaded = false })
 answers(FDB, "LoadLine", "ForeverDB load: nothing asked, nothing loaded")
 answers(FDB, "Meta NPC Item Object Quest ItemSources ItemSourceCounts ItemVendors TrainerSpells StartsQuest Spots "
-  .. "WorldToMap FullCost Services Rare Money ItemPrice Trains QuestInfo UseIndexStore ChanceText WithdrawLoad", nil)
+  .. "WorldToMap FullCost Services Rare Money ItemPrice Trains RecipeTaught QuestInfo UseIndexStore ChanceText WithdrawLoad", nil)
 do
   local list = DATA[FDB]
   list[#list + 1] = { member = "LoadMoment", args = pack(false), want = pack("use") }

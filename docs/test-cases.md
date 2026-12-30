@@ -3044,7 +3044,7 @@ Total.
 - v1.69.0: the line chart is vendored and attached to the Widgets major
 - v1.70.0: the autocomplete is vendored; the line chart takes pxPerPoint
 
-### test_libka0s_releases.lua (60)
+### test_libka0s_releases.lua (61)
 
 - v1.71.0: the vendored minors and the kit revision match the release
 - v1.75.0: the vendored minors and the kit revision match the release
@@ -3106,6 +3106,7 @@ Total.
 - v1.147.0: the vendored minors match the release
 - v1.148.0: the vendored minors and the kit revision match the release
 - v1.149.0: the vendored minors and the kit revision match the release
+- v1.150.0: the kit revision matches the release
 
 ### test_surface_parity.lua (28)
 
@@ -3544,7 +3545,7 @@ Total.
 - Farm panel: shows fade in, hides fade out, a double toggle reverses, 0 s and off are instant
 - Farm sessions list: shows fade in, hides fade out, a double toggle reverses, 0 s and off are instant
 
-### test_farm_details.lua (46)
+### test_farm_details.lua (47)
 
 - FarmDetails: settings and close, not a companion; on WINDOW; the title names the session
 - FarmDetails: a title that changes is laid again, bounded against the marks (LibKa0s#140)
@@ -3565,6 +3566,7 @@ Total.
 - FarmDetails: opens 920 px wide and sizes no narrower than 760 px (#46 F66)
 - FarmDetails: a stored width under the minimum is lifted to it on open (#46 F66)
 - FarmDetails: at the minimum width every money column fits a full g/s/c value and the name column stays usable (#46 F66)
+- FarmDetails: a table that fits runs to the window's right edge, under the Export button; one that scrolls keeps the bar's room (FARM-90)
 - FarmDetails: the open session refreshes live, coalesced, and follows its finish into the saved list
 - FarmDetails: a window whose session is gone closes; a saved session ignores gain traffic
 - FarmDetails: Open refuses with no session, while stood down and while visibility hides
@@ -4646,7 +4648,7 @@ Total.
 | test_profiles.lua | 31 |
 | test_harness.lua | 11 |
 | test_libka0s.lua | 31 |
-| test_libka0s_releases.lua | 60 |
+| test_libka0s_releases.lua | 61 |
 | test_surface_parity.lua | 28 |
 | test_disabled.lua | 31 |
 | test_holdings_api.lua | 26 |
@@ -4661,7 +4663,7 @@ Total.
 | test_farm_auto.lua | 58 |
 | test_farm_auto_notice.lua | 19 |
 | test_farm_panel.lua | 46 |
-| test_farm_details.lua | 46 |
+| test_farm_details.lua | 47 |
 | test_farm_details_fold.lua | 13 |
 | test_farm_kills.lua | 27 |
 | test_farm_tab.lua | 50 |
@@ -4704,4 +4706,4 @@ Total.
 | test_lizard_sighted.lua | 9 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **4015** |
+| **Total** | **4017** |
