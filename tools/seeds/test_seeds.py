@@ -8,11 +8,13 @@ itself checks for (13262 Disenchant and the three profession lines).
 from __future__ import annotations
 
 import gzip
+import io
 import json
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import seeds  # noqa: E402
@@ -172,6 +174,32 @@ class TestDerive(SeedCase):
         whole = seeds.derive("retail", tables(), s)
         self.assertEqual(seeds.derive("retail", seeds.cut(tables(), s), s), whole)
         self.assertNotIn("990035", {r["Spell"] for r in seeds.cut(tables(), s)["SkillLineAbility"]})
+
+
+class TestFetch(unittest.TestCase):
+    def test_export_build_reads_a_quoted_and_an_unquoted_file_name(self):
+        for header, build in (
+                ('attachment; filename="Map.1.2.3.4.csv"', "1.2.3.4"),
+                ("attachment; filename=Map.1.2.3.4.csv", "1.2.3.4"),
+                ("attachment; filename=Map.1.2.3.4.csv; size=5", "1.2.3.4"),
+                ("attachment; filename=Map.csv", None),
+                ('attachment; filename="Map.1.2.3.4.csv', None),
+                ("attachment; filename=Map.1.2.3.4.csv.html", None),
+                ("attachment", None),
+                (None, None)):
+            self.assertEqual(seeds.export_build(header), build, header)
+
+    def test_fetch_checks_the_build_of_an_unquoted_name(self):
+        class Response(io.BytesIO):
+            headers = {"Content-Disposition": "attachment; filename=Map.1.2.3.4.csv"}
+
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(seeds, "_open", lambda url: Response(b"ID\n1\n")):
+            cache = Path(tmp)
+            self.assertEqual(seeds.fetch_table("Map", "1.2.3.4", cache).read_bytes(), b"ID\n1\n")
+            with self.assertRaises(SystemExit):
+                seeds.fetch_table("Map", "1.2.3.5", cache)
+            self.assertFalse((cache / "1.2.3.5" / "Map.csv").exists())
 
 
 class TestRulings(unittest.TestCase):

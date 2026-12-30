@@ -205,6 +205,14 @@ def live_build(product: str) -> dict:
     return {}
 
 
+def export_build(disposition: str | None) -> str | None:
+    """The build in an export's file name (`Map.1.2.3.4.csv`), or None. wago.tools has sent the
+    name both quoted and bare (seen 2026-12-31), and both are valid in a Content-Disposition."""
+    name = re.search(r'filename=(?:"([^"]*)"|([^";\s]+))', disposition or "")
+    named = name and re.search(r"\.([0-9.]+)\.csv$", name.group(1) or name.group(2) or "")
+    return named.group(1) if named else None
+
+
 def fetch_table(table: str, build: str, cache: Path) -> Path:
     """The table's CSV at `build`, from the cache or streamed into it. The export must name the
     build asked for (its Content-Disposition), or the run fails: wago answers the newest build,
@@ -215,8 +223,7 @@ def fetch_table(table: str, build: str, cache: Path) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".part")
     with _open(TABLE_URL.format(table, urllib.parse.quote(build))) as r:
-        named = re.search(r'filename="[^"]*?\.([0-9.]+)\.csv"', r.headers.get("Content-Disposition") or "")
-        if not named or named.group(1) != build:
+        if export_build(r.headers.get("Content-Disposition")) != build:
             fail("%s's export is not build %s (Content-Disposition %r)"
                  % (table, build, r.headers.get("Content-Disposition")))
         with tmp.open("wb") as f:
