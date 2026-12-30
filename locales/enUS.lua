@@ -219,6 +219,8 @@ NS.L = setmetatable(NS.L or {}, { __index = function(_, k) return k end })
 --   "When you earn gold" / "Earned" / "Less" / "Green hours earned the least gold, red ones the most."
 --   "Gold earned by the hour goes back to %s."
 --   "Profit leaves out gold moved between your characters" / "Gold insights" / "Section" / "Label" / "Share"
+-- and the Log and Kills tabs of a farm session whose detail the retention cleared (modules/FarmKillsView.lua) --
+--   "Cleared with old history (Keep history for). The session's totals are kept." / "Cleared with old history."
 -- and the heatmap on Insights: History (modules/Analytics.lua, AnalyticsCharts.lua, LibKa0s#169) --
 --   "When you loot" / "Gains" / "Fewer" / "More" / "Sunday" / "Tuesday" to "Saturday"
 --   "Green hours have the fewest gains, red ones the most."

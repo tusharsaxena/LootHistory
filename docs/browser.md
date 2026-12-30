@@ -458,9 +458,9 @@ between your own characters is in none of them, which the footer says.
 - **Profit by character**, those who made or lost something; left out when one character is picked.
 - **Average profit by weekday**: each weekday's profit over how often it came in the days counted. Left out
   under seven days.
-- **When you earn gold**: the week by hour, the copper earned in each. It is read from the single gold rows of
-  the history, so the line under its heading says from which day they are kept. `GN:Grid` walks the history
-  once and keeps the grid until a row, the period or the character changes.
+- **When you earn gold**: the week by hour, the copper earned in each. It is summed from the hours
+  kept with each day, which no retention clears; the line under its heading says from which day they go. For
+  Session `GN:Grid` walks the history's gold rows instead, once, until a row or the character changes.
 
 A list that is left out closes the gap: the next one takes its place, two abreast. The bars are this file's
 own, because the library's bar rows have no column for a share; the value column is as wide as the list's

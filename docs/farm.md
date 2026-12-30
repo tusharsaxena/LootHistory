@@ -29,7 +29,7 @@ and test mode do with it.
 | `modules/FarmInsightsView.lua` | The Farm page of the History window's Insights tab (#60): its registration (its Measure, hint and Gross / Net ride the shared bar's farm rows since R8-LH3) and the pane, built the first time it shows ([Insights](#insights-48)). |
 | `modules/FarmAutoNotice.lua` | What the player sees of an automatic session (LH#61): the notice, the chat lines and their link. |
 | `modules/FarmTestData.lua` | Test mode's eight sample sessions. |
-| `settings/SchemaFarm.lua`, `settings/PanelFarm.lua` | The Farm settings page: 46 rows on 2026-12-28, General 11 (Lock the farm panel, the sessions list's price and the unrendered sessions grouping, Kills grouping, minimized and folded flags among them), Auto start 20 (automatic sessions' fifteen, LH#61, and the instance offer's five) and Activity 15 ([settings-panel.md](settings-panel.md#the-farm-page)). |
+| `settings/SchemaFarm.lua`, `settings/PanelFarm.lua` | The Farm settings page: 45 rows on 2026-12-30, General 10 (Lock the farm panel, the sessions list's price and the unrendered sessions grouping, Kills grouping, minimized and folded flags among them), Auto start 20 (automatic sessions' fifteen, LH#61, and the instance offer's five) and Activity 15 ([settings-panel.md](settings-panel.md#the-farm-page)). |
 
 ## The store and a session
 
@@ -38,7 +38,6 @@ and test mode do with it.
 ```lua
 db.global.farm[charKey] = { active = <session>|nil, sessions = { <session>, ... }, nextId = 1,
                            offerAnswered = <instanceID>|nil }   -- the instance offer's last answer (D37)
-db.global.farmKeep = 100     -- sessions kept per character; 0 keeps all (row settings.farm.keep)
 ```
 
 Each character has at most one open session (`active`) and a list of finished ones, oldest first.
@@ -243,8 +242,6 @@ None of this touches a session the player started or took over.
   registrations stay up from one session to the next, and **Open the farm panel too** is not asked again.
 - **Shortest kept.** An open-world one under **Shortest automatic session kept** (5) active minutes is
   dropped, whatever ended it, with a debug line and nothing in chat. An instance's is kept if anything was gained.
-- **The cap** takes the oldest automatic sessions first. When every other saved session is the player's
-  own, the new one itself goes, and one chat line per login says to raise **Sessions kept per character**.
 - **Finish by hand** keeps it however short, as the player's (`owned`).
 
 ### Telling them apart
@@ -299,8 +296,8 @@ the most time, a tie to the first seen) and `primarySubzone` (the subzone with t
 the primary zone**, a tie to the name first in byte order; nil when time with no subzone text wins, #51
 F80), names the session after its place (`FarmModel.Place`: `Zone - Subzone`, or the zone alone; a
 renamed session keeps its name), snapshots `totals`, trims the
-log to `LOG_CAP` and drops the runtime fields. The session goes onto the saved list and the list is
-trimmed to `farmKeep`. **A session with an empty log is discarded** (F6) and the chat says
+log to `LOG_CAP` and drops the runtime fields. The session goes onto the saved list and
+stays there until the player deletes it. **A session with an empty log is discarded** (F6) and the chat says
 `farm session discarded: nothing was gained.`; any log line, a pause line included, keeps it. Only
 a manual finish (the verb, the panel's Finish, the Start or finish key binding) opens the summary.
 
@@ -500,6 +497,7 @@ under None, one row per kill. Money cells are plain with copper raw, as everywhe
 
 **Old sessions.** A session saved before LH-FK has no `kills`; the tab is empty and its note says
 `This session was saved before kills were recorded.` Nothing is migrated.
+A session whose detail the retention cleared (below) says so instead, on the Log tab too, and its strip is empty.
 
 **The Details window's tables** (F8): every tab stripes every second row on `list.stripe`, by the
 entry's place in the data, so a scroll keeps each row's band. Every Source cell (Items, Money,
@@ -764,11 +762,16 @@ starts it empty, so a loot window open across a reload attributes to Unknown cre
 over every character's sessions, open ones included, and the General page's storage readout prints
 `Farm sessions: N (~X)` under the history line.
 
-**The keep cap** (D18) is account-wide, `db.global.farmKeep`, default 100, 0 keeps all, and
-reset-exempt: the Farm page's Defaults and *Reset all settings* leave it. Each finish trims that
-character's sessions past the cap: the oldest automatic ones first (LH#61), then the oldest of the
-rest (`FarmModel.TrimCap`). Lowering the cap below what a character holds asks first
-(`KA0S_LOOTHISTORY_FARM_TRIM`); Cancel puts the last confirmed value back.
+**Sessions are kept for good; their detail is not.** There is no cap on the list. The log and the kills are
+nearly all of a session's size, so **Keep history for** (`db.global.retentionDays`, 90 days, 0 keeps
+everything) ends them: `Database:PruneOld` calls `Farm:TrimDetail(cutoff)`, which empties the log, drops the
+kills and sets `trimmed` on every saved session of every character that ended before the cutoff. It runs once
+per login and when a shorter retention is confirmed. The open session and a simulation's store are never
+touched. The name, times, zones, items, money, currencies, costs, activity and totals stay, so the lists,
+the stars, Insights: Farm and the other Details tabs do not change. The confirm counts the sessions that
+would lose their detail (`Farm:CountExpired`) and asks when only those would change. The note on the Log and
+Kills tabs is *Cleared with old history (Keep history for). The session's totals are kept.*; it names no day
+count, since the setting may have changed since.
 
 ## The simulator and test mode
 

@@ -161,7 +161,7 @@ and stop while the addon stays up:
 
 The 20-second login deferral also sets **`NS.State.loginSettled`** (declared `false` in
 `core/State.lua`). The simulator refuses to start until it is set, so the login `PruneOld`,
-`RepairBoundStates`, `Rollup:SeedOnce` and `GoldStore:Prune`, which read and write `NS.db.global` directly, have run
+`RepairBoundStates`, `Rollup:SeedOnce` and `Rollup:Prune`, which read and write `NS.db.global` directly, have run
 before it swaps in its session stores. `tests/test_reconciler.lua`, `tests/test_attribution.lua` and
 `tests/test_disabled.lua` each pin one of these.
 

@@ -168,7 +168,7 @@ Total.
 - Util.RangeFrom: 90d and 1y are rolling windows
 - Util.IsCutOff: the client's IsTruncated first, else the unbounded width past the string's (F2)
 
-### test_ledger.lua (41)
+### test_ledger.lua (42)
 
 - Ledger: ThingKey round-trips for every kind
 - Ledger: Diff reports signed deltas, sorted, zeros omitted
@@ -209,6 +209,7 @@ Total.
 - Ledger: a MOVE or a zero flow creates no cell (the rollup stays sparse)
 - Ledger: PruneDaily drops old days and folds each thing's last close onto the cutoff day
 - Ledger: PruneDaily never overwrites a close already on the cutoff day
+- Ledger: PruneDaily never drops gold, nor the day that holds it
 - Ledger: PruneDaily with nothing old is a no-op
 - Ledger: ForgetHolderDaily removes a holder's cells and days it leaves empty
 
@@ -482,9 +483,10 @@ Total.
 - Rollup: SeedOnce and Prune stay on the live stores while a session is set
 - Rollup: the suite restores the shared state it changed
 
-### test_gold_store.lua (31)
+### test_gold_store.lua (34)
 
 - GoldStore: a gold row counts on its day by reason and direction, an amend by what it added
+- GoldStore: a gain from outside counts in its hour, an amend in the hour it was written
 - GoldStore: items, moves and nothing count nothing; a row with no holder is its character's
 - GoldStore: every write moves Rev, and so does a gold balance
 - GoldStore: Migrate fills the record from the stored rows, starting after a day the prune may have cut
@@ -492,6 +494,9 @@ Total.
 - GoldStore: Migrate starts today with no ledger, no gold row, or a first row from today
 - GoldStore: Migrate takes today's mail balances from the holdings
 - GoldStore: Migrate takes a stored warband 0 for unread, unless a withdrawal emptied the bank
+- GoldStore: FillHours fills each hour from the stored rows, and leaves a holder-day that has hours alone
+- GoldStore: FillHours leaves out the warband's doubted swings, up to the day of the v26 step
+- GoldStore: a store the v26 and v27 steps upgrade in one pass has both, and the hook adds to it once
 - GoldStore: a false warband 0 from before the upgrade is no balance, however far back the record goes
 - GoldStore: a warband 0 a withdrawal explains is a balance, and so is one from after the upgrade
 - GoldStore: a bank found empty on the first trusted reading was empty since its closes say 0
@@ -509,8 +514,7 @@ Total.
 - GoldStore: addon:OnEnterWorld hands on whether this load is a reload
 - GoldStore: a simulation writes its own record and session, never the saved ones
 - GoldStore: test mode's sample is read, never written
-- GoldStore: Prune follows the rollup's retention, carries the mail balance and moves goldSince
-- GoldStore: PruneGold keeps a mail balance the cutoff day already has
+- GoldStore: the login's prunes leave every gold figure as it was, however short both retentions are
 - GoldStore: forgetting a character takes it off every day and out of the session
 - GoldStore: deleting the history leaves the gold record alone
 - GoldStore: the write hook tallies while enabled and not after Disable, nor with the ledger off
@@ -1034,7 +1038,7 @@ Total.
 - ToastContent: the slot color mode never unescapes a typed pipe (#52 F84)
 - ToastModel: a slot's wording compiles once per cache build, never per paint (#52 F86)
 
-### test_farm_model.lua (38)
+### test_farm_model.lua (37)
 
 - FarmModel New: a running v1 session with empty lines and its first zone
 - FarmModel clock: Elapsed, Bank, Pause and Resume bank only running seconds
@@ -1053,8 +1057,7 @@ Total.
 - FarmModel BestPerZone: one star per zone and subzone; a pre-#51 session is a pair of its own
 - FarmModel Pack/Unpack: every kind round-trips, `|` in free text becomes `/`
 - FarmModel TrimLog: batches of 100 past 2100 while open (2101 -> 2001), exactly 2000 at Finish
-- FarmModel TrimCap: drops the oldest past keep; keep 0 keeps all
-- FarmModel TrimCap: automatic sessions go first, oldest first; one the player took over does not
+- FarmModel TrimDetail: the log and the kills go, everything else stays
 - FarmModel Totals: money, vendor, AH with the vendor fallback (F8), costs
 - FarmModel goldens: the mockup's headline, sub-line and gold-per-hour table
 - FarmModel Value and PerHour: three measures, gross or net; no rate under 60 s
@@ -1245,7 +1248,7 @@ Total.
 - Database: StorageStats on empty history is zeroed
 - Database: RunMigrations sets schemaVersion when absent
 - Database: defaults declare schemaVersion 0, and the target is the ladder's highest step
-- Database: a fresh store at schemaVersion 0 walks every step to 26
+- Database: a fresh store at schemaVersion 0 walks every step to 27
 - Database: RunMigrations leaves an already-current DB unchanged
 - Database: RunMigrations is idempotent across repeated runs
 - Database: RunMigrations is a safe no-op when the DB is absent
@@ -1973,7 +1976,7 @@ Total.
 - TestMode: the toast part's start needs an enabled feed and is refused in combat (F68)
 - TestMode: any part on alone refuses a simulation, and a part's start refuses while one runs (F68)
 
-### test_schema.lua (55)
+### test_schema.lua (52)
 
 - Schema: debugConsole row is session-only, on the Master controls tab
 - Schema: Master controls is the FIRST group on the General page
@@ -2025,11 +2028,8 @@ Total.
 - Schema: every slider declares a step it can actually be dragged to
 - Schema: every doc that counts the rows counts the same number the schema ships
 - Schema: the docs' per-tab breakdown is the schema's own partition
-- Schema: the Farm rows send SETTINGS_CHANGED farm, and Sessions kept is account-wide and reset-exempt
+- Schema: the Farm rows send SETTINGS_CHANGED farm, and none is a session cap
 - Schema: the Farm Activity rows are §6's fourteen, then Hide lines that read 0; looks is Retail's
-- Schema: lowering Sessions kept asks first; accept trims every character
-- Schema: cancel restores the last confirmed cap and says so; a raise that deletes nothing asks nothing
-- Schema: a simulation refuses a trim and writes the cap back
 
 ### test_schema_seam.lua (27)
 
@@ -2258,7 +2258,7 @@ Total.
 - Gold History: a legend click hides a line and shows it again, and the last one stays
 - Gold History: Account is everyone as one line, and the other pages read it as All
 
-### test_gold_insights.lua (21)
+### test_gold_insights.lua (23)
 
 - Gold Insights: the month's five figures
 - Gold Insights: what it came from and went to, ranked, Unexplained last, with shares
@@ -2269,6 +2269,8 @@ Total.
 - Gold Insights: a session is its own record; without one there is nothing
 - Gold Insights: no best day without a gain, and an empty record is zeros
 - Gold Insights: the week grid sums the copper earned in each hour, own moves left out
+- Gold Insights: the summary's week grid is the rows' in every period but a session
+- Gold Insights: a session's grid is read from its rows, from the minute it began
 - Gold Insights: a sub header of Insights with its controls beside it
 - Gold Insights: the five cards and the four lists
 - Gold Insights: This year says where the record starts
@@ -2276,7 +2278,7 @@ Total.
 - Gold Insights: the bars of a list are on one scale and no list runs into the next
 - Gold Insights: a large sum with its silver and copper is drawn whole (LibKa0s#178)
 - Gold Insights: When you earn gold is the week grid in coins, and says how far back it goes
-- Gold Insights: the grid is read once until the history, the period or the character moves
+- Gold Insights: a session's rows are read once until the history or the character moves, no other period's
 - Gold Insights: its period and character are its own
 - Gold Insights: nothing recorded says so, and recording off takes the page down
 - Gold Insights: without the chart library the cards stay and a line says why
@@ -2652,7 +2654,7 @@ Total.
 - Tooltip page: Defaults restores every Tooltip row and no other page's
 - Gold page: one tab draws the broker text and the week, and its Defaults restores both
 - Farm page: the strip is General, Auto start, then Activity, each drawing its rows
-- Farm page: Defaults restores every Farm row and leaves Sessions kept per character
+- Farm page: Defaults restores every Farm row
 - Panel: a checkbox row draws a CheckBox, a dropdown row a Dropdown, a slider row a Slider
 - Panel: a key-map dropdown is populated in its declared sorting, not in pairs() order
 - Panel: a dropdown is populated from the row's values, in declared order
@@ -2780,7 +2782,7 @@ Total.
 - refuse in combat: Clear all... refuses its press, and each list's accept clears nothing
 - refuse in combat: Reset all settings' accept is refused; out of combat it resets
 - refuse in combat: Reset feed..., a type's layout reset and Reset tooltip layout refuse press and accept
-- refuse in combat: the retention prune and the farm trim accepts take their No path
+- refuse in combat: the retention prune's accept takes its No path
 - refuse in combat: the preset confirm's accept refuses when the Presets tab raised it, not the slash verb
 
 ### test_skinsetup.lua (15)
@@ -3334,7 +3336,7 @@ Total.
 - Farm: an AFK flag landing past the idle limit banks back to the last gain (D16)
 - Farm: during a perf capture pause, resume and finish refuse and leave the standDown pause
 - Farm: a session with nothing logged is discarded on one line (F6)
-- Farm: the finish names the session, its value and its clock, then trims to the cap
+- Farm: the finish names the session, its value and its clock, and every one is kept
 - Farm: the verbs answer each state, the bare verb toggles the panel, the status line reads the session
 - Farm: an idle pause made manual by the verb stays closed to gains
 - Farm: StorageStats estimates every saved and open session; Database:StorageStats carries it
@@ -3405,7 +3407,7 @@ Total.
 - Farm page: the four instance kinds gray only with neither the offer nor an automatic start in force
 - Farm AutoOpts: the live profile's choices, a missing one read from the defaults
 
-### test_farm_auto.lua (60)
+### test_farm_auto.lua (58)
 
 - Farm auto: only modules/Farm.lua's one helper hands the gain feed its farm set
 - Farm auto: the gain feed hears the farm set once per change, the stand-down's too
@@ -3465,8 +3467,6 @@ Total.
 - Farm auto: a finish by hand keeps the place quiet, an instance too; a start by hand ends it
 - Farm auto: with automatic sessions off, or in a simulation, a finish by hand quiets nothing
 - Farm auto: Stop leaves a session of the player's alone
-- Farm auto: over the cap the oldest automatic session goes first
-- Farm auto: a list full of the player's own keeps no automatic one, said once; one finished by hand stays
 
 ### test_farm_auto_notice.lua (19)
 
@@ -3701,6 +3701,23 @@ Total.
 - FarmSessions: the test sample's groups: today holds two sessions, one sits straight under its zone, the stars stay (test-sim 2026-12-14 TS-5)
 - FarmSessions: Gross / Net repaints the list, the panel's switch and the rows at once, before any timer (R8-LH1)
 - FarmSessions: a farm SETTINGS_CHANGED leaves the History window's filter alone (R8-LH1)
+
+### test_retention.lua (14)
+
+- Migrate v26->v27: with nothing stored the retention is 90 days, on an old store and a fresh one
+- Migrate v26->v27: a stored 30, the old default, becomes 90; any other value is the player's
+- Migrate v26->v27: a 30 the v10 step lifts out of a profile becomes 90 too
+- Migrate v26->v27: a 30 chosen after the step stays, and the step run again changes nothing else
+- Migrate v26->v27: the confirmed retention is seeded from what the step wrote
+- Migrate v26->v27: the retired Sessions kept per character goes, and no session with it
+- Retention farm: the prune clears an old session's log and kills on every character, once, and nothing else
+- Retention farm: Always clears nothing, and a simulation's sessions are never touched
+- Retention farm: a shorter value that would only clear sessions asks, and Yes clears them
+- Retention farm: the confirm names both kinds; No clears neither
+- Retention farm: a cleared session's row, Insights and star are what they were
+- Retention farm: Details' Log and Kills say the detail was cleared, and still export
+- Retention farm: a session with no detail to lose is neither counted nor marked
+- Retention: the settings say what goes and what is always kept
 
 ### test_farm_insights_view.lua (14)
 
@@ -4519,7 +4536,7 @@ Total.
 | test_poolsetup.lua | 3 |
 | test_itemsetup.lua | 8 |
 | test_util.lua | 57 |
-| test_ledger.lua | 41 |
+| test_ledger.lua | 42 |
 | test_ledgerformat.lua | 5 |
 | test_compat.lua | 80 |
 | test_compat_routing.lua | 4 |
@@ -4532,7 +4549,7 @@ Total.
 | test_holdings.lua | 14 |
 | test_holdings_tally.lua | 33 |
 | test_rollup.lua | 25 |
-| test_gold_store.lua | 31 |
+| test_gold_store.lua | 34 |
 | test_gold_model.lua | 23 |
 | test_attribution.lua | 58 |
 | test_attribution_out.lua | 15 |
@@ -4549,7 +4566,7 @@ Total.
 | test_toast_elements.lua | 17 |
 | test_toast_template.lua | 22 |
 | test_toast_slot_string.lua | 22 |
-| test_farm_model.lua | 38 |
+| test_farm_model.lua | 37 |
 | test_farm_insights.lua | 13 |
 | test_reconciler.lua | 20 |
 | test_reconciler_rows.lua | 54 |
@@ -4581,7 +4598,7 @@ Total.
 | test_resetprompt.lua | 8 |
 | test_locks.lua | 10 |
 | test_testmode.lua | 14 |
-| test_schema.lua | 55 |
+| test_schema.lua | 52 |
 | test_schema_seam.lua | 27 |
 | test_schema_stub.lua | 9 |
 | test_analytics.lua | 52 |
@@ -4590,7 +4607,7 @@ Total.
 | test_gold_tab.lua | 20 |
 | test_gold_income.lua | 12 |
 | test_gold_history.lua | 18 |
-| test_gold_insights.lua | 21 |
+| test_gold_insights.lua | 23 |
 | test_holdings_tip.lua | 49 |
 | test_holdings_tip_paint.lua | 27 |
 | test_timeline.lua | 35 |
@@ -4636,7 +4653,7 @@ Total.
 | test_farm.lua | 40 |
 | test_farm_offer.lua | 32 |
 | test_farm_auto_rules.lua | 27 |
-| test_farm_auto.lua | 60 |
+| test_farm_auto.lua | 58 |
 | test_farm_auto_notice.lua | 19 |
 | test_farm_panel.lua | 46 |
 | test_farm_details.lua | 46 |
@@ -4644,6 +4661,7 @@ Total.
 | test_farm_kills.lua | 27 |
 | test_farm_tab.lua | 50 |
 | test_farm_sessions.lua | 12 |
+| test_retention.lua | 14 |
 | test_farm_insights_view.lua | 14 |
 | test_toast_feed.lua | 58 |
 | test_toast_test.lua | 17 |
@@ -4681,4 +4699,4 @@ Total.
 | test_lizard_sighted.lua | 9 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **3996** |
+| **Total** | **4010** |

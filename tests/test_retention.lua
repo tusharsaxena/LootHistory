@@ -240,3 +240,11 @@ test("Retention farm: a session with no detail to lose is neither counted nor ma
     assertEqual(s.trimmed, nil, "so an old one still says it was saved before kills were recorded")
   end)
 end)
+
+test("Retention: the settings say what goes and what is always kept", function()
+  local function tip(path) return NS.Schema:FindRow(path).tooltip end
+  local history, timeline = tip("settings.retentionDays"), tip("settings.rollupRetentionDays")
+  assertTrue(history:find("clears the Log and Kills detail of older farm sessions", 1, true) ~= nil, history)
+  assertTrue(history:find("Gold and farm session totals are always kept", 1, true) ~= nil, history)
+  assertTrue(timeline:find("daily item and currency balances; gold is always kept", 1, true) ~= nil, timeline)
+end)

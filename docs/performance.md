@@ -153,14 +153,15 @@ while gold comes in does. Offline, Retail and WoW Forever, 2026-12-29. The ms ar
 | `tabGoldSummary`, the first with the model | 11-14 | 4,113,023 | 1,431 | 42 |
 | `tabGoldIncome` | 4-6 | 1,075,081 | 625 | 26 |
 | `tabGoldHistory` | 2-3 | 405,837 | 399 | 11 |
-| `tabGoldInsights`, its week grid over 20,000 rows | 7-9 | 3,453,345 | 1,231 | 245 |
+| `tabGoldInsights` | 7-9 | 3,453,345 | 1,231 | 245 |
 | `tabAgainGoldSummary` | 9-11 | 1,697,489 | 829 | 0 |
 | `tabAgainGoldIncome` | 7-8 | 1,598,831 | 330 | 0 |
 | `tabAgainGoldHistory` | 6-7 | 1,513,971 | 234 | 0 |
-| `tabAgainGoldInsights` | 8-10 | 1,922,255 | 529 | 0 |
+| `tabAgainGoldInsights`, the week grid from the days' hours (2026-12-30) | 8-10 | 1,933,933 | 586 | 0 |
 | `goldTooltip`, sixteen periods and every character | 8-10 | 1,512,986 | 536 | 0 |
 | `goldBrokerRefresh`, a model and the text | 3-5 | 1,337,249 | 9 | 0 |
 | `farmAutoStart200`, an automatic farm session started with 200 events held (held to 5 ms) | 2-3 | 232,583 | 83 | 9 |
+| `farmTrimLogin600`, a login's farm half of the prune: 600 saved sessions, 540 cleared at once (held to 5 ms) | 1-2 | 52,772 | 6 | 0 |
 
 The model alone is under 6 ms, so none is built ahead in the idle warm-up. What keeps Summary's draw inside its frame
 (LH-17-F): a change reads only the moves between own characters, and the sources are added up when a page lists them;

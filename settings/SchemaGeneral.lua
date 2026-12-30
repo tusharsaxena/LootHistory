@@ -282,8 +282,9 @@ local ROWS = {
   -- storage, like `minimap.shown`).
   { path = "settings.retentionDays", default = GD.retentionDays, type = "number", widget = "Dropdown",
     page = "General", group = "History", label = "Keep history for", values = C.RETENTION_OPTIONS,
-    tooltip = "Account-wide: shared by every profile. Automatically drop records older than this. "
-      .. "'Always' keeps everything. Switching, copying or resetting a profile never changes it.",
+    tooltip = "Account-wide: shared by every profile. Drops loot records older than this, and clears the Log and "
+      .. "Kills detail of older farm sessions. Gold and farm session totals are always kept. 'Always' keeps "
+      .. "everything. Switching, copying or resetting a profile never changes it.",
     get = function()
       local g = NS.db and NS.db.global
       return g and g.retentionDays
@@ -301,8 +302,8 @@ local ROWS = {
   { path = "settings.rollupRetentionDays", default = GD.rollupRetentionDays, type = "number",
     widget = "Dropdown", page = "General", group = "History", label = "Keep Timeline history for",
     values = C.ROLLUP_RETENTION_OPTIONS,
-    tooltip = "Account-wide: shared by every profile. How long the Timeline keeps its daily balances. "
-      .. "'Always' keeps every day. A shorter window is applied at your next login; each line still "
+    tooltip = "Account-wide: shared by every profile. How long the Timeline keeps its daily item and "
+      .. "currency balances; gold is always kept. 'Always' keeps every day. A shorter window is applied at your next login; each line still "
       .. "starts from its last known value.",
     get = function()
       local g = NS.db and NS.db.global

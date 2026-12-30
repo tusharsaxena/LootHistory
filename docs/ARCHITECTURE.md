@@ -89,12 +89,12 @@ The full field table, the `SourceType` / `Confidence` enums, currency rows, the 
 
 Beside the loot log sits the **timeline ledger's** account-wide state (schema v11): `db.global.holdings` (what each character and the virtual `"§warband"` holder owns now, by container, with the time each container was last read), the sparse `daily` rollup the Timeline reads (written by `modules/Rollup.lua`, with its own retention `rollupRetentionDays`), and the `ledgerSince` / `resetPrompt` bookkeeping. Row fields `dir` / `kind` / `holder` / `from` / `to` are reserved and written from Phase 2. Shapes and writers are in [schema.md](schema.md#the-ledger-stores); the scan engine is in [data-flow.md](data-flow.md#holdings-scan).
 
-Beside the rollup, `modules/GoldStore.lua` keeps gold by source per day (`goldDaily`, `goldSince`) and the running session's (`goldSession`), schema v26: see [schema.md](schema.md#the-gold-record). `modules/GoldModel.lua` turns it, the rollup's gold closes and the holdings into every figure the Gold tab (`modules/GoldTab.lua`, `GoldIncome.lua`, `GoldHistory.lua`), Insights: Gold (`GoldInsights.lua`) and the broker (`GoldBroker.lua`) show; test mode's half is `NS.State.testGold`.
+Beside the rollup, `modules/GoldStore.lua` keeps gold by source per day (`goldDaily`, `goldSince`) and the running session's (`goldSession`), schema v26, with the copper earned per hour since v27, and none of it is ever pruned: see [schema.md](schema.md#the-gold-record). `modules/GoldModel.lua` turns it, the rollup's gold closes and the holdings into every figure the Gold tab (`modules/GoldTab.lua`, `GoldIncome.lua`, `GoldHistory.lua`), Insights: Gold (`GoldInsights.lua`) and the broker (`GoldBroker.lua`) show; test mode's half is `NS.State.testGold`.
 
 The capture paths reach the three stores through one accessor each (`Database`'s local `historyStore()`, `Holdings:Store()`, `Rollup:Store()`; the gold record's is `GoldStore:Store()`), which answers a simulation's session table from the host's `NS.SimStores` first and the saved store otherwise. Retention, purge, the storage summary, the bound repair, the migrations and the rollup's seed and prune stay on the saved stores. The table is in [data-flow.md](data-flow.md#capture-path-stores).
 
 Farm mode (#39) adds `db.global.farm`, recorded data keyed by character (`{ active, sessions, nextId }`,
-each session stamped `v = 1`), and the account-wide, reset-exempt cap `db.global.farmKeep` (D18).
+each session stamped `v = 1`). Sessions are kept for good; the retention clears an older one's log and kills.
 `Farm:Store()` answers `NS.SimStores.farm` during a simulation and the saved store otherwise, and the
 lists read test mode's `NS.State.testFarm` through `Farm:ActiveStore()`. Shapes are in
 [schema.md](schema.md#the-farm-store); the clock, the logout rules and the caps in [farm.md](farm.md).
@@ -106,8 +106,8 @@ widget and the slash get/set/list/reset behavior, and every write to a row's pat
 `Schema:Set(path, value)` (validate → write to the active profile, `NS.db.profile` → `onChange`). Four stored rows
 write `db.global` through their own `get`/`set` instead: `minimap.shown` (launcher-§3),
 `settings.retentionDays`, which stays account-wide because it governs the shared history (owner
-decision D6; see [profiles.md](profiles.md)), `settings.rollupRetentionDays` for the same reason (the
-Timeline's rollup), and `settings.farm.keep`, which caps the account-wide saved farm sessions (D18). The runtime behind the
+decision D6; see [profiles.md](profiles.md)), and `settings.rollupRetentionDays` for the same reason (the
+Timeline's rollup). The runtime behind the
 seam is **`LibKa0s-Schema-1.0`** (`NS.SchemaRuntime`): every host name is a one-line delegate to it,
 and a write-completing, log-silent stub in the same file stands in when the library is absent.
 Forty-three rows ship today on the **General** page, the General subcategory, whose nine tabs are

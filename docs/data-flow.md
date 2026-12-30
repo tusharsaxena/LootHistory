@@ -322,7 +322,7 @@ The Timeline reads `db.global.daily`, a sparse `["YYYY-MM-DD"][holder][thingKey]
 ### Seed, prune and forget
 
 - **Seed.** Holdings that existed before the rollup was written have no cell anywhere, and a thing that never changes again would never get one. `Rollup:SeedOnce(ts)` writes today's close for everything held, once per account (`db.global.rollupSeeded`), and never overwrites a close already written today.
-- **Prune.** `Rollup:Prune(now)` applies `db.global.rollupRetentionDays` (`0` = Always, a no-op). It drops the days before the cutoff and folds each thing's newest pruned close onto the cutoff day first (`Ledger.PruneDaily`), so a line still starts from its last known value. In and out tallies are not folded.
+- **Prune.** `Rollup:Prune(now)` applies `db.global.rollupRetentionDays` (`0` = Always, a no-op). It drops the item and currency cells before the cutoff and folds each thing's newest pruned close onto the cutoff day first (`Ledger.PruneDaily`), so a line still starts from its last known value. Gold is never pruned: its `g` cells stay, with the days that hold them. In and out tallies are not folded.
 - **Timing.** Both run from the five-second login deferral in `core/LootHistory.lua` (`NS.After`, cancelable, after the three-second login scan so the seed reads this login's holdings), and only while the rollup is enabled. Neither runs on an event. A retention change is applied at the next login; changing it deletes nothing on the spot.
 - **Forget.** `Reconciler:ForgetHolder` calls `Holdings:ForgetHolder` and `Rollup:ForgetHolder` (which drops that holder's cells from every day and empties the days it leaves bare) and `GoldStore:ForgetHolder`, then sends `HOLDINGS_CHANGED`. History rows are kept.
 
@@ -335,7 +335,7 @@ The Timeline reads `db.global.daily`, a sparse `["YYYY-MM-DD"][holder][thingKey]
 - **The session** starts at the end of `R:LoginScan` (`GoldStore:BeginSession`), after `addon:OnEnterWorld` said whether this load is a `/reload` (`GoldStore:NoteEntry`).
 - **Its counter.** `GoldStore:Rev()` moves on every flow, mail balance, session start, prune and forget, and on every gold close (`Rollup:NoteClose` calls `GoldStore:Touch`), so a reader can keep its figures until something changed.
 
-It is seeded once, by the v26 migration, pruned beside the rollup in the login deferral, and forgotten with it.
+It is seeded once, by the v26 migration (the hours by the v27 one), never pruned, and forgotten with the rollup.
 
 ### How gold figures are worked out
 
@@ -350,7 +350,7 @@ It is seeded once, by the v26 migration, pruned beside the rollup in the login d
 - **Periods.** A session is the gold session's. Weeks begin on the day of the region's last weekly reset (15 minutes of slack, so a reset at local midnight never falls on the day before when the two clocks differ), or on Monday when `settings.gold.weekStart` says so or the client gives no reset time. Months and the year are the calendar's; 30 days is today and the 29 before it; all time begins on the first recorded day. A period that began before the first recorded day says where the record starts (`since`).
 - **Days** gives one entry per calendar day from the first recorded one: the balance at its end and its profit. The profits add up to the period's.
 - **Insights** (`M:Insights`) adds nothing of its own: the sources' two sides ranked with their shares, each holder's profit, and from Days the average per day (profit over the days from the first recorded one, rounded down to whole copper), the best day and the average by weekday. A session's best day is the session's own profit, and none when it ran over midnight.
-- **`GM.EarnGrid(history, from, to, holder)`** is the one gold figure read from single rows: the copper of the `IN` rows by weekday and hour, moves between own holders left out. It reaches back as far as **Keep history for** allows.
+- **`GM:EarnGrid(period, holder)`** is the copper earned by weekday and hour, moves between own holders left out, summed from the days' `h` cells, so it reaches back past **Keep history for**. The Session period alone reads single rows (`GM.EarnGrid(history, from, to, holder)`), because a session can begin in the middle of an hour.
 - **A record that began today** counts from what it opened with: a simulation's stores hold no earlier day, so `src.opening` (`GoldStore:Opening`, the simulated session's start) stands as yesterday's closes. The saved record has none, and its first day counts nothing.
 - **A warband close of 0 from before the upgrade is doubted**: until LH-03 the Reconciler took the client's empty first answers for balances. A 0 dated up to the day of the v26 step (`goldZero.doubt`) is ignored unless that day's record holds a withdrawal, or it is on or after `goldZero.from`: the first trusted reading after the step found the bank empty, so the zeros its closes ended on were real. That holds however far back `goldSince` reaches. A source with no `goldZero` ignores each 0 from before its `goldSince`.
 
@@ -371,7 +371,7 @@ Every write the capture paths make, and every read they make back, resolves thro
 | history | `historyStore()`, local to `core/Database.lua`, behind `Database:Add`, `Amend`, `History`, `Count` and `Delete` | `Database:ActiveHistory()`: test mode's records, else `historyStore()` | `Purge`, `PruneOld`, `StorageStats`, `CountOlderThan`, `RepairBoundStates`, the migrations |
 | holdings | `Holdings:Store()` | `Holdings:ActiveStore()`: test mode's sample, else `Store()` | `Rollup:SeedOnce` reads `db.global.holdings` |
 | daily | `Rollup:Store()`, so `NoteClose`, `NoteFlow` and the `OnWrite` hook follow it | `Rollup:ActiveStore()`: test mode's sample, else `Store()` | `Rollup:SeedOnce`, `Rollup:Prune` |
-| goldDaily, goldSession | `GoldStore:Store()`, `GoldStore:Session()`, so the write hook, `NoteMail` and `BeginSession` follow them | `GoldStore:ActiveStore()`: test mode's sample, else `Store()` | `GoldStore:Prune`, `GoldStore.Migrate` |
+| goldDaily, goldSession | `GoldStore:Store()`, `GoldStore:Session()`, so the write hook, `NoteMail` and `BeginSession` follow them | `GoldStore:ActiveStore()`: test mode's sample, else `Store()` | `GoldStore.Migrate`, `GoldStore.FillHours` |
 
 The Reconciler's 60 s [coalescing](#coalescing) check reads the row it would amend back through `Database:History()`, so during a simulation it finds the row in the session store it was written to. Write hooks need no change: `Rollup:OnWrite` writes `Rollup:Store()`. The live-only paths name the saved store explicitly, so a simulation can neither prune nor repair it, and the saved `history`, `holdings`, `daily`, `goldDaily` and `goldSession` stores come out of a session byte-identical.
 
