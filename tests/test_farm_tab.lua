@@ -1037,7 +1037,7 @@ test("FarmPanel sessions: the Gross / Net switch writes the HUD's row; full zone
     end
     local sum = 0
     for _, w in ipairs(list.widths) do sum = sum + w end
-    assertEqual(sum, list:TableWidth() - NS.FarmList.BAR_W, "the columns fill the table")
+    assertEqual(sum, list:TableWidth() - list.gutter, "the columns fill the table")
     assertEqual(#f.hints, 3)
     assertTrue(f.hints[1]:GetText():find("summary", 1, true) ~= nil)
     assertTrue(f.hints[2]:GetText():find("fold", 1, true) ~= nil, "the group headers' click (#53)")

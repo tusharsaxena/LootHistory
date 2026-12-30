@@ -511,7 +511,9 @@ widths and the name column the rest, and where the fixed widths would leave the 
 the window's content width (`FD.ContentWidth`) rather than measuring its anchored pane, and each tab
 fits its columns on every bind, so a tab built at one size and shown at another is fitted too (a
 resize relays only the shown tab). The header band, the rows and the columns share one width, the
-table's less the scroll bar's 24 px gutter, as on the History window's table. The sessions list and
+table's. The scroll bar's 24 px come off it only while the rows overflow (`setGutter`, at each
+bind): a list that fits has no bar, so its table runs to the window's padding, where the tab strip's
+Export button ends too (FARM-90). The sessions list and
 History's Farm tab draw the same list widget, so they take the stripes and the fit too. Smoke FARM-30.
 
 **The row hover** (#51 F79): every row of the list widget (`FarmList`) carries the History table's

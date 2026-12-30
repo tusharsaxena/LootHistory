@@ -90,7 +90,7 @@ List.__index = List
 local function header(self)
   local h = CreateFrame("Frame", nil, self.parent)
   h:SetPoint("TOPLEFT", self.parent, "TOPLEFT", 0, 0)
-  h:SetPoint("TOPRIGHT", self.parent, "TOPRIGHT", -FL.BAR_W, 0)
+  h:SetPoint("TOPRIGHT", self.parent, "TOPRIGHT", -self.gutter, 0)
   h:SetHeight(FL.HEADER_H)
   if NS.Skin and NS.Skin.SortHeaderBar then NS.Skin.SortHeaderBar(h) end
   self.header, self.headCells = h, {}
@@ -111,7 +111,7 @@ end
 local function scrollFrame(self)
   local scroll = CreateFrame("ScrollFrame", nil, self.parent, "FauxScrollFrameTemplate")
   scroll:SetPoint("TOPLEFT", self.header, "BOTTOMLEFT", 0, -2)
-  scroll:SetPoint("BOTTOMRIGHT", self.parent, "BOTTOMRIGHT", -FL.BAR_W, 0)
+  scroll:SetPoint("BOTTOMRIGHT", self.parent, "BOTTOMRIGHT", -self.gutter, 0)
   scroll:SetScript("OnVerticalScroll", function(f, offset)
     FauxScrollFrame_OnVerticalScroll(f, offset, self.rowH, function() self:Bind() end)
   end)
@@ -132,7 +132,7 @@ end
 --- A new list over `parent` (see the header for `spec`).
 function FL.New(parent, spec)
   local self = setmetatable({ parent = parent, spec = spec, rowH = spec.rowH or FL.ROW_H,
-    data = {}, visible = {}, pool = NS.Pool.New(), widths = {} }, List)
+    data = {}, visible = {}, pool = NS.Pool.New(), widths = {}, gutter = 0 }, List)
   self.sortKey, self.sortAsc = spec.sortKey, spec.sortAsc and true or false
   header(self)
   scrollFrame(self)
@@ -194,7 +194,7 @@ end
 
 --- The column widths across the table (FL.FitWidths), the header cells placed on them.
 function List:Relayout()
-  local total = self:TableWidth() - FL.BAR_W
+  local total = self:TableWidth() - self.gutter
   local flex = nil
   for _, col in ipairs(self.spec.columns) do
     if not col.width then flex = flex or col.key end
@@ -404,9 +404,21 @@ function List:NumVisible()
   return math.max(1, math.floor(h / self.rowH))
 end
 
+-- Keep FL.BAR_W at the right for the scroll bar only while the rows overflow the viewport (`scrolls`):
+-- the client hides the bar of a list that fits, and the table then runs to its parent's right edge.
+local function setGutter(self, scrolls)
+  local want = scrolls and FL.BAR_W or 0
+  if want == self.gutter then return end
+  self.gutter = want
+  self.header:SetPoint("TOPRIGHT", self.parent, "TOPRIGHT", -want, 0)
+  self.scroll:SetPoint("BOTTOMRIGHT", self.parent, "BOTTOMRIGHT", -want, 0)
+  self:Relayout()
+end
+
 --- Bind the visible slice of the data onto pooled rows.
 function List:Bind()
   local data, n = self.data, self:NumVisible()
+  setGutter(self, #data > n)
   FauxScrollFrame_Update(self.scroll, #data, n, self.rowH)
   local offset = FauxScrollFrame_GetOffset(self.scroll) or 0
   NS.Pool.ReleaseAll(self.pool, function(r) r.entry = nil end)
