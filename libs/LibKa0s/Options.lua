@@ -67,7 +67,10 @@ if not core or (core.MINOR or 0) < NEEDS_CORE then return end   -- no NewLibrary
 -- combat's end, so its kept bodies survive; a refresh outside any switch still flags it hard. A
 -- structural refresh hands the tabbed page the scroll offset it carries (`ctx.__carryOffset`), and
 -- O.SelectTab runs as a view switch. No member.
-local MAJOR, MINOR = "LibKa0s-Options-1.0", 43
+-- Minor 44 (SB-LK, Ka0sAddonsCommonTasks docs/2026-12-31-SAVE_BOXES): O.RestoreDefaults and
+-- O.RestoreAllDefaults forget the unsaved text of the boxes they reset (O.DropSaveDrafts,
+-- OptionsSaveBox.lua). No member of its own.
+local MAJOR, MINOR = "LibKa0s-Options-1.0", 44
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -995,6 +998,7 @@ function lib.New(_, d)
         write(row)
       end
     end)
+    if O.DropSaveDrafts then O.DropSaveDrafts(d.rowsForPage(pageKey) or {}) end   -- minor 44
     if ctx and ctx.refreshers then
       for _, fn in ipairs(ctx.refreshers) do pcall(fn) end
     end
@@ -1064,6 +1068,7 @@ function lib.New(_, d)
       -- profile owns, and a refresh that ran first would paint the panel from the pre-hook values.
       if type(d.afterRestoreAll) == "function" then d.afterRestoreAll() end
     end)
+    if O.DropSaveDrafts then O.DropSaveDrafts() end   -- minor 44
     -- STRUCTURAL: a global reset can change which rows a page draws (a category re-enabled, a
     -- list emptied), so re-running the renderer is the honest refresh here.
     O.RefreshAllPanels()

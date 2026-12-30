@@ -1184,7 +1184,7 @@ test("v1.138.0: the vendored minors and the kit revision match the release", fun
   local ex = mods("LibKa0s-Export-1.0")
   assertEqual(ex.Export, 2); assertTrue(ex.ExportWindow >= 3) -- 4 since v1.139.0, pinned there
   local o = mods("LibKa0s-Options-1.0")
-  assertEqual(o.Options, 43); assertEqual(o.OptionsFlow, 5); assertTrue(o.OptionsTabbed >= 5) -- 6 since v1.139.0, pinned there
+  assertTrue(o.Options >= 43); assertEqual(o.OptionsFlow, 5); assertTrue(o.OptionsTabbed >= 5) -- 44 since v1.151.0 and 6 since v1.139.0, pinned there
   assertEqual(o.OptionsScroll, 15); assertEqual(o.OptionsNav, 8); assertEqual(o.OptionsIdList, 10)
   assertEqual(o.OptionsIdSuggest, 3); assertEqual(o.OptionsIconChooser, 3)
   local feed = mods("LibKa0s-Feed-1.0")
@@ -1335,7 +1335,7 @@ test("v1.148.0: the vendored minors and the kit revision match the release", fun
   -- (OptionsDefaultLine 1, #168), Tool window scale (WidgetsToolScale 1 and OptionsWindowTab, #167) and
   -- StepperIndex 1. This addon takes the four numbered ones; it reads neither StepperIndex nor the Verdict,
   -- Callout and WaypointArrow files that moved with them. OptionsWindowTab, Verdict and VerdictFacts moved at
-  -- v1.149.0 and are pinned below.
+  -- v1.149.0 and OptionsWidgets at v1.151.0, and are pinned below.
   -- red under: the v1.147.0 payload.
   local function mods(major)
     local lib = T.mocks.LibStub(major, true)
@@ -1347,7 +1347,7 @@ test("v1.148.0: the vendored minors and the kit revision match the release", fun
     ["LibKa0s-Export-1.0"] = { ExportWindow = 5 },
     ["LibKa0s-Widgets-1.0"] = { WidgetsMarker = 1, WidgetsToolScale = 1, WidgetsCopyWindow = 10 },
     ["LibKa0s-Options-1.0"] = { OptionsDefaultLine = 1, OptionsSkinPicker = 16,
-      OptionsWidgets = 49, OptionsCompose = 23, OptionsComposeMaster = 5, OptionsAppearance = 10 },
+      OptionsCompose = 23, OptionsComposeMaster = 5, OptionsAppearance = 10 },
     ["LibKa0s-DebugLog-1.0"] = { DebugLog = 28, DebugLogWindow = 7 },
     ["LibKa0s-Perf-1.0"] = { PerfPanel = 16 },
     ["LibKa0s-Sim-1.0"] = { SimPanel = 14, SimPanelRender = 9 },
@@ -1387,4 +1387,19 @@ test("v1.150.0: the kit revision matches the release", function()
   -- alone moves here. No minor this addon carries does.
   -- red under: the v1.149.0 payload.
   assertEqual(T.KIT_VERSION, 84)
+end)
+
+test("v1.151.0: the vendored minors match the release", function()
+  -- The save box (Ka0sAddonsCommonTasks docs/2026-12-31-SAVE_BOXES): a text row of a settings page stores on Enter
+  -- or its Save button, shows whether its text is stored, and keeps unsaved text (options-ui-§36).
+  -- red under: the v1.150.0 payload.
+  local WANT = {
+    ["LibKa0s-Options-1.0"] = { Options = 44, OptionsWidgets = 50, OptionsSaveBox = 1 },
+    ["LibKa0s-Widgets-1.0"] = { WidgetsSaveBox = 1 },
+  }
+  for major, files in pairs(WANT) do
+    local lib = T.mocks.LibStub(major, true)
+    assertTrue(lib ~= nil and type(lib.MODULES) == "table", major .. " missing: re-vendor v1.151.0")
+    for file, minor in pairs(files) do assertEqual(lib.MODULES[file], minor, major .. " " .. file) end
+  end
 end)

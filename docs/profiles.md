@@ -48,7 +48,8 @@ absent. `/lh profile` (below) switches from chat.
 
 AceDB fires `OnProfileChanged` on a switch, `OnProfileCopied` on a copy and `OnProfileReset` on a
 reset. `NS.BindLifecycle` (`core/LifecycleSetup.lua`) registers all three onto **`NS.OnProfileEvent`**
-(`core/LootHistory.lua`). That handler first takes down the first-run skin and toast preset pickers
+(`core/LootHistory.lua`). That handler first drops the text typed into settings boxes and not saved
+(`NS.Options.DropSaveDrafts`, `options-ui-§36`), which was typed under the profile that is gone. It then takes down the first-run skin and toast preset pickers
 and ends a Toasts Presets-tab preview (a reset or a copy drops their snapshots unwritten; a switch already restored them into the old
 profile at AceDB's `OnProfileShutdown`, which `NS.BindLifecycle` registers with `OnDatabaseShutdown`
 onto `NS.OnProfileShutdown`), applies the

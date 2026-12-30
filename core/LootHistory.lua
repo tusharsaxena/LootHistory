@@ -101,7 +101,10 @@ end
 
 --- `key` is AceDB's third argument: the profile switched TO, or the SOURCE of a copy; nil on a reset.
 function NS.OnProfileEvent(event, key)
-  -- FIRST, the first-run skin picker down, quietly (core/SkinSetup.lua): a showing belongs to the
+  -- FIRST, the text typed into settings boxes and not saved (options-ui-§36): it was typed under the
+  -- profile that is gone, and the redraw below would bring it back into a box of the new one.
+  if NS.Options and NS.Options.DropSaveDrafts then NS.Options.DropSaveDrafts() end
+  -- Then the first-run skin picker down, quietly (core/SkinSetup.lua): a showing belongs to the
   -- profile it opened on, and taking it down puts back a pending preview (the stored skin, through
   -- the library's revert), so it lands before NS.ApplySkinChoice below and the new profile's whole
   -- pair, exceptions and overrides with it, is the last skin written. A new or reset profile still

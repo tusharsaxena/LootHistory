@@ -2962,7 +2962,7 @@ Total.
 - glyphs: the Quality column's tooltip reads "Poor to Legendary"
 - Money: no on-screen path spells an amount in letters
 
-### test_profiles.lua (31)
+### test_profiles.lua (32)
 
 - Migrate v8->v9: every stored setting lands in the Default profile and leaves global
 - Migrate v8->v9: recorded data and the minimap table stay account-wide, untouched
@@ -2976,6 +2976,7 @@ Total.
 - Profiles: the loot history is shared by every profile
 - Profiles: a switch re-applies every setting through the one adopt path
 - Profiles: a switch, a copy and a reset each refresh every open settings panel once
+- Profiles: a switch, a copy and a reset each drop the settings boxes' unsaved text, before anything else
 - Profiles: a switch to a profile where the addon is off stands it down, and back brings it up
 - Profiles: each profile event logs exactly one line, worded by the event
 - profile verb: a COMMANDS row after resetall, and the whole verb order pinned
@@ -3010,7 +3011,7 @@ Total.
 - Harness: the banker interaction types and bank types carry each dump's numbers
 - Harness: the character, regional names and the account bank follow the client
 
-### test_libka0s.lua (31)
+### test_libka0s.lua (32)
 
 - NS.LIBKA0S_MISSING is the shared cause clause, verbatim
 - the cause clause is published on the HEALTHY path too, not only when the lib is absent
@@ -3038,13 +3039,14 @@ Total.
 - every seam file resolves its major with the silent flag
 - the Options page registry built every page this addon declares
 - the Options descriptor passes addonName, the FOLDER name, to the library
+- the Options descriptor's set answers whether the write was stored
 - the vendored info art the help mark points at is declared and on disk
 - degraded install: NS.Format with a secret in a %d slot prints a line and raises nothing
 - degraded install: the SafeRegister stubs isolate a refused name and record it once
 - v1.69.0: the line chart is vendored and attached to the Widgets major
 - v1.70.0: the autocomplete is vendored; the line chart takes pxPerPoint
 
-### test_libka0s_releases.lua (61)
+### test_libka0s_releases.lua (62)
 
 - v1.71.0: the vendored minors and the kit revision match the release
 - v1.75.0: the vendored minors and the kit revision match the release
@@ -3107,6 +3109,7 @@ Total.
 - v1.148.0: the vendored minors and the kit revision match the release
 - v1.149.0: the vendored minors and the kit revision match the release
 - v1.150.0: the kit revision matches the release
+- v1.151.0: the vendored minors match the release
 
 ### test_surface_parity.lua (28)
 
@@ -4645,10 +4648,10 @@ Total.
 | test_skin_settings.lua | 8 |
 | test_skin_tools.lua | 7 |
 | test_glyphs.lua | 6 |
-| test_profiles.lua | 31 |
+| test_profiles.lua | 32 |
 | test_harness.lua | 11 |
-| test_libka0s.lua | 31 |
-| test_libka0s_releases.lua | 61 |
+| test_libka0s.lua | 32 |
+| test_libka0s_releases.lua | 62 |
 | test_surface_parity.lua | 28 |
 | test_disabled.lua | 31 |
 | test_holdings_api.lua | 26 |
@@ -4706,4 +4709,4 @@ Total.
 | test_lizard_sighted.lua | 9 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **4017** |
+| **Total** | **4020** |

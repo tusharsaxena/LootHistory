@@ -79,7 +79,10 @@ if not Pool or (Pool.MINOR or 0) < NEEDS_POOL then return end
 -- Minor 49 (LK-168, LibKa0s#168): a row a composer stamped (`defaultAfter`) says its default at the
 -- hover, through OptionsDefaultLine.lua; the enum reader is lib.__enumList, so that file reads the
 -- list the dropdown draws. A row with no stamp draws as at minor 48.
-local WIDGETS_MINOR = 49
+-- Minor 50 (SB-LK, Ka0sAddonsCommonTasks docs/2026-12-31-SAVE_BOXES): a `dialogControl = "EditBox"` row
+-- is a save box (OptionsSaveBox.lua, attached here): its Save button and states, and a refresh that
+-- keeps unsaved text. Without that file, or on a widget with no edit frame, as at minor 49.
+local WIDGETS_MINOR = 50
 -- Paired on the SHELL's minor as well as this file's own — see OptionsScroll.lua for why the
 -- file's own counter is not enough.
 if lib.__widgetsMinor and lib.__widgetsMinor >= WIDGETS_MINOR
@@ -523,8 +526,9 @@ function lib.__AttachWidgets(O, d)
   -- is exactly what the two-tier split exists to avoid. The same refresh puts a widget back when
   -- `write` refused it in combat.
   local function set(row, value)
-    write(row, value)
+    local answer = write(row, value)
     O.RefreshScalars()
+    return answer   -- minor 50: the save box reads a true or a false
   end
 
   -- Color storage is the HOST's shape, not the library's. AbsorbTracker stores {r=,g=,b=,a=};
@@ -929,17 +933,21 @@ function lib.__AttachWidgets(O, d)
     eb:SetLabel(row.label or row.path)
     applyWidth(eb, relativeWidth)
     if row.maxLetters then eb:SetMaxLetters(row.maxLetters) end
-    eb:SetText(read(row) or "")
+    -- OnEnterPressed only, never OnTextChanged: committing per keystroke would fire the row's
+    -- onChange on every letter typed. The save box (minor 50) sets its own, with its button's.
+    local box = O.__saveRow and O.__saveRow(eb, row, { read = read, set = set, refused = refused })
+    if not box then
+      eb:SetText(read(row) or "")
+      eb:SetCallback("OnEnterPressed", function(_, _, text) set(row, text) end)
+    end
 
     local applyDisabled = bindDisabled(ctx, row, eb)
     local function refresh()
-      eb:SetText(read(row) or "")
+      if box then box.refresh() else eb:SetText(read(row) or "") end
       applyDisabled()
+      if box then box.disabled() end
     end
-
-    -- OnEnterPressed only, never OnTextChanged: committing per keystroke would fire the row's
-    -- onChange on every letter typed.
-    eb:SetCallback("OnEnterPressed", function(_, _, text) set(row, text) end)
+    if box then box.disabled() end
 
     O.AttachTooltip(eb, row.label, tooltipBody(row))
     parent:AddChild(eb)
@@ -1262,6 +1270,8 @@ function lib.__AttachWidgets(O, d)
     print = print, refused = refused, startRow = startRow, renderRowGuarded = renderRowGuarded,
   })
   if ids and lib.__AttachIdList then lib.__AttachIdList(O, d, ids) end
+
+  if lib.__AttachSaveBox then lib.__AttachSaveBox(O, d, { refused = refused }) end   -- minor 50
 
   -- ── the two-column flow engine: OptionsFlow.lua ──────────────────────────────────────────────
   --
