@@ -1,4 +1,4 @@
-Status: building
+Status: closed
 Lenses: coverage, layout, words
 
 # Settings review plan: Ka0s Loot History, 2026-12-31
@@ -62,24 +62,24 @@ Every other tab keeps the counts of `01_INVENTORY.md`. Only Farm > Activity stay
 
 | Decision | Findings | Ruling | Files | Test | Smoke row | Status | Commit |
 |---|---|---|---|---|---|---|---|
-| D-1 | SR-1 to SR-4 | fix | settings/SchemaGeneral.lua, settings/Panel.lua | test_settings_words | PANEL-38 | done | |
-| D-2 | SR-5 | fix | settings/SchemaGeneral.lua | test_settings_words | PANEL-38 | done | |
-| D-3 | SR-6 to SR-9 | fix | settings/SchemaGeneral.lua | test_settings_words | PANEL-38 | done | |
-| D-4 | SR-10 | fix | settings/SchemaGeneral.lua | test_settings_words | PANEL-38 | done | |
-| D-5 | SR-11 to SR-14 | fix | settings/SchemaTooltip.lua, settings/PanelTooltip.lua | test_settings_words | TIP-34 | done | |
-| D-6 | SR-15 | fix | settings/SchemaTooltip.lua | test_settings_words | TIP-34 | done | |
-| D-7 | SR-16 to SR-19 | fix | settings/SchemaToasts.lua, settings/PanelToasts.lua, settings/PanelTooltip.lua, settings/PanelFarm.lua, settings/PanelGold.lua | test_settings_words | TOAST-45 | done | |
-| D-8 | SR-20 and SR-21 | fix | settings/SchemaToasts.lua | test_settings_words | TOAST-45 | done | |
-| D-9 | SR-22 and SR-23 | fix | settings/SchemaToasts.lua | test_settings_words | TOAST-45 | done | |
-| D-10 | SR-24 and SR-25 | fix | settings/SchemaToasts.lua | test_settings_words | TOAST-45 | done | |
-| D-11 | SR-26 to SR-29 | fix | settings/SchemaToasts.lua, modules/ToastLayout.lua | test_settings_words | TOAST-45 | done | |
-| D-12 | SR-30 and SR-31 | fix | settings/SchemaFarm.lua | test_settings_words | FARM-92 | done | |
-| D-13 | SR-32 to SR-34 | fix | settings/SchemaFarm.lua | test_settings_words | FARM-92 | done | |
-| D-14 | SL-1, SR-35 and SR-36 | fix | settings/SchemaFarm.lua, docs/settings-panel.md | test_settings_words | FARM-92 | done | |
-| D-15 | SC-1 | build | core/Util.lua, core/Constants.lua, settings/SchemaGeneral.lua, defaults/Profile.lua, modules/BrowserTable.lua, modules/BrowserChrome.lua, the farm, Timeline and Insights texts, modules/Export.lua | tests/test_formats.lua, tests/test_profiles.lua | PANEL-37 | done | |
-| D-16 | SC-2 | build | modules/FarmPanel.lua, modules/BrowserChrome.lua, settings/SchemaFarm.lua, defaults/Profile.lua | tests/test_farm_panel.lua | FARM-91 | done | |
-| D-17 | SC-3 | build | modules/HoldingsTip.lua, settings/SchemaTooltip.lua, defaults/Profile.lua | tests/test_holdings_tip.lua | TIP-33 | done | |
-| D-18 | SC-4 | build | modules/GoldTip.lua, modules/GoldBroker.lua, settings/SchemaGold.lua, defaults/Profile.lua | tests/test_gold_tip.lua, tests/test_gold_broker.lua, tests/test_panel.lua | GOLD-21 | done | |
-| D-19 | SC-5 | build | core/CompatGain.lua, core/CompatFarm.lua, core/Constants.lua, modules/ToastFeed.lua, modules/ToastModel.lua, modules/FarmAuto.lua, modules/FarmAutoNotice.lua, settings/SchemaToasts.lua, settings/SchemaFarm.lua, defaults/Profile.lua | tests/test_toast_feed.lua, tests/test_farm_auto_notice.lua, tests/test_farm_auto_rules.lua | TOAST-44 | done | |
+| D-1 | SR-1 to SR-4 | fix | settings/SchemaGeneral.lua, settings/Panel.lua | test_settings_words | PANEL-38 | done | fd5ebfd1 |
+| D-2 | SR-5 | fix | settings/SchemaGeneral.lua | test_settings_words | PANEL-38 | done | fd5ebfd1 |
+| D-3 | SR-6 to SR-9 | fix | settings/SchemaGeneral.lua | test_settings_words | PANEL-38 | done | fd5ebfd1 |
+| D-4 | SR-10 | fix | settings/SchemaGeneral.lua | test_settings_words | PANEL-38 | done | fd5ebfd1 |
+| D-5 | SR-11 to SR-14 | fix | settings/SchemaTooltip.lua, settings/PanelTooltip.lua | test_settings_words | TIP-34 | done | 9f7bf9a1 |
+| D-6 | SR-15 | fix | settings/SchemaTooltip.lua | test_settings_words | TIP-34 | done | 9f7bf9a1 |
+| D-7 | SR-16 to SR-19 | fix | settings/SchemaToasts.lua, settings/PanelToasts.lua, settings/PanelTooltip.lua, settings/PanelFarm.lua, settings/PanelGold.lua | test_settings_words | TOAST-45 | done | 0a6e2958 |
+| D-8 | SR-20 and SR-21 | fix | settings/SchemaToasts.lua | test_settings_words | TOAST-45 | done | 0a6e2958 |
+| D-9 | SR-22 and SR-23 | fix | settings/SchemaToasts.lua | test_settings_words | TOAST-45 | done | 0a6e2958 |
+| D-10 | SR-24 and SR-25 | fix | settings/SchemaToasts.lua | test_settings_words | TOAST-45 | done | 0a6e2958 |
+| D-11 | SR-26 to SR-29 | fix | settings/SchemaToasts.lua, modules/ToastLayout.lua | test_settings_words | TOAST-45 | done | 0a6e2958 |
+| D-12 | SR-30 and SR-31 | fix | settings/SchemaFarm.lua | test_settings_words | FARM-92 | done | a3b8ef02 |
+| D-13 | SR-32 to SR-34 | fix | settings/SchemaFarm.lua | test_settings_words | FARM-92 | done | a3b8ef02 |
+| D-14 | SL-1, SR-35 and SR-36 | fix | settings/SchemaFarm.lua, docs/settings-panel.md | test_settings_words | FARM-92 | done | a3b8ef02 |
+| D-15 | SC-1 | build | core/Util.lua, core/Constants.lua, settings/SchemaGeneral.lua, defaults/Profile.lua, modules/BrowserTable.lua, modules/BrowserChrome.lua, the farm, Timeline and Insights texts, modules/Export.lua | tests/test_formats.lua, tests/test_profiles.lua | PANEL-37 | done | a4ff3b72 |
+| D-16 | SC-2 | build | modules/FarmPanel.lua, modules/BrowserChrome.lua, settings/SchemaFarm.lua, defaults/Profile.lua | tests/test_farm_panel.lua | FARM-91 | done | 394ea557 |
+| D-17 | SC-3 | build | modules/HoldingsTip.lua, settings/SchemaTooltip.lua, defaults/Profile.lua | tests/test_holdings_tip.lua | TIP-33 | done | 8c045627 |
+| D-18 | SC-4 | build | modules/GoldTip.lua, modules/GoldBroker.lua, settings/SchemaGold.lua, defaults/Profile.lua | tests/test_gold_tip.lua, tests/test_gold_broker.lua, tests/test_panel.lua | GOLD-21 | done | b0c90102 |
+| D-19 | SC-5 | build | core/CompatGain.lua, core/CompatFarm.lua, core/Constants.lua, modules/ToastFeed.lua, modules/ToastModel.lua, modules/FarmAuto.lua, modules/FarmAutoNotice.lua, settings/SchemaToasts.lua, settings/SchemaFarm.lua, defaults/Profile.lua | tests/test_toast_feed.lua, tests/test_farm_auto_notice.lua, tests/test_farm_auto_rules.lua | TOAST-44 | done | 1eb2b1ab |
 | D-20 | SC-6 | later | | | | later | |
-| D-21 | SC-7 to SC-9 | fixed | docs/settings-panel.md | none (documents only) | none | done | |
+| D-21 | SC-7 to SC-9 | fixed | docs/settings-panel.md | none (documents only) | none | done | 516f53d2 |
