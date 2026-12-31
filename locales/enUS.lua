@@ -235,6 +235,11 @@ NS.L = setmetatable(NS.L or {}, { __index = function(_, k) return k end })
 --   "Week starts on" / "Weekly reset" / "Monday" / "Toggle gold" / "Shows or hides the Gold tab."
 --   "What the gold display for broker bars shows. Default: This character and session."
 --   "Where This week and Last week begin on the Gold pages and in the gold tooltip. Default: Weekly reset."
+--   "Gold broker" / "Gold tooltip" / "Show characters" / "Maximum characters" / "Show the 30-day chart"
+--   "Show changes by period" / "Show each character's gold in the gold tooltip. Default: on."
+--   "The most characters the gold tooltip lists. Default: 15. Needs Show characters."
+--   "Show everyone's gold over the last 30 days as a line in the gold tooltip. Default: on."
+--   "Show how everyone's gold changed over each period in the gold tooltip. Default: on."
 --   "Gold tab: gold [summary|income|history|insights] opens a page; bare shows or hides it"
 -- and NS.RefusalLine's answer under the perf hold --
 --   "Not available during a performance capture."

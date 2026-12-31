@@ -208,6 +208,59 @@ test("gold tip: seventeen characters are fifteen bars and '+2 more'", function()
   end, { holdings = holdings, daily = {}, gold = {} })
 end)
 
+-- `fn()` with the *Gold tooltip* rows on `values`, then on their defaults again.
+local LEAVES = { "tipCharacters", "tipMaxCharacters", "tipChart", "tipChanges" }
+local function contents(values, fn)
+  for _, k in ipairs(LEAVES) do if values[k] ~= nil then NS.Schema:Set("settings.gold." .. k, values[k]) end end
+  local ok, err = pcall(fn)
+  for _, k in ipairs(LEAVES) do NS.Schema:Set("settings.gold." .. k, NS.defaults.profile.settings.gold[k]) end
+  if not ok then error(err, 0) end
+end
+
+test("gold tip: each Gold tooltip row takes its own part away, and the height with it", function()
+  -- red under: a row the window does not read, or one that leaves an empty space where its part was. The
+  -- total, the Warband bank and the mail stay whatever is off (settings review 2026-12-31).
+  withTip(function(obj)
+    FEATURE.warbandBank = true
+    local b = button()
+    obj.OnEnter(b)
+    local f = GP.frame
+    local full = f:GetHeight()
+    contents({ tipCharacters = false }, function()
+      obj.OnEnter(b)
+      assertFalse(f.holdersHead:IsShown()); assertEqual(f.holders[1].name:GetText(), "Warband bank")
+      assertFalse(f.holders[2].fill:IsShown()); assertTrue(f.total:IsShown()); assertTrue(f.mail:IsShown())
+      assertEqual(f:GetHeight(), full - 19 - 2 * 23, "the heading and two characters")
+    end)
+    contents({ tipChart = false }, function()
+      obj.OnEnter(b)
+      assertFalse(f.clip:IsShown()); assertFalse(f.chartHead:IsShown()); assertFalse(f.first:IsShown())
+      assertEqual(f:GetHeight(), full - 16 - 19 - 48 - 2 - 16)
+    end)
+    contents({ tipChanges = false }, function()
+      obj.OnEnter(b)
+      assertFalse(f.head:IsShown()); assertFalse(f.since:IsShown()); assertFalse(f.changes[1].fill:IsShown())
+      assertEqual(f:GetHeight(), full - 16 - 19 - #GM.PERIODS * 16)
+    end)
+    obj.OnEnter(b)
+    assertEqual(f:GetHeight(), full, "all on again")
+  end)
+end)
+
+test("gold tip: Maximum characters counts the current one, and holds a stray value to 1 to 30", function()
+  withTip(function(_, m)
+    FEATURE.warbandBank = false
+    contents({ tipMaxCharacters = 1 }, function()
+      local v = GP.View(m)
+      assertEqual(#v.holders, 1); assertEqual(v.holders[1].holder, A); assertEqual(v.more, 1)
+      NS.db.profile.settings.gold.tipMaxCharacters = 0
+      assertEqual(GP.Contents().max, 1)
+      NS.db.profile.settings.gold.tipMaxCharacters = "many"
+      assertEqual(GP.Contents().max, 15)
+    end)
+  end)
+end)
+
 test("gold tip: a display's hover opens it on the button and its leave closes it", function()
   withTip(function(obj)
     local one, two = button(), button()

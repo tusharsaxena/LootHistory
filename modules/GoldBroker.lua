@@ -22,7 +22,6 @@ local WARBAND = C.WARBAND_HOLDER
 GB.NAME = "LootHistoryGold"
 
 local ICON = "Interface\\Icons\\INV_Misc_Coin_01"
-local MAX_CHARS = 15   -- the current character's line included
 local NO_CHANGE = "\226\128\148"
 
 local function coins(copper) return NS.Compat.CoinMarkup(copper) end
@@ -61,23 +60,23 @@ local function characterLine(model, holder)
     icon = NS.Compat.FactionIcon(meta.faction), color = NS.Analytics._classColor(meta.classFile) }
 end
 
--- The current character, whatever it holds; then the others by gold under a separator, MAX_CHARS lines
+-- The current character, whatever it holds; then the others by gold under a separator, `max` lines
 -- at most with the first, and how many more there are.
-local function addCharacters(out, model)
+local function addCharacters(out, model, max)
   local me, n = NS.Util.PlayerKey(), 1
   out[#out + 1] = characterLine(model, me)
   for _, h in ipairs(model:Holders()) do
     if h ~= WARBAND and h ~= me then
       if n == 1 then out[#out + 1] = { rule = true } end
       n = n + 1
-      if n <= MAX_CHARS then out[#out + 1] = characterLine(model, h) end
+      if n <= max then out[#out + 1] = characterLine(model, h) end
     end
   end
-  if n > MAX_CHARS then out[#out + 1] = { note = L["+%d more"]:format(n - MAX_CHARS) } end
+  if n > max then out[#out + 1] = { note = L["+%d more"]:format(n - max) } end
 end
 
 local function addTotals(out, model)
-  out[#out + 1] = { rule = true }
+  if #out > 1 then out[#out + 1] = { rule = true } end   -- nothing to part with no character above
   if C.FEATURE.warbandBank then
     out[#out + 1] = { L["Warband bank"], coins(model:Balance(WARBAND)), color = NS.SkinRGB("sem.warbandAlt") }
   end
@@ -117,7 +116,8 @@ local function addOwnMoves(out, model, holder)
 end
 
 --- The tooltip's lines over `model`, in order: `{ left, right, color = rgb, icon = markup }`, `{ head =
---- text }`, `{ note = text }` or `{ rule = true }`, a separator. While recording is off, the title and why.
+--- text }`, `{ note = text }` or `{ rule = true }`, a separator, less what the Gold page's *Gold tooltip*
+--- rows turn off (GP.Contents; this tooltip draws no chart). While recording is off, the title and why.
 function GB.Lines(model)
   local out = { { head = L["Loot History: Gold"] } }
   local off = NS.GoldTab.Off()
@@ -125,12 +125,14 @@ function GB.Lines(model)
     out[2] = { note = off }
     return out
   end
-  local me = NS.Util.PlayerKey()
-  addCharacters(out, model)
+  local me, show = NS.Util.PlayerKey(), NS.GoldTip.Contents()
+  if show.characters then addCharacters(out, model, show.max) end
   addTotals(out, model)
-  addPeriods(out, model, NS.GoldTab.HolderLabel(me), me)
-  addOwnMoves(out, model, me)
-  addPeriods(out, model, L["All characters"])
+  if show.changes then
+    addPeriods(out, model, NS.GoldTab.HolderLabel(me), me)
+    addOwnMoves(out, model, me)
+    addPeriods(out, model, L["All characters"])
+  end
   out[#out + 1] = { note = L["Left-click: open the Gold tab"], gap = true }
   out[#out + 1] = { note = L["Right-click: gold settings"] }
   return out

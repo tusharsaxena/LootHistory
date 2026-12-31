@@ -329,11 +329,12 @@ The **Farm** subcategory (#39, D23, farm spec §9) is `settings/PanelFarm.lua`'s
 
 ## The Gold page
 
-The **Gold** subcategory (#60) is `settings/PanelGold.lua`'s, registered by `P:Register` after Farm and before Profiles. Its two rows are `settings/SchemaGold.lua`'s, on one tab, General. They were a heading on General > Interface until 2026-12-29 (the owner): the gold broker's right click could only open that tab at its top. A Gold tab on General would have been its tenth, and one line long, against both of options-ui-§13's limits; a page of one tab is exempt from the two-line floor. **Record gold** stays on General > Capture, beside the ledger switch it needs.
+The **Gold** subcategory (#60) is `settings/PanelGold.lua`'s, registered by `P:Register` after Farm and before Profiles. Its six rows are `settings/SchemaGold.lua`'s, on one tab, General, under two headings: **Gold broker** and **Gold tooltip** (settings review 2026-12-31). They were a heading on General > Interface until 2026-12-29 (the owner): the gold broker's right click could only open that tab at its top. A Gold tab on General would have been its tenth, and one line long, against both of options-ui-§13's limits; a page of one tab is exempt from the two-line floor. **Record gold** stays on General > Capture, beside the ledger switch it needs.
 
 * **Gold broker text** (`settings.gold.text`, #60) — what the gold display for broker bars shows: **This character and session** (the default), which adds the gold gained or lost since login, **This character**, or **Account total**.
 * **Week starts on** (`settings.gold.weekStart`, #60) — where This week and Last week begin on the Gold pages and in the gold tooltip: at the **Weekly reset** (the default) or on **Monday**.
-* **Defaults** puts both back.
+* **Show characters** (`settings.gold.tipCharacters`), **Maximum characters** (`.tipMaxCharacters`, 1 to 30, 15 as shipped; grayed while Show characters is off), **Show the 30-day chart** (`.tipChart`) and **Show changes by period** (`.tipChanges`) — what the gold tooltip shows, read each time it opens (`GP.Contents`). The total, the Warband bank and the mail always show. A display that draws its own tooltip follows the same rows, and has no chart.
+* **Defaults** puts them all back.
 
 ## The Filters tab — blacklist / whitelist (issue #14)
 

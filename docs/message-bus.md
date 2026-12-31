@@ -72,14 +72,14 @@ The payload is **one scratch table**, reused for every send: `GainFeed:Begin(kin
 
 ## `Ka0s_LootHistory_SettingsChanged` payload
 
-Sent from seventeen schema-row `onChange` handlers in [`settings/Schema.lua`](../settings/Schema.lua) and [`settings/SchemaGeneral.lua`](../settings/SchemaGeneral.lua) (sixteen on WoW Forever, where the registry drops the Record appearances row), from the Gold page's two rows in [`settings/SchemaGold.lua`](../settings/SchemaGold.lua) and from the Tooltip page's rows in [`settings/SchemaTooltip.lua`](../settings/SchemaTooltip.lua), carrying fourteen distinct `reason` strings between them:
+Sent from seventeen schema-row `onChange` handlers in [`settings/Schema.lua`](../settings/Schema.lua) and [`settings/SchemaGeneral.lua`](../settings/SchemaGeneral.lua) (sixteen on WoW Forever, where the registry drops the Record appearances row), from the Gold page's six rows in [`settings/SchemaGold.lua`](../settings/SchemaGold.lua) and from the Tooltip page's rows in [`settings/SchemaTooltip.lua`](../settings/SchemaTooltip.lua), carrying fourteen distinct `reason` strings between them:
 
 - `"enabled"` (`settings.enabled`, through `S.OnEnabledWritten`);
 - `"quality"` (`settings.qualityThreshold`), `"questfilter"` (`settings.excludeQuestItems`), `"ammofilter"` (`settings.excludeAmmo`), `"currency"` (`settings.recordCurrency`), `"reputation"` (`settings.recordReputation`), `"appearance"` (`settings.recordAppearances`, Retail only) and `"excludes"` (`settings.excludedSources`);
 - `"ledger"` (`settings.trackLedger` and `settings.recordGold`);
 - `"view"` (`settings.showTransfers`);
 - `"format"` (`settings.dateFormat` and `settings.timeFormat`, after `Util.ResolveFormats` has re-read both; every window that writes a date repaints on it);
-- `"gold"` (`settings.gold.text` and `settings.gold.weekStart`, the Gold page, #60);
+- `"gold"` (every `settings.gold.*` row, the Gold page, #60);
 - `"chrome"` (`settings.scale`, `settings.alpha`, `settings.locked` (lock all) and `settings.windowLocked` (History's own lock, #50 F67), so the Browser re-applies the addon-wide chrome to both of its frames and repaints the lock marks);
 - `"tooltip"` (every `settings.tooltip.*` row on the Tooltip page, through `settings/SchemaTooltip.lua`'s shared `changed`, #34, #34b).
 

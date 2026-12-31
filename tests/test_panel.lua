@@ -476,21 +476,27 @@ end)
 
 -- ── the Gold page (#60; settings/PanelGold.lua) ──────────────────────────────────────────────
 
-test("Gold page: one tab draws the broker text and the week, and its Defaults restores both", function()
+test("Gold page: one tab draws the broker and tooltip rows, and its Defaults restores them", function()
   -- red under: the page unregistered, a row left on General > Interface, or a Defaults on another page's rows.
   local panel = mocks.__subcategories["Gold"]
   assertTrue(panel ~= nil, "the Gold page is registered")
   local created = show(panel)
-  for _, label in ipairs({ "Gold broker text", "Week starts on" }) do
+  for _, label in ipairs({ "Gold broker text", "Week starts on", "Show characters", "Maximum characters",
+    "Show the 30-day chart", "Show changes by period" }) do
     assertTrue(findByLabel(created, label) ~= nil, "the Gold page draws " .. label)
   end
   NS.Schema:Set("settings.gold.text", "char")
   NS.Schema:Set("settings.gold.weekStart", "monday")
+  local maximum = NS.Schema:FindRow("settings.gold.tipMaxCharacters")
+  assertFalse(maximum.disabledIf(), "live while Show characters is on")
+  NS.Schema:Set("settings.gold.tipCharacters", false)
+  assertTrue(maximum.disabledIf(), "grayed under Show characters")
   local rowHeight = NS.Schema:Get("settings.rowHeight")
   NS.Schema:Set("settings.rowHeight", rowHeight + 1)
   NS.GoldPage.ctx.panel.defaultsOnClick()
   assertEqual(NS.Schema:Get("settings.gold.text"), "charSession")
   assertEqual(NS.Schema:Get("settings.gold.weekStart"), "reset")
+  assertEqual(NS.Schema:Get("settings.gold.tipCharacters"), true)
   assertEqual(NS.Schema:Get("settings.rowHeight"), rowHeight + 1, "a General row is left alone")
   NS.Schema:Set("settings.rowHeight", rowHeight)
   panel:Hide()

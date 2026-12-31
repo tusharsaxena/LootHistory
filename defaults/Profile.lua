@@ -139,7 +139,10 @@ NS.defaults.profile = {
     -- defaults: no migration owed. charSession is the text's default since LH-DEF (the owner, 2026-12-29);
     -- a stored pick is kept. AceDB drops a value equal to the default at logout, so an "account" picked while
     -- that was the default was never stored: it reads as no pick, and has to be picked once more.
-    gold             = { text = "charSession", weekStart = "reset" },
+    -- The gold tooltip's contents (settings review 2026-12-31): the characters, how many, the 30-day chart and
+    -- the changes, all as it was before the rows.
+    gold             = { text = "charSession", weekStart = "reset", tipCharacters = true, tipMaxCharacters = 15,
+                         tipChart = true, tipChanges = true },
     -- The holdings block in item and currency tooltips (#34; the Tooltip page, settings/SchemaTooltip.lua).
     -- New keys with defaults: AceDB merges them into every existing profile, so no migration is owed.
     -- showHint is the Open in Loot History hint line (D28), shown only while the binding has a key.

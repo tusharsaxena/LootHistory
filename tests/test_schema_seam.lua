@@ -447,6 +447,10 @@ settings.farm.sessionsGroup | string | "none" | nil | nil | nil
 settings.farm.sessionsPrice | string | "ah" | nil | nil | nil
 settings.farm.showPanelOnStart | bool | true | nil | nil | nil
 settings.gold.text | string | "charSession" | nil | nil | nil
+settings.gold.tipChanges | bool | true | nil | nil | nil
+settings.gold.tipCharacters | bool | true | nil | nil | nil
+settings.gold.tipChart | bool | true | nil | nil | nil
+settings.gold.tipMaxCharacters | number | 15 | 1 | 30 | 1
 settings.gold.weekStart | string | "reset" | nil | nil | nil
 settings.locked | bool | false | nil | nil | nil
 settings.qualityThreshold | number | 1 | nil | nil | nil
@@ -552,7 +556,7 @@ test("Schema: the Capture tooltips name the controls a player can find (item 020
   end
 end)
 
-test("Schema: the Gold page's two rows, their choices, and what a change does at once", function()
+test("Schema: the Gold page's broker rows, their choices, and what a change does at once", function()
   -- #60. red under: a choice renamed, a row off its group, a week that waits for the next model, or a
   -- change that re-queries the History window.
   local function row(path) return NS.Schema:FindRow(path) end
@@ -567,7 +571,7 @@ test("Schema: the Gold page's two rows, their choices, and what a change does at
   assertEqual(row("settings.gold.weekStart").label, "Week starts on")
   assertEqual(choices("settings.gold.weekStart"), "reset=Weekly reset, monday=Monday")
   for _, path in ipairs({ "settings.gold.text", "settings.gold.weekStart" }) do
-    assertEqual(row(path).page, "Gold"); assertEqual(row(path).group, "General"); assertEqual(row(path).subgroup, nil)
+    assertEqual(row(path).page, "Gold"); assertEqual(row(path).group, "General"); assertEqual(row(path).subgroup, "Gold broker")
   end
 
   local reset, chrome, applied = NS.Compat.SecondsUntilWeeklyReset, NS.Browser.ApplyChrome, 0

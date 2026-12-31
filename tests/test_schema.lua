@@ -731,8 +731,8 @@ local PARTITION = {
   -- skipRender folded state (MIN-LH), the panel's own scale, opacity and Hide in combat, then automatic sessions' fifteen (LH#61) with the instance
   -- offer's five (D37), then the fourteen activity lines and Hide lines that read 0.
   ["Farm"] = { { "General", 13 }, { "Auto start", 20 }, { "Activity", 15 } },
-  -- The Gold page (#60): the broker text and the week.
-  ["Gold"] = { { "General", 2 } },
+  -- The Gold page (#60): the broker text and the week, then the gold tooltip's four (settings review 2026-12-31).
+  ["Gold"] = { { "General", 6 } },
   -- The Tooltip page (#34b, D33): the six rows that left General > Interface and Show the Total
   -- line, Separator line and Header text size (D34, D35), then the Containers tab's four
   -- whole-value rows (iconColors from feedback round F22), icon size, layout and age.

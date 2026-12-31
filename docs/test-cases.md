@@ -1778,7 +1778,7 @@ Total.
 - launcher: while disabled the tooltip still shows, says Enabled: No, and keeps the same hints
 - launcher: the descriptor answers the library's questions, and every toggle is the addon's own
 
-### test_gold_broker.lua (21)
+### test_gold_broker.lua (22)
 
 - gold broker: a data source of its own, Off until the addon stands up
 - gold broker: it is never given to LibDBIcon
@@ -1793,6 +1793,7 @@ Total.
 - gold broker tooltip: characters by gold, the bank, the mail, the total, then the periods
 - gold broker tooltip: gold moved to the Warband bank alone is named so; none is no line
 - gold broker tooltip: seventeen characters are fifteen lines and '+2 more', the current one first
+- gold broker tooltip: it follows the Gold tooltip rows, and the total stays
 - gold broker tooltip: a character alone has one separator, over the totals
 - gold broker tooltip: a faction icon before the name, and its room kept without one
 - gold broker tooltip: a gain is a green up arrow, a loss a red down arrow, nothing is neither
@@ -1802,7 +1803,7 @@ Total.
 - gold broker: left-click opens Gold: Summary, right-click the gold settings
 - gold broker: stood down it reads Off, listens to nothing, and a click says one line
 
-### test_gold_tip.lua (17)
+### test_gold_tip.lua (19)
 
 - gold tip: every amount is exact, in gold, silver and copper
 - gold tip: the window is as wide as its widest line, and an amount never runs into its bar
@@ -1816,6 +1817,8 @@ Total.
 - gold tip: the line's left end is 30 days ago, or the day a younger record began
 - gold tip: with nothing recorded there is no line and no bar, and no error
 - gold tip: seventeen characters are fifteen bars and '+2 more'
+- gold tip: each Gold tooltip row takes its own part away, and the height with it
+- gold tip: Maximum characters counts the current one, and holds a stray value to 1 to 30
 - gold tip: a display's hover opens it on the button and its leave closes it
 - gold tip: a second hover makes no new region
 - gold tip: recording off it says why and shows no figure left from before
@@ -2074,7 +2077,7 @@ Total.
 - Schema: the stored settings (path, type, default, range) are the pinned set
 - Schema: the tooltip rows name their parents, and where trackLedger lives (options-ui-§21)
 - Schema: the Capture tooltips name the controls a player can find (item 020)
-- Schema: the Gold page's two rows, their choices, and what a change does at once
+- Schema: the Gold page's broker rows, their choices, and what a change does at once
 - Schema: Interface and History read as item 020 laid them out
 - Schema: Test mode keeps the composed tooltip and appends the host's note (item 020)
 
@@ -2673,7 +2676,7 @@ Total.
 - Tooltip page: the whole-value rows refuse a malformed table
 - Tooltip page: the dependent rows gray out under their parents (options-ui-§22)
 - Tooltip page: Defaults restores every Tooltip row and no other page's
-- Gold page: one tab draws the broker text and the week, and its Defaults restores both
+- Gold page: one tab draws the broker and tooltip rows, and its Defaults restores them
 - Farm page: the strip is General, Auto start, then Activity, each drawing its rows
 - Farm page: Defaults restores every Farm row
 - Panel: a checkbox row draws a CheckBox, a dropdown row a Dropdown, a slider row a Slider
@@ -4621,8 +4624,8 @@ Total.
 | test_debuglog.lua | 21 |
 | test_layers.lua | 15 |
 | test_launcher.lua | 24 |
-| test_gold_broker.lua | 21 |
-| test_gold_tip.lua | 17 |
+| test_gold_broker.lua | 22 |
+| test_gold_tip.lua | 19 |
 | test_launcher_skin_entry.lua | 2 |
 | test_keybinding.lua | 23 |
 | test_slash.lua | 50 |
@@ -4732,4 +4735,4 @@ Total.
 | test_lizard_sighted.lua | 9 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **4039** |
+| **Total** | **4042** |

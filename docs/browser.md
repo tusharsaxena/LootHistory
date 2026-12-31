@@ -430,12 +430,15 @@ not show on it.
 
 Hovering it opens `modules/GoldTip.lua`'s window (the owner's board D, 2026-12-30), on a display that hands its
 button to the object's `OnEnter`, as EllesmereUI's data bars and Bazooka do. It has the total, then three sections with
-a header each, **Characters**, **Gold, last 30 days** and **Change, everyone**: a bar for each character, the current one first and the others by gold, fifteen at most, each against the largest; the Warband
+a header each, **Characters**, **Gold, last 30 days** and **Change, everyone**: a bar for each character, the current one first and the others by gold, fifteen at most (**Maximum characters**), each against the largest; the Warband
 bank with a bar of its own on Retail; the mail on its way; everyone's gold over the last 30 days as a filled line,
 from the day the record began when that is later; and **Change, everyone**, the eight periods with a bar from one
 shared zero, a loss to its left; a thin line marks that zero while any period is a loss. The total, the line and the changes count the Warband bank. Every amount is exact, in gold,
 silver and copper, and the window grows from 300 px to what its widest line needs, 480 px at most (the owner, 2026-12-30). Both hovers mark a change with the same arrows (`GP.Arrow`) and nothing moved with a dash. A display that only offers its own tooltip gets the text version, `GB.Lines`: the
 current character, the others under a separator, the totals and the eight periods, for this character and for all.
+
+The Gold page's *Gold tooltip* rows turn the characters, the line and the changes off one by one (`GP.Contents`); the
+total, the Warband bank and the mail always show, and the text version follows the same rows.
 
 **Repaint.** One bus target for every gold page: `HoldingsChanged`, `HistoryChanged` and `SettingsChanged`
 share one coalesced `GT.RefreshPage`, which redraws the page on screen, its bar and the footer, and does

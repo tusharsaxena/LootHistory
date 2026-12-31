@@ -79,7 +79,7 @@ Every other tab keeps the counts of `01_INVENTORY.md`. Only Farm > Activity stay
 | D-15 | SC-1 | build | core/Util.lua, core/Constants.lua, settings/SchemaGeneral.lua, defaults/Profile.lua, modules/BrowserTable.lua, modules/BrowserChrome.lua, the farm, Timeline and Insights texts, modules/Export.lua | tests/test_formats.lua, tests/test_profiles.lua | PANEL-37 | done | |
 | D-16 | SC-2 | build | modules/FarmPanel.lua, modules/BrowserChrome.lua, settings/SchemaFarm.lua, defaults/Profile.lua | tests/test_farm_panel.lua | FARM-91 | done | |
 | D-17 | SC-3 | build | modules/HoldingsTip.lua, settings/SchemaTooltip.lua, defaults/Profile.lua | tests/test_holdings_tip.lua | TIP-33 | done | |
-| D-18 | SC-4 | build | | | | open | |
+| D-18 | SC-4 | build | modules/GoldTip.lua, modules/GoldBroker.lua, settings/SchemaGold.lua, defaults/Profile.lua | tests/test_gold_tip.lua, tests/test_gold_broker.lua, tests/test_panel.lua | GOLD-21 | done | |
 | D-19 | SC-5 | build | | | | open | |
 | D-20 | SC-6 | later | | | | later | |
 | D-21 | SC-7 to SC-9 | fixed | | | | open | |

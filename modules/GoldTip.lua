@@ -18,7 +18,7 @@ local GP = NS.GoldTip
 local L, C = NS.L, NS.Constants
 local WARBAND = C.WARBAND_HOLDER
 
-local MAX_CHARS = 15   -- the current character included
+local MAX_CHARS, MOST_CHARS = 15, 30   -- the current character included: as shipped, and the setting's most
 local WIDTH, WIDTH_MAX, PAD, GAP = 300, 480, 12, 8
 local SECTION, HEAD_H = 16, 19   -- the space above a section, and its header's own height
 local TITLE_H, LINE_H, BAR_H, HOLDER_H = 30, 16, 4, 23
@@ -39,6 +39,17 @@ function GP.Arrow(n, token)
   return NS.IconMarkup("ph:arrow-fat-down", "Interface\\Buttons\\Arrow-Down-Up", ARROW_SIZE, r, g, b) .. " "
 end
 
+--- What the player lets the gold tooltip show (settings review 2026-12-31), the four *Gold tooltip* rows of
+--- the Gold page, read each time it opens: `{ characters, max, chart, changes }`. This window and the plain
+--- tooltip (GB.Lines) both follow it; the total, the Warband bank and the mail always show.
+function GP.Contents()
+  local s = NS.db and NS.db.profile and NS.db.profile.settings
+  local g = s and s.gold or {}
+  local max = math.floor(tonumber(g.tipMaxCharacters) or MAX_CHARS)
+  return { characters = g.tipCharacters ~= false, max = math.max(1, math.min(MOST_CHARS, max)),
+    chart = g.tipChart ~= false, changes = g.tipChanges ~= false }
+end
+
 local function holderRow(model, holder)
   local e = model.holdings[holder]
   local meta = e and e.meta or {}
@@ -49,21 +60,28 @@ local function holderRow(model, holder)
     color = warband and NS.SkinRGB("sem.warbandAlt") or NS.Analytics._classColor(meta.classFile) }
 end
 
--- The current character first, the others by gold, then the bank; each one's share of the largest.
-local function holderRows(model)
+-- The current character and the others by gold, `max` in all; answers how many were left out.
+local function characterRows(rows, model, max)
   local me, others = NS.Util.PlayerKey(), 0
-  local rows = { holderRow(model, me) }
+  rows[1] = holderRow(model, me)
   for _, h in ipairs(model:Holders()) do
     if h ~= WARBAND and h ~= me then
       others = others + 1
-      if others < MAX_CHARS then rows[#rows + 1] = holderRow(model, h) end
+      if others < max then rows[#rows + 1] = holderRow(model, h) end
     end
   end
+  return math.max(0, others - max + 1)
+end
+
+-- The characters `show` lets through, then the bank; each one's share of the largest.
+local function holderRows(model, show)
+  local rows = {}
+  local more = show.characters and characterRows(rows, model, show.max) or 0
   if C.FEATURE.warbandBank then rows[#rows + 1] = holderRow(model, WARBAND) end
   local most = 0
   for _, r in ipairs(rows) do most = math.max(most, r.copper) end
   for _, r in ipairs(rows) do r.share = most > 0 and math.max(0, r.copper) / most or 0 end
-  return rows, math.max(0, others - MAX_CHARS + 1)
+  return rows, more
 end
 
 -- Every period's change for everyone, each bar from the one zero to its figure: `from` and `to` in 0..1.
@@ -87,14 +105,17 @@ end
 --- Everything the window draws over `model`: `{ total, holders, more, mail, changes, zero, since, chart, first }`,
 --- or `{ note }` alone when there is a reason to draw no figure. `more` counts the characters left out, `since`
 --- is the day the record starts when that is inside this year, `chart` is GoldHistory's view of the last 30 days
---- and `first` names the line's left end.
-function GP.View(model, note)
+--- and `first` names the line's left end. `show` is GP.Contents's answer, read here when nil: `noNames` says
+--- the characters are off, `chart` is nil and `changes` empty when theirs is.
+function GP.View(model, note, show)
   if note then return { note = note } end
-  local v = { total = model:Balance(), mail = model:Mail() }
-  v.holders, v.more = holderRows(model)
-  v.changes, v.zero = changeRows(model)
+  show = show or GP.Contents()
+  local v = { total = model:Balance(), mail = model:Mail(), noNames = not show.characters }
+  v.holders, v.more = holderRows(model, show)
+  if show.changes then v.changes, v.zero = changeRows(model) else v.changes, v.zero = {}, 0 end
   local since = model:Range("year").since
   v.since = since and L["since %s"]:format(NS.GoldModel.ShortDay(since)) or nil
+  if not show.chart then return v end
   v.chart = NS.GoldHistory.View(model, "30d")
   local days = v.chart.days
   if #days == 0 then v.chart = nil
@@ -264,7 +285,7 @@ local function fit(f, v)
 end
 
 local function drawHolders(f, v, y)
-  y = header(f, y, f.holdersHead, L["Characters"])
+  if not v.noNames then y = header(f, y, f.holdersHead, L["Characters"]) end   -- the bank alone needs no heading
   for i, h in ipairs(v.holders) do
     local r = row(f.holders, i, newHolder, f)
     local cr, cg, cb = h.color[1], h.color[2], h.color[3]
@@ -315,6 +336,7 @@ local function drawChart(f, v, y)
 end
 
 local function drawChanges(f, v, y)
+  if #v.changes == 0 then return y end
   y = y - SECTION
   if v.since then say(f.since, v.since, "gtip.muted"); place(f, y, nil, f.since) end
   y = header(f, y, f.head, L["Change, everyone"])
