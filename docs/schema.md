@@ -80,7 +80,7 @@ db.profile = {
     gold             = { text = "charSession", weekStart = "reset" },  -- the broker text and the gold week (#60, the Gold page)
     announceIndexing = true,   -- the load-time indexing notice in chat (LN-AD-LootHistory, Interface > Chat)
     tooltip          = { enabled = true, containers = true, warband = true,  -- the holdings tooltip block (#34;
-                         totalMin2 = true, modifier = "none",           --  the Tooltip page, #34b,
+                         totalMin2 = true, maxCharacters = 0, modifier = "none",           --  the Tooltip page, #34b,
                          showHint = true, showTotal = true,             --  settings/SchemaTooltip.lua)
                          segments = { "bags", "equipped", "bank", "tabs", "mail", "auctions" },
                          hidden = {}, icons = {}, iconColors = {}, iconSize = 12, layout = "line",
@@ -406,7 +406,7 @@ A row's `page` is the canvas subcategory it is edited on, its `group` is the tab
 
 ### The Tooltip rows
 
-The **Tooltip** page (#34b, D33) holds 16 rows on 2026-12-08, General 9 and Containers 7, built by
+The **Tooltip** page (#34b, D33) holds 17 rows on 2026-12-31, General 10 and Containers 7, built by
 `settings/SchemaTooltip.lua` (`NS.SchemaTooltip.Rows()`, spliced in by `settings/Schema.lua` after
 General's rows and before the Toasts rows). Every path is under `settings.tooltip`, every default reads
 that table in `defaults/Profile.lua`, and every `onChange` sends `SettingsChanged("tooltip")`, which
@@ -421,6 +421,7 @@ keys with defaults, so AceDB merges them into every profile and no migration is 
 | `settings.tooltip.warband` | General (Lines) | CheckBox | `true` | "Include the Warband" ("Include the Account" on WoW Forever, `C.ACCOUNT`): a line for the account holder. Off, an account-wide currency draws no block at all. |
 | `settings.tooltip.showTotal` | General (Lines) | CheckBox | `true` | "Show the Total line". Off: no Total line, whatever `totalMin2` says. |
 | `settings.tooltip.totalMin2` | General (Lines) | CheckBox | `true` | "Show the Total only with 2 or more holders". Off: a Total line closes every block, while `showTotal` is on. |
+| `settings.tooltip.maxCharacters` | General (Lines) | Slider (0-30, step 1) | `0` | **Maximum characters (0 = no limit)**: how many characters the block lists. The rest are counted on one "+N more" line and still count in the Total. The character you play is always listed; the Warband (Account) line is outside the limit. Read from HoldingsTip's cache. |
 | `settings.tooltip.showHint` | General (Lines) | CheckBox | `true` | "Show the "open in Loot History" hint" (D28): an item's block ends with `<key>: open in Loot History` while the Open in Loot History binding has a key, with the small gap above it (feedback round F21; both `block:Hint`'s, LibKa0s v1.147.0). Nothing while it has no key (it ships on Ctrl-Alt-L, written ALT-CTRL-L; the player can clear it), and never on a currency, since the binding opens items only. |
 | `settings.tooltip.modifier` | General (Display) | Dropdown | `"none"` | "Only while holding": `none` / `shift` / `ctrl` / `alt` (`C.TOOLTIP_MODIFIER_OPTIONS`). Anything but `none` draws the block only while that key is down (`Compat.ModifierDown`). |
 | `settings.tooltip.separator` | General (Display) | CheckBox | `true` | "Separator line" (D34): a spacer line above the header, with a one-pixel `lh.tipRule` hairline across it (the `rule` of `modules/HoldingsTip.lua`'s `block:Header`, LibKa0s-TooltipBlock-1.0). Off: no spacer and no rule. |
@@ -437,7 +438,7 @@ The four whole-value rows are written whole through `Schema:Set`, like `settings
 the page Defaults, `/lh reset` and **Reset tooltip layout…** reach them as rows. Reset tooltip layout
 restores `NS.SchemaTooltip.LAYOUT_PATHS` (`segments`, `hidden`, `icons`, `iconColors`, `iconSize`,
 `layout`) in one bulk bracket. `tests/test_schema.lua`'s `PARTITION` pins the per-tab totals (Tooltip
-General 9, Containers 7).
+General 10, Containers 7).
 
 ### The Toasts rows
 

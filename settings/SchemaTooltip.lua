@@ -90,6 +90,12 @@ local function generalRows(out)
     tooltip = "Off: a Total line closes every block, even with one holder. " .. NEEDS_LEDGER .. " "
       .. NEEDS_ENABLED,
     disabledIf = offBlock }, LINES)
+  -- A player with many characters gets a line for each on every tooltip (settings review 2026-12-31).
+  r("maxCharacters", { type = "number", widget = "Slider", min = 0, max = 30, step = 1,
+    label = "Maximum characters (0 = no limit)",
+    tooltip = "The most characters the block lists; the rest are counted on one line. The Total still counts "
+      .. "them all. Default: 0. " .. NEEDS_LEDGER .. " " .. NEEDS_ENABLED,
+    disabledIf = offBlock }, LINES)
   -- The Open in Loot History hint (#34, D28).
   r("showHint", { type = "bool", widget = "CheckBox", label = "Show the \"open in Loot History\" hint",
     tooltip = "End an item's block with the key that opens it in Loot History. "

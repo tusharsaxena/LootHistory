@@ -471,6 +471,7 @@ settings.tooltip.iconColors | table | {} | nil | nil | nil
 settings.tooltip.iconSize | number | 12 | 8 | 24 | 1
 settings.tooltip.icons | table | {} | nil | nil | nil
 settings.tooltip.layout | string | "line" | nil | nil | nil
+settings.tooltip.maxCharacters | number | 0 | 0 | 30 | 1
 settings.tooltip.modifier | string | "none" | nil | nil | nil
 settings.tooltip.segments | table | {1="bags",2="equipped",3="bank",4="tabs",5="mail",6="auctions"} | nil | nil | nil
 settings.tooltip.separator | bool | true | nil | nil | nil

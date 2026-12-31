@@ -148,9 +148,10 @@ NS.defaults.profile = {
     -- (#34b, D29-D33). layout is one of C.TIP_LAYOUT_OPTIONS; showAge brings back an old count's age
     -- (D31, off); showTotal gates the Total line (still under totalMin2). separator draws the hairline
     -- above the header and headerSize sets the header's points over the body text (D34, D35).
+    -- maxCharacters is how many characters the block lists, 0 all of them (settings review 2026-12-31).
     -- iconColors is a glyph pick's color per container ("rrggbb", absent = white, untinted; feedback
     -- round F22), a fourth whole-value row; an item icon never reads it.
-    tooltip          = { enabled = true, containers = true, warband = true, totalMin2 = true, modifier = "none",
+    tooltip          = { enabled = true, containers = true, warband = true, totalMin2 = true, maxCharacters = 0, modifier = "none",
                          showHint = true, showTotal = true,
                          segments = { "bags", "equipped", "bank", "tabs", "mail", "auctions" },
                          hidden = {}, icons = {}, iconColors = {}, iconSize = NS.Constants.TIP_ICON_SIZE, layout = "line", showAge = false,

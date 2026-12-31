@@ -2301,7 +2301,7 @@ Total.
 - Gold Insights: without the chart library the cards stay and a line says why
 - Gold Insights: the export is one table by section
 
-### test_holdings_tip.lua (49)
+### test_holdings_tip.lua (50)
 
 - HoldingsTip: an item block is a spacer, the header, its gap, the holders and the Total, in order
 - HoldingsTip: a character's name is in its class color, else gtip.body
@@ -2348,6 +2348,7 @@ Total.
 - HoldingsTip: every line's color is its role's from the library's table (LibKa0s#142, R16)
 - HoldingsTip: the lineTotal layout ends each line with '= n'; the key layout names the icons used
 - HoldingsTip: Show the Total line off drops the Total, whatever the holder count
+- HoldingsTip: Maximum characters lists that many, counts the rest on one line and keeps the Total
 - HoldingsTip: a stray layout or icon size is read as the default
 - HoldingsTip: test mode's placeholder shows the item name and the block, following the settings live (F13)
 - HoldingsTip: the placeholder's second holder is the library's sample person (final review: preview-mode rule 6)
@@ -4640,7 +4641,7 @@ Total.
 | test_gold_income.lua | 12 |
 | test_gold_history.lua | 18 |
 | test_gold_insights.lua | 23 |
-| test_holdings_tip.lua | 49 |
+| test_holdings_tip.lua | 50 |
 | test_holdings_tip_paint.lua | 27 |
 | test_timeline.lua | 36 |
 | test_timelinetab.lua | 45 |
@@ -4731,4 +4732,4 @@ Total.
 | test_lizard_sighted.lua | 9 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **4038** |
+| **Total** | **4039** |

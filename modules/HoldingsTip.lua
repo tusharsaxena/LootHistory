@@ -114,7 +114,7 @@ HT.ORDER = ORDER
 -- The hot-path settings cache (events-frames-taint-§7), refreshed by HT:RefreshConfig.
 local cfg = { active = false, containers = true, warband = true, totalMin2 = true, modifier = "none", hint = nil,
               hintKey = nil,
-              showTotal = true, showAge = false, layout = "line", iconSize = C.TIP_ICON_SIZE, cfgVer = 0 }
+              showTotal = true, showAge = false, maxChars = 0, layout = "line", iconSize = C.TIP_ICON_SIZE, cfgVer = 0 }
 HT._cfg = cfg
 
 HT._icons, HT._smallIcons = {}, {}
@@ -222,6 +222,7 @@ function HT.RefreshConfig()
   if t.showHint ~= false then cfg.hint, cfg.hintKey = hintText() else cfg.hint, cfg.hintKey = nil, nil end
   cfg.showTotal = t.showTotal ~= false
   cfg.showAge = t.showAge == true
+  cfg.maxChars = math.max(0, math.floor(tonumber(t.maxCharacters) or 0))
   cfg.layout = LAYOUTS[t.layout] and t.layout or "line"
   cfg.iconSize = iconSize(t.iconSize)
   HEADER.rule = t.separator ~= false and RULE or false
@@ -424,6 +425,15 @@ local function footLines(memo, k, shown, sum, kind)
   return k
 end
 
+-- How many of the characters in `rows` the block lists under Maximum characters (settings review
+-- 2026-12-31): `room` for the others beside the player's own row, which is always listed; math.huge with
+-- no limit. The account holder's row is outside the limit.
+local function othersRoom(rows, n)
+  if cfg.maxChars == 0 then return math.huge end
+  for i = 1, n do if rows[i].isMe then return cfg.maxChars - 1 end end
+  return cfg.maxChars
+end
+
 -- Fill memo.lines from the tally's rows; answers the line count (0: no block). The rows alone: the
 -- header above them and the hint below are block:Header's and block:Hint's (writeBlock, below).
 local function buildLines(memo, rows, n, now, kind)
@@ -431,15 +441,22 @@ local function buildLines(memo, rows, n, now, kind)
   memo.keyAt, memo.hint = nil, nil
   countShorts(rows, n)
   for c in pairs(USED) do USED[c] = nil end
-  local k, shown, sum = 0, 0, 0
+  local k, shown, sum, left = 0, 0, 0, 0
+  local room = othersRoom(rows, n)
   for i = 1, n do
     local r = rows[i]
     if not (r.isWarband and not cfg.warband) then
       shown, sum = shown + 1, sum + r.count
-      k = holderLines(lines, k, r, now)
+      local listed = r.isMe or r.isWarband or room > 0
+      if listed and not (r.isMe or r.isWarband) then room = room - 1 end
+      if listed then k = holderLines(lines, k, r, now) else left = left + 1 end
     end
   end
   if shown == 0 then return 0 end
+  if left > 0 then
+    k = k + 1
+    line(lines, k, NS.L["+%d more"]:format(left), nil, SUB)
+  end
   return footLines(memo, k, shown, sum, kind)
 end
 

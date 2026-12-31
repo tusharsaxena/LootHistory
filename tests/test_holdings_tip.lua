@@ -594,7 +594,7 @@ test("HoldingsTip: Tooltip > General runs the lead switch, then Lines, then Disp
     end
   end
   assertEqual(table.concat(order, ","), table.concat({ "-:enabled", "Lines:containers", "Lines:warband",
-    "Lines:showTotal", "Lines:totalMin2", "Lines:showHint", "Display:modifier", "Display:separator",
+    "Lines:showTotal", "Lines:totalMin2", "Lines:maxCharacters", "Lines:showHint", "Display:modifier", "Display:separator",
     "Display:headerSize" }, ","))
   assertEqual(runs, 3, "the lead switch, then two contiguous subsections")
   assertEqual(NS.Schema:FindRow("settings.tooltip.modifier").solo, nil, "pairs with Separator line")
@@ -840,6 +840,33 @@ test("HoldingsTip: Show the Total line off drops the Total, whatever the holder 
     setTip("showTotal", false)
     h.show(tip, "Item", { id = ITEM })
     for _, t in ipairs(block(h, tip)) do assertTrue(t:find("^Total") == nil, "a Total line: " .. t) end
+  end)
+end)
+
+test("HoldingsTip: Maximum characters lists that many, counts the rest on one line and keeps the Total", function()
+  -- red under: a limit that drops the played character or the account holder, or that shrinks the Total.
+  with({ live = { 1 } }, function(h, tip)
+    local held = { { "Cid-Realm", 40 }, { BOB, 30 }, { ANN, 20 }, { "Dee-Realm", 10 } }
+    for _, p in ipairs(held) do put(p[1], "bags", { [ITEM] = p[2] }) end
+    local function names()
+      h.show(tip, "Item", { id = ITEM })
+      local out = {}
+      for i, t in ipairs(block(h, tip)) do if i > 3 then out[#out + 1] = (t:gsub(" |.*", "")) end end
+      return table.concat(out, ",")
+    end
+    local me = short(ME)
+    assertEqual(names(), "Cid," .. short(BOB) .. "," .. short(ANN) .. ",Dee," .. me .. ",Total", "0 is no limit")
+    setTip("maxCharacters", 3)
+    assertEqual(names(), "Cid," .. short(BOB) .. "," .. me .. ",+2 more,Total")
+    assertEqual(lineOf(tip, "Total").right, "101", "the Total counts them all")
+    assertColor(lineOf(tip, "+2 more"), HT().ROLE_TOKENS.subrow, "a detail line")
+    setTip("maxCharacters", 1)
+    assertEqual(names(), me .. ",+4 more,Total", "the played character is always listed")
+    put(WB, "tabs", { [ITEM] = 5 })
+    NS.HoldingsTally:Invalidate()
+    assertTrue(names():find(C.ACCOUNT.holder, 1, true) ~= nil, "the account holder is outside the limit")
+    setTip("maxCharacters", 30)
+    assertTrue(names():find("more", 1, true) == nil, "room for all, no extra line")
   end)
 end)
 
