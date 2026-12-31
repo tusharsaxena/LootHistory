@@ -62,10 +62,10 @@ Every other tab keeps the counts of `01_INVENTORY.md`. Only Farm > Activity stay
 
 | Decision | Findings | Ruling | Files | Test | Smoke row | Status | Commit |
 |---|---|---|---|---|---|---|---|
-| D-1 | SR-1 to SR-4 | fix | | | | open | |
-| D-2 | SR-5 | fix | | | | open | |
-| D-3 | SR-6 to SR-9 | fix | | | | open | |
-| D-4 | SR-10 | fix | | | | open | |
+| D-1 | SR-1 to SR-4 | fix | settings/SchemaGeneral.lua, settings/Panel.lua | test_settings_words | PANEL-38 | done | |
+| D-2 | SR-5 | fix | settings/SchemaGeneral.lua | test_settings_words | PANEL-38 | done | |
+| D-3 | SR-6 to SR-9 | fix | settings/SchemaGeneral.lua | test_settings_words | PANEL-38 | done | |
+| D-4 | SR-10 | fix | settings/SchemaGeneral.lua | test_settings_words | PANEL-38 | done | |
 | D-5 | SR-11 to SR-14 | fix | | | | open | |
 | D-6 | SR-15 | fix | | | | open | |
 | D-7 | SR-16 to SR-19 | fix | | | | open | |

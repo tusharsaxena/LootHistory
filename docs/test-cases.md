@@ -1646,6 +1646,12 @@ Total.
 - Formats: the open History window follows both, with its Time column and its narrowest width
 - Formats: a pick sends one settings message, `format`, and no farm or gold reason
 
+### test_settings_words.lua (3)
+
+- Settings words: every row says its default once, before its tails
+- Settings words: no label passes 40 characters
+- Settings words: General's renamed rows, and Record gold gray while the ledger is off
+
 ### test_export.lua (51)
 
 - Export: WowheadLink builds on the running client's Wowhead base (R7)
@@ -4621,6 +4627,7 @@ Total.
 | test_fade.lua | 12 |
 | test_browsertable_testmode.lua | 10 |
 | test_formats.lua | 7 |
+| test_settings_words.lua | 3 |
 | test_export.lua | 51 |
 | test_export_step.lua | 6 |
 | test_debuglog.lua | 21 |
@@ -4737,4 +4744,4 @@ Total.
 | test_lizard_sighted.lua | 9 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **4044** |
+| **Total** | **4047** |

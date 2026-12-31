@@ -605,14 +605,14 @@ test("Schema: Interface and History read as item 020 laid them out", function()
     .. "settings.timelineMaxLines settings.showTransfers settings.windowLocked settings.windowFolded "
     .. "settings.sim.stepDelay "
     .. "settings.announceIndexing",
-    "Show transfers by default follows Timeline lines on Interface; History's lock and its skipRender folded state "
+    "Show transfers by default follows Maximum Timeline lines on Interface; History's lock and its skipRender folded state "
       .. "close the block (F67, MIN-LH); the load-time indexing notice closes the tab (LN-AD-LootHistory)")
   for _, path in ipairs({ "settings.windowScale", "settings.rowHeight", "settings.timelineMaxLines",
                           "settings.showTransfers", "settings.windowLocked", "settings.windowFolded" }) do
     assertEqual(row(path).subgroup, "History window", path .. " subsection")
   end
   assertEqual(row("settings.windowScale").tooltip,
-    "Scale of the History window. Multiplied by Master scale (the General page > Master controls).")
+    "Scales the History window. Default: 1. Multiplied by Master scale on the General page > Master controls.")
   assertEqual(row("settings.sim.stepDelay").label, "Simulation step delay (seconds)")
   assertEqual(row("settings.sim.stepDelay").fmt, "%.1fs", "the readout format stays")
   assertTrue(row("settings.sim.stepDelay").tooltip:find("Paces /lh sim: ", 1, true) == 1,
@@ -623,8 +623,8 @@ test("Schema: Interface and History read as item 020 laid them out", function()
       path .. ": the tooltip opens with the account-wide sentence")
   end
   local keep = row("settings.retentionDays").tooltip
-  assertTrue(keep:find("'Always' keeps everything", 1, true) ~= nil, "the tooltip names the Always option")
-  assertTrue(keep:find("'Never'", 1, true) == nil, "the tooltip names an option the dropdown lacks")
+  assertTrue(keep:find("Always keeps everything", 1, true) ~= nil, "the tooltip names the Always option")
+  assertTrue(keep:find("Never", 1, true) == nil, "the tooltip names an option the dropdown lacks")
 end)
 
 test("Schema: Test mode keeps the composed tooltip and appends the host's note (item 020)", function()

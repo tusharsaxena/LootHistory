@@ -403,7 +403,7 @@ today's live: with **Character: All** a Total line and a line per character, wit
 the picked character's line. Under it, on the same days, a bar for what each day
 gained (up, green) or lost (down, red), which counts no move between your own characters.
 
-- The characters' lines are the ones with the most gold, up to **Timeline lines** (`settings.timelineMaxLines`), in
+- The characters' lines are the ones with the most gold, up to **Maximum Timeline lines** (`settings.timelineMaxLines`), in
   class colors. The legend at the bottom hides and shows them (`GH.hidden`, this session's); the last line shown
   stays. The bars are everyone's whatever is hidden, and the export has a column per line shown.
 - With more than 92 days shown (`GH.MONTH_OVER`, counted from the first recorded day) the bars are one per

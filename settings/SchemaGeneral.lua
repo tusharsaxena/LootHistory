@@ -46,14 +46,14 @@ local ROWS = {
     page = "General", group = "Capture", subgroup = "Loot", label = "Minimum quality", values = C.QUALITY_OPTIONS,
     tooltip = "Items at or above this quality get a detailed loot record (source, zone, encounter). " ..
       "Every item is still tracked in the ledger; History hides items below this quality until you " ..
-      "pick qualities in its Quality filter.",
+      "pick qualities in its Quality filter. Default: Common.",
     onChange = function()
       if NS.bus then NS.bus:SendMessage(NS.MSG.SETTINGS_CHANGED, "quality") end
     end },
 
   { path = "settings.excludeQuestItems", default = PD.settings.excludeQuestItems, type = "bool", widget = "CheckBox",
     page = "General", group = "Capture", subgroup = "Loot", label = "Exclude quest items",
-    tooltip = "Skip items of the Quest type (transient quest objects).",
+    tooltip = "Record no items of the Quest type. Default: on.",
     onChange = function()
       if NS.bus then NS.bus:SendMessage(NS.MSG.SETTINGS_CHANGED, "questfilter") end
     end },
@@ -62,15 +62,16 @@ local ROWS = {
     page = "General", group = "Capture", subgroup = "Loot", label = "Ignore ammunition used up in combat",
     tooltip = "Write no Loss row for arrows, bullets and thrown weapons spent by shooting or throwing. " ..
       "Buying, selling, looting, mailing, trading and moving them to the bank are still recorded. " ..
-      "On by default on WoW Forever, where every shot spends one.",
+      -- The default is the client's own: on where every shot spends one, WoW Forever.
+      (PD.settings.excludeAmmo and "Default: on." or "Default: off."),
     onChange = function()
       if NS.bus then NS.bus:SendMessage(NS.MSG.SETTINGS_CHANGED, "ammofilter") end
     end },
 
   { path = "settings.recordCurrency", default = PD.settings.recordCurrency, type = "bool", widget = "CheckBox",
     page = "General", group = "Capture", subgroup = "Loot", label = "Record currency",
-    tooltip = "Record looted currency (Valorstones, crests, etc.) as Type=Currency rows. " ..
-      "Obeys Record data from; ignores Minimum quality.",
+    tooltip = "Record looted currency (Valorstones, crests and the like) in History. " ..
+      "Obeys Record data from; ignores Minimum quality. Default: on.",
     onChange = function()
       if NS.bus then NS.bus:SendMessage(NS.MSG.SETTINGS_CHANGED, "currency") end
     end },
@@ -78,8 +79,8 @@ local ROWS = {
   -- Unticking it UNREGISTERS the Reputation owner's row (modules/Reputation.lua), never a draw gate.
   { path = "settings.recordReputation", default = PD.settings.recordReputation, type = "bool", widget = "CheckBox",
     page = "General", group = "Capture", subgroup = "Loot", label = "Record reputation",
-    tooltip = "Record reputation gains and losses as Type=Reputation rows, with the faction and its standing. " ..
-      "Obeys Record data from; losses need Track holdings and losses.",
+    tooltip = "Record reputation gains and losses in History, with the faction and its standing. " ..
+      "Obeys Record data from. Losses are recorded only while Track holdings and losses is on. Default: on.",
     onChange = function()
       if NS.bus then NS.bus:SendMessage(NS.MSG.SETTINGS_CHANGED, "reputation") end
     end },
@@ -90,8 +91,8 @@ local ROWS = {
   { path = "settings.recordAppearances", default = PD.settings.recordAppearances, type = "bool", widget = "CheckBox",
     clients = C.FEATURE_CLIENTS.appearances,
     page = "General", group = "Capture", subgroup = "Loot", label = "Record appearances",
-    tooltip = "Record each appearance you collect as a Type=Appearance row, and its removal (a refund) as a loss. " ..
-      "Obeys Record data from; removals need Track holdings and losses.",
+    tooltip = "Record each appearance you collect in History, and its removal (a refund) as a loss. " ..
+      "Obeys Record data from. Removals are recorded only while Track holdings and losses is on. Default: on.",
     onChange = function()
       if NS.bus then NS.bus:SendMessage(NS.MSG.SETTINGS_CHANGED, "appearance") end
     end },
@@ -103,6 +104,9 @@ local ROWS = {
   { path = "settings.excludedSources", default = {}, type = "table", widget = "MultiCheck",
     wide = true, invert = true,
     page = "General", group = "Capture", subgroup = "Loot", label = "Record data from", values = C.SOURCE_OPTIONS,
+    tooltip = "The sources gains are recorded from. Default: every source ticked.",
+    -- Each box's own tooltip (settings/Panel.lua makeMultiCheck).
+    boxTooltip = "Record gains from this source. Unticking it leaves the other sources alone. Default: on.",
     onChange = function()
       if NS.bus then NS.bus:SendMessage(NS.MSG.SETTINGS_CHANGED, "excludes") end
     end },
@@ -111,7 +115,7 @@ local ROWS = {
     page = "General", group = "Capture", subgroup = "Ledger", label = "Track holdings and losses",
     tooltip = "Keep a ledger of what every character and your " .. C.ACCOUNT.holder:lower() ..
       " holds, and every gain, loss " ..
-      "and transfer. Off = record loot gains only, as before.",
+      "and transfer. While it is off, only loot gains are recorded. Default: on.",
     onChange = function()
       if NS.bus then NS.bus:SendMessage(NS.MSG.SETTINGS_CHANGED, "ledger") end
     end },
@@ -119,7 +123,10 @@ local ROWS = {
   { path = "settings.recordGold", default = PD.settings.recordGold, type = "bool", widget = "CheckBox",
     page = "General", group = "Capture", subgroup = "Ledger", label = "Record gold",
     tooltip = "Record every gold gain and loss (loot, vendor, repairs, auction house, " ..
-      "mail, guild bank) for the Gold tab. Holdings keep counting gold either way. Needs Track holdings and losses.",
+      "mail, guild bank) for the Gold tab. Holdings keep counting gold either way. Default: on. " ..
+      "Needs Track holdings and losses.",
+    -- Grayed, never hidden, while its parent beside it is off (options-ui-§22); the stored value is kept.
+    disabledIf = function() return not (NS.Schema and NS.Schema:Get("settings.trackLedger") ~= false) end,
     onChange = function()
       if NS.bus then NS.bus:SendMessage(NS.MSG.SETTINGS_CHANGED, "ledger") end
     end },
@@ -136,7 +143,7 @@ local ROWS = {
   { path = "settings.auction.enabled", default = PD.settings.auction.enabled, type = "bool",
     widget = "CheckBox",
     page = "General", group = "AH price", label = "Enable AH pricing",
-    tooltip = "Gather auction-house prices at loot time from installed pricing addons." },
+    tooltip = "Turn auction-house pricing on. While it is off, no price is gathered when you loot. Default: on." },
   -- skipRender: the tab renders this as the unified price table's per-row Enabled checkboxes
   -- (settings/PanelAuction.lua buildAuctionTable) — `capture` is now the single collect+rank flag, not
   -- just "record". The row stays schema-backed so its default resolves and the slash CLI can still
@@ -176,7 +183,7 @@ local ROWS = {
     -- (no snap when absent), so every scale ever saved is still reachable and still legal.
     fmt = "%.2fx",  -- scale → "1.00x" in slash list/get (slash-commands-§5 value formatting)
     page = "General", group = "Interface", subgroup = "History window", label = "Window scale",
-    tooltip = "Scale of the History window. Multiplied by Master scale (the General page > Master controls).",
+    tooltip = "Scales the History window. Default: 1. Multiplied by Master scale on the General page > Master controls.",
     onChange = function(v)
       if NS.Browser and NS.Browser.SetScale then NS.Browser:SetScale(v) end
     end },
@@ -188,8 +195,8 @@ local ROWS = {
   { path = "settings.rowHeight", default = PD.settings.rowHeight, type = "number",
     min = 14, max = 28, step = 1, widget = "Slider",
     fmt = "%dpx",
-    page = "General", group = "Interface", subgroup = "History window", label = "Row height",
-    tooltip = "Height of one row in the History table, in pixels. Lower fits more on screen.",
+    page = "General", group = "Interface", subgroup = "History window", label = "Row height (px)",
+    tooltip = "Height of one row in the History table, in pixels. Lower fits more on screen. Default: 18 px.",
     onChange = function()
       if NS.BrowserTable and NS.BrowserTable.Bind then NS.BrowserTable:Bind() end
     end },
@@ -214,9 +221,9 @@ local ROWS = {
   -- charted thing win the slots; the Character filter narrows the field first.
   { path = "settings.timelineMaxLines", default = PD.settings.timelineMaxLines, type = "number",
     min = 2, max = 16, step = 1, widget = "Slider", fmt = "%d",
-    page = "General", group = "Interface", subgroup = "History window", label = "Timeline lines",
-    tooltip = "How many characters the Timeline and Gold > History draw as their own line, besides the Total. "
-      .. "The ones holding the most of the charted item, currency or gold are shown first.",
+    page = "General", group = "Interface", subgroup = "History window", label = "Maximum Timeline lines",
+    tooltip = "The most characters the Timeline and Gold > History draw as their own line, besides the Total. "
+      .. "Those holding the most come first. Default: 8.",
     onChange = function()
       if NS.Timeline and NS.Timeline.RefreshIfShown then NS.Timeline:RefreshIfShown() end
       if NS.GoldTab and NS.GoldTab.RefreshPage then NS.GoldTab.RefreshPage() end
@@ -224,13 +231,13 @@ local ROWS = {
 
   -- The History window's Direction default (timeline-ledger spec §7): read when a view that never
   -- stored a `dir` is applied (modules/BrowserViews.lua defaultDirSet), so it lands on Clear or reopen.
-  -- A view default for the window, so it sits with the window's rows, beside Timeline lines (item
+  -- A view default for the window, so it sits with the window's rows, beside Maximum Timeline lines (item
   -- 020, LOO-L02); it was on History, which is otherwise about how long data is kept.
   { path = "settings.showTransfers", default = PD.settings.showTransfers, type = "bool", widget = "CheckBox",
     page = "General", group = "Interface", subgroup = "History window", label = "Show transfers by default",
     tooltip = "Include transfers (bank deposits, " .. (C.FEATURE.warbandBank and "warband moves, " or "") ..
       "mail to your alts) in History's " ..
-      "default Direction filter. Applies the next time the default view is loaded (Clear or reopen).",
+      "default Direction filter. Applies the next time the default view is loaded (Clear or reopen). Default: on.",
     onChange = function()
       if NS.bus then NS.bus:SendMessage(NS.MSG.SETTINGS_CHANGED, "view") end
     end },
@@ -240,8 +247,8 @@ local ROWS = {
   -- frame row writes it with the farm's and the toasts' locks.
   { path = "settings.windowLocked", default = PD.settings.windowLocked, type = "bool", widget = "CheckBox",
     page = "General", group = "Interface", subgroup = "History window", label = "Lock the History window",
-    tooltip = "Keep the History window and the export window where they are. Lock frame on the Master "
-      .. "controls tab locks every part of the addon at once.",
+    tooltip = "Stop the History window and the export window being dragged or resized. Lock frame on the General "
+      .. "page > Master controls locks every part of the addon at once. Default: off.",
     onChange = function()
       if NS.bus then NS.bus:SendMessage(NS.MSG.SETTINGS_CHANGED, "chrome") end
       if NS.SyncResizeGrips then NS.SyncResizeGrips() end   -- the grip hides while locked (R8B-GRIP)
@@ -269,7 +276,7 @@ local ROWS = {
     validate = function(v) return NS.SimHost.ValidStepDelay(v) end,
     page = "General", group = "Interface", subgroup = "Simulator", label = "Simulation step delay (seconds)",
     tooltip = "Paces /lh sim: how many seconds the simulator waits between steps as it plays. "
-      .. "A change takes effect from the next step." },
+      .. "A change takes effect from the next step. Default: 1 second." },
 
   -- The load-time indexing notice (LN-AD-LootHistory; the owner, 2026-12-23: a start and an end line
   -- in chat for whatever indexing runs at load, with the time it took). A third subject on the tab,
@@ -278,7 +285,8 @@ local ROWS = {
   { path = "settings.announceIndexing", default = PD.settings.announceIndexing, type = "bool", widget = "CheckBox",
     page = "General", group = "Interface", subgroup = "Chat", label = "Announce load-time indexing in chat",
     tooltip = "Prints one line in chat when Loot History is done indexing at load (the History window's "
-      .. "warm-up, a few seconds after the loading screen), with the time it took. Shared work (the ForeverDB load, the recipe index) is announced once, by one addon." },
+      .. "warm-up, a few seconds after the loading screen), with the time it took. Shared work (the ForeverDB load, the recipe index) is announced once, by one addon. "
+      .. "Default: on." },
 
   -- ── General ▸ History ──
   -- What is kept and how to get rid of it. Late on the strip because it is the one a player sets
@@ -304,8 +312,8 @@ local ROWS = {
   { path = "settings.retentionDays", default = GD.retentionDays, type = "number", widget = "Dropdown",
     page = "General", group = "History", label = "Keep history for", values = C.RETENTION_OPTIONS,
     tooltip = "Account-wide: shared by every profile. Drops loot records older than this, and clears the Log and "
-      .. "Kills detail of older farm sessions. Gold and farm session totals are always kept. 'Always' keeps "
-      .. "everything. Switching, copying or resetting a profile never changes it.",
+      .. "Kills detail of older farm sessions. Gold and farm session totals are always kept. Always keeps "
+      .. "everything. Switching, copying or resetting a profile never changes it. Default: 90 days.",
     get = function()
       local g = NS.db and NS.db.global
       return g and g.retentionDays
@@ -324,8 +332,8 @@ local ROWS = {
     widget = "Dropdown", page = "General", group = "History", label = "Keep Timeline history for",
     values = C.ROLLUP_RETENTION_OPTIONS,
     tooltip = "Account-wide: shared by every profile. How long the Timeline keeps its daily item and "
-      .. "currency balances; gold is always kept. 'Always' keeps every day. A shorter window is applied at your next login; each line still "
-      .. "starts from its last known value.",
+      .. "currency balances; gold is always kept. Always keeps every day. A shorter window is applied at your next login; each line still "
+      .. "starts from its last known value. Default: Always.",
     get = function()
       local g = NS.db and NS.db.global
       return g and g.rollupRetentionDays

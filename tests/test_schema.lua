@@ -279,7 +279,7 @@ test("Schema: recordReputation row exists, defaults true, sits in Loot and fires
   assertEqual(row.label, "Record reputation"); assertEqual(row.subgroup, "Loot")
   assertEqual(NS.Schema:Default("settings.recordReputation"), true)
   assertEqual(NS.defaults.profile.settings.recordReputation, true)
-  assertTrue(row.tooltip:find("Obeys Record data from; losses need Track holdings and losses.", 1, true) ~= nil)
+  assertTrue(row.tooltip:find("Losses are recorded only while Track holdings and losses is on.", 1, true) ~= nil)
   local seen
   local t = NS.NewBusTarget()
   t:RegisterMessage(NS.MSG.SETTINGS_CHANGED, function(_, reason) seen = reason end)
@@ -298,7 +298,7 @@ test("Schema: recordAppearances row is Retail's, defaults true, sits in Loot and
   assertTrue(row.clients == NS.Constants.FEATURE_CLIENTS.appearances, "gated by the feature's declaration")
   assertEqual(row.label, "Record appearances"); assertEqual(row.subgroup, "Loot")
   assertEqual(NS.defaults.profile.settings.recordAppearances, true)
-  assertTrue(row.tooltip:find("Obeys Record data from; removals need Track holdings and losses.", 1, true) ~= nil)
+  assertTrue(row.tooltip:find("Removals are recorded only while Track holdings and losses is on.", 1, true) ~= nil)
   local at = {}
   for i, r in ipairs(NS.Schema.Schema) do at[r.path] = i end
   assertEqual(at["settings.recordAppearances"], at["settings.recordReputation"] + 1, "it pairs with Record reputation")

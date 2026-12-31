@@ -636,7 +636,7 @@ function()
     assertEqual(row.min, 0.5); assertEqual(row.max, 10); assertEqual(row.step, 0.5)
     -- A started simulation plays on its own (LibKa0s v1.76.0): the tooltip names no Run all (LH-01).
     assertEqual(row.tooltip, "Paces /lh sim: how many seconds the simulator waits between steps as it plays. "
-      .. "A change takes effect from the next step.")
+      .. "A change takes effect from the next step. Default: 1 second.")
     slash("set " .. DELAY .. " 11")
     assertEqual(NS.Schema:Get(DELAY), 10, "the slash parser clamps to the row's range")
     slash("set " .. DELAY .. " 1.5")

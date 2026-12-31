@@ -206,7 +206,7 @@ test("Panel: the Interface tab holds the two size sliders, and the minimap toggl
   local ctx = NS.Panel.general
   local created = clickTab(mocks.__subcategories["General"], ctx, tabAt("Interface"))
   assertEqual(ctx.activeTab, "Interface", "tab 5 is Interface")
-  for _, label in ipairs({ "Window scale", "Row height" }) do
+  for _, label in ipairs({ "Window scale", "Row height (px)" }) do
     assertTrue(findByLabel(created, label) ~= nil, label .. " was not drawn on Interface")
   end
   -- "Hide minimap button" left with the launcher adoption. It is the Master controls tab's
@@ -764,7 +764,7 @@ test("Panel: releasing a slider writes the stored value", function()
   -- Promoted from `local ROW_H = 18` in modules/BrowserTable.lua and writable through the same
   -- seam as every other row, which is the whole point of promoting it rather than adding a second
   -- way to store a number.
-  local rh = findByLabel(created, "Row height")
+  local rh = findByLabel(created, "Row height (px)")
   rh:__fire("OnMouseUp", 24)
   assertEqual(NS.Schema:Get("settings.rowHeight"), 24)
   NS.Schema:Set("settings.rowHeight", 18)
@@ -798,6 +798,15 @@ test("Panel: the muted-source picker is INVERTED — a ticked box means 'record 
     local group = widgetsOfType(created, "InlineGroup")[1]
     assertTrue(group ~= nil, "the set picker draws as an InlineGroup")
 
+    -- red under: the boxes drawn with no tooltip, as they were before the settings review of 2026-12-31.
+    local boxes = 0
+    for _, opt in ipairs(NS.Constants.SOURCE_OPTIONS) do
+      for _, w in ipairs(created) do
+        if w.type == "CheckBox" and w.labelText == opt.text and w.callbacks and w.callbacks.OnEnter then boxes = boxes + 1 end
+      end
+    end
+    assertEqual(boxes, #NS.Constants.SOURCE_OPTIONS, "every source box has its tooltip")
+    assertTrue(NS.Schema:FindRow("settings.excludedSources").boxTooltip:find("Default: on.", 1, true) ~= nil)
     local kill
     for _, w in ipairs(created) do
       if w.type == "CheckBox" and w.labelText == NS.Constants.SourceLabel.KILL then kill = w end

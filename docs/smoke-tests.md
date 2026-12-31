@@ -314,7 +314,7 @@ the **Reset position** | **Reset all settings** pair. **Capture**: *Loot*, Minim
 quest items, Record currency alone, the full-width **Record data from** grid, then *Ledger*, Track
 holdings and losses | Record gold. **Filters**: see FILT-1. **AH price**: Enable AH pricing (no
 heading), *Price sources*, the eleven-row table with the columns Addon, Price module, On, Status.
-**Interface**: *History window*, Window scale | Row height, Timeline lines | Show transfers by
+**Interface**: *History window*, Window scale | Row height (px), Maximum Timeline lines | Show transfers by
 default, then *Simulator*, Simulation step delay (seconds). **History**: Keep history for | Keep
 Timeline history for, then the storage readout | **Purge history…**. (Label amended by LH-RV2,
 2026-10-24: LibKa0s OptionsCompose minor 9 renames *Master alpha* to *Master opacity*; the
@@ -337,7 +337,7 @@ Result: pass (owner-marked 2026-10-10)
 **PANEL-8. Window scale slider steps.** Drag **Window scale** → it moves smoothly in 0.05 steps
 across 0.6 to 1.6 (not only to the two ends). Result: pass (owner-marked 2026-10-10)
 
-**PANEL-9. Row height.** Drag **Row height** (Interface) from 18 to 14, then to 28 → table rows change
+**PANEL-9. Row height.** Drag **Row height (px)** (Interface) from 18 to 14, then to 28 → table rows change
 height and the visible row count follows, with no row clipped at the bottom; back at 18 the table
 looks as it did before the slider existed; `/lh get settings.rowHeight` echoes the value. Result: pass (owner-marked 2026-10-10)
 
@@ -395,13 +395,13 @@ Result: pass (owner, 2026-10-02)
 
 **PANEL-21. The item 020 layout keeps every setting (LH-LY; SM-LH-LY).** Before updating, note a
 handful of non-default values: Minimum quality, Record gold off, a ticked-off source under Record
-data from, Show transfers by default off, Row height 22, Keep Timeline history for 90 days, and an
+data from, Show transfers by default off, Row height (px) 22, Keep Timeline history for 90 days, and an
 id on each Filters list. Update, `/reload`, `/lh config` → General → each value reads as you left
 it, on its new tab: Show transfers by default is on **Interface** under *History window*, beside
-Timeline lines; nothing is missing and nothing is duplicated. Hover → Record gold ends *Needs Track
-holdings and losses.*; Record currency reads *Obeys Record data from; ignores Minimum quality.*;
-Window scale ends *Multiplied by Master scale on General > Master controls.*; both keep-for rows
-open *Account-wide: shared by every profile.* (Keep history for names *'Always'*); Simulation step
+Maximum Timeline lines; nothing is missing and nothing is duplicated. Hover → Record gold ends *Needs Track
+holdings and losses.*; Record currency says *Obeys Record data from; ignores Minimum quality.*;
+Window scale ends *Multiplied by Master scale on the General page > Master controls.*; both keep-for rows
+open *Account-wide: shared by every profile.* (Keep history for names *Always*); Simulation step
 delay (seconds) opens *Paces /lh sim:*; Test mode ends *It fills every tab of the History window:
 History, Insights, Holdings and Timeline.*; the header **Defaults** reads the same as **Reset all
 settings**, then *Key bindings are not changed.* `/lh list` → Show transfers is listed under
@@ -562,6 +562,14 @@ Date cells and the day headings change at once, and so do the Gold and Farm tabs
 12-hour → the Time cells read like 03:04 PM on one line. Export the History tab → the file still says 11-Jul-2026 and
 15:04. Set both back. **Fail:** a heading in the old form, a Time cell on two lines or cut, or an export that moved. Result:
 
+**PANEL-38. The General page's words (settings review 2026-12-31).** Client: both. `/lh config` → General. Hover every
+control on **Capture**, **AH price**, **Interface** and **History**, and three of the source boxes. **Expected:** each
+tooltip says what the control does, then *Default: <value>.*, then what it needs. *Ignore ammunition used up in combat*
+says *Default: on.* on WoW Forever and *Default: off.* on Retail. **Interface** reads *Row height (px)* and *Maximum
+Timeline lines*. On **Capture** untick **Track holdings and losses** → **Record gold** grays and keeps its tick; tick it
+again → it is live. **Fail:** a label cut or on two lines, a tooltip with no default or a wrong one, or Record gold live
+while the ledger is off. Result:
+
 ## Profiles
 
 **PROFILE-1. The Profiles page.** Open **Settings → AddOns → Ka0s Loot History → Profiles** → it is
@@ -592,7 +600,7 @@ then switch to `Default` → the addon comes back up (loot records again); switc
 down as with `/lh disable`. Result: pass (owner-marked 2026-10-10)
 
 **PROFILE-7. `/lh profile` lists.** On Profiles, pick `Default` and **Delete** `Ret`, `Lists` and
-`Off`; create `alt` and then `Main` with **New**, set Main's **Row height** (General → Interface) to
+`Off`; create `alt` and then `Main` with **New**, set Main's **Row height (px)** (General → Interface) to
 24, and pick `Default` again. `/lh profile` → a `Profiles` header (no trailing colon), then `alt`,
 `Default (current)`, `Main`, sorted ignoring case (any other profile already on the account sorts in
 among them), only the current one suffixed `(current)`, then `/lh profile <name> switches profile`.
@@ -600,7 +608,7 @@ Result: pass (owner-marked 2026-10-10)
 
 **PROFILE-8. `/lh profile <name>` switches.** With Settings open on General → Interface (Row height
 reads Default's value), `/lh debug on`, then `/lh profile Main` → `Switched to profile 'Main'.`, the
-settings adopt as in PROFILE-2, the open panel's Row height moves to Main's 24 without reopening it,
+settings adopt as in PROFILE-2, the open panel's Row height (px) moves to Main's 24 without reopening it,
 and the console shows one `[Profile] switched to profile 'Main'` line. `/lh profile Main` again →
 `Already on profile 'Main'.` and nothing changes. Result: pass (owner-marked 2026-10-10)
 
@@ -3020,7 +3028,7 @@ TL-13 is a stop-and-fix before the release.
 **TL-1. Line regions draw.** Open the Timeline on Gold with two or more characters known → lines, y
 labels in gold (a `g` suffix), date labels, and no Lua error. Result: pass (owner-marked 2026-10-10)
 
-**TL-2. Line cap.** Set **Timeline lines** (Settings > General > Interface) to 2, 8 and 16 → the line
+**TL-2. Line cap.** Set **Maximum Timeline lines** (Settings > General > Interface) to 2, 8 and 16 → the line
 count follows (Total plus N), richest first. With the Character filter on one alt, only that alt and
 the Total draw. Result: pass (owner-marked 2026-10-10)
 
@@ -3060,7 +3068,7 @@ the logged-in character and on the Warband. Result: pass (owner-marked 2026-10-1
 five seconds the older days are gone (**All** starts no more than 90 days back) and every line still
 starts at its carried value. Result: pass (owner-marked 2026-10-10)
 
-**TL-12. Load.** **Last year** on Gold with 16 lines (**Timeline lines** 16, Character on **All**),
+**TL-12. Load.** **Last year** on Gold with 16 lines (**Maximum Timeline lines** 16, Character on **All**),
 then resize the window repeatedly → no visible hitch, and the in/out strip stays aligned under the
 plot. Result: pass (owner-marked 2026-10-10)
 
@@ -3120,7 +3128,7 @@ closes it. Hover **Warband** → the title is the Warband's blue. Hover **Total*
 sum of the lines charted; narrow Character to one character → it reads **Holding (all shown
 characters)** with that character's gold. Pick a currency → counts with commas (`12,345`). With
 `/lh test` on, the holdings are the sample's. Look along the legend → the gap after **Warband** is
-the same as between two characters, the gap after **Total** is as before, and with **Timeline lines**
+the same as between two characters, the gap after **Total** is as before, and with **Maximum Timeline lines**
 at 16 the legend wraps to a second row instead of running off the pane, with no Lua error. Then,
 with the cursor resting on a character's entry and not moving: click → the line hides, the entry
 dims and the tooltip stays up, re-drawn for that same character; click again → it shows and the
@@ -6307,7 +6315,7 @@ Bat) and the farm sample holds nine sessions (was eight): SIM-5, SIM-20, FARM-67
 FOREVER-16 changed in those words only, which SIM-24 and TM-8 read, so their passes stand.
 
 Added by the settings review of 2026-12-31 (docs/settings/2026-12-31/), awaiting the owner, new, on both clients:
-PANEL-37, FARM-91, TIP-33, GOLD-21 and TOAST-44.
+PANEL-37, PANEL-38, FARM-91, TIP-33, GOLD-21 and TOAST-44.
 
 ## Release load check
 
