@@ -61,7 +61,6 @@ local RETIRED_ROW = { { "r3l", "r2l" }, { "r3r", "r2r" } }
 -- The separators, by stored word (F17), and the custom one's stored text beside it.
 TL.SEPARATORS = { space = " ", pipe = " | ", dot = " \194\183 ", slash = " / ", dash = " \226\128\147 ",
                   comma = ", " }
-TL.SEP_ORDER = { "space", "pipe", "dot", "slash", "dash", "comma", "custom" }
 TL.CUSTOM_MAX = 8                -- characters of a custom separator
 TL.SIZE_MIN, TL.SIZE_MAX = 8, 24
 local OUTLINES = { NONE = true, OUTLINE = true, THICKOUTLINE = true }
