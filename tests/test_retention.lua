@@ -79,6 +79,73 @@ test("Migrate v26->v27: the retired Sessions kept per character goes, and no ses
   assertEqual(#g.farm["A-R"].sessions, 2)
 end)
 
+-- ── a 2.2.0 store, upgraded in one load ──────────────────────────────────────────────────────
+
+local function dump(v)
+  if type(v) ~= "table" then return tostring(v) end
+  local keys, out = {}, {}
+  for k in pairs(v) do keys[#keys + 1] = k end
+  table.sort(keys, function(a, b) return tostring(a) < tostring(b) end)
+  for _, k in ipairs(keys) do out[#out + 1] = tostring(k) .. "=" .. dump(v[k]) end
+  return "{" .. table.concat(out, ",") .. "}"
+end
+
+--- A player's global store as 2.2.0 saved it: every key of that tag's defaults/Global.lua away from its
+--- default, the undeclared keys beside them, stamp v25 and no goldDaily. Written out by hand, so a later
+--- change to the live shapes does not move it.
+local function store220(at, char)
+  local function gold(dir, source, qty, ts, holder)
+    return { kind = "GOLD", dir = dir, quantity = qty, source = source, holder = holder or char, char = char, ts = ts }
+  end
+  local function session(id, startedAt, copper)
+    return { v = 1, id = id, name = "Duskwood", char = char, classFile = "MAGE", startedAt = startedAt,
+      endedAt = startedAt + 600, endReason = "manual", activeSec = 600, zoneSec = { Duskwood = 600 },
+      zoneOrder = { "Duskwood" }, primaryZone = "Duskwood", items = {}, money = { KILL = copper },
+      currencies = {}, costs = {}, costCurrencies = {}, log = { "300|m|" .. copper .. "|KILL" }, logDropped = 0,
+      totals = { money = copper } }
+  end
+  return {
+    history = {
+      gold("IN", "QUEST", 500, at(12, 1, 9)),
+      { kind = "ITEM", dir = "IN", itemID = 7, quantity = 2, source = "KILL", holder = char, char = char, ts = at(12, 6, 9) },
+      gold("IN", "KILL", 40, at(12, 6, 9)), gold("IN", "KILL", 2, at(12, 6, 21)), gold("OUT", "REPAIR", 30, at(12, 6, 21)),
+      gold("IN", "WARBAND_DEPOSIT", 60, at(12, 7, 10), "\194\167warband"),
+    },
+    ledgerSince = at(12, 1, 8),
+    holdings = { [char] = { money = 1234, items = { [7] = { bags = 2 } } }, ["\194\167warband"] = { money = 60 } },
+    daily = { ["2026-12-06"] = { [char] = { g = { c = 1234 } } } },
+    retentionDays = 60, rollupRetentionDays = 365,
+    minimap = { hide = true, minimapPos = 210 },
+    farm = { [char] = { sessions = { session(1, at(9, 1, 20), 800), session(2, at(12, 6, 20), 42) }, nextId = 3 } },
+    farmKeep = 10,
+  }
+end
+
+test("Migrate v25->v27: a 2.2.0 store keeps the player's settings, rows and farm sessions, and gains the gold record", function()
+  local W, char = NS.Constants.WARBAND_HOLDER, T.nameKey("Alpha")
+  assertEqual(W, "\194\167warband", "the holder the store is written with")
+  local function at(month, day, hour) return os.time({ year = 2026, month = month, day = day, hour = hour }) end
+  local was, savedTime, g = store220(at, char), M.time, nil
+  M.time = function(t) if t then return os.time(t) end return at(12, 28, 12) end
+  local ok, err = pcall(function() g = migrated(store220(at, char), 25) end)
+  M.time = savedTime
+  if not ok then error(err, 0) end
+  assertEqual(g.schemaVersion, NS.SCHEMA_VERSION)
+  -- red under: a v27 step that writes 90 over any stored value
+  assertEqual(g.retentionDays, 60, "the retention the player picked")
+  assertEqual(rawget(g, "farmKeep"), nil, "the retired cap goes")
+  for _, key in ipairs({ "history", "ledgerSince", "holdings", "daily", "farm", "rollupRetentionDays", "minimap" }) do
+    assertEqual(dump(g[key]), dump(was[key]), key .. " is what 2.2.0 saved")
+  end
+  -- red under: either step left out, or the hours filled before the record they belong to
+  assertEqual(g.goldSince, "2026-12-01", "the rows reach back to the ledger's first day")
+  assertEqual(dump(g.goldDaily), dump({
+    ["2026-12-01"] = { [char] = { r = { QUEST = { i = 500 } }, h = { [9] = 500 } } },
+    ["2026-12-06"] = { [char] = { r = { KILL = { i = 42 }, REPAIR = { o = 30 } }, h = { [9] = 40, [21] = 2 } } },
+    ["2026-12-07"] = { [W] = { r = { WARBAND_DEPOSIT = { i = 60 } } } },
+  }), "the gold record")
+end)
+
 -- ── farm sessions: the retention clears the detail, never the session ────────────────────────
 
 local DAY = 86400

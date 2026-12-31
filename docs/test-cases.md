@@ -3714,7 +3714,7 @@ Total.
 - FarmSessions: Gross / Net repaints the list, the panel's switch and the rows at once, before any timer (R8-LH1)
 - FarmSessions: a farm SETTINGS_CHANGED leaves the History window's filter alone (R8-LH1)
 
-### test_retention.lua (14)
+### test_retention.lua (15)
 
 - Migrate v26->v27: with nothing stored the retention is 90 days, on an old store and a fresh one
 - Migrate v26->v27: a stored 30, the old default, becomes 90; any other value is the player's
@@ -3722,6 +3722,7 @@ Total.
 - Migrate v26->v27: a 30 chosen after the step stays, and the step run again changes nothing else
 - Migrate v26->v27: the confirmed retention is seeded from what the step wrote
 - Migrate v26->v27: the retired Sessions kept per character goes, and no session with it
+- Migrate v25->v27: a 2.2.0 store keeps the player's settings, rows and farm sessions, and gains the gold record
 - Retention farm: the prune clears an old session's log and kills on every character, once, and nothing else
 - Retention farm: Always clears nothing, and a simulation's sessions are never touched
 - Retention farm: a shorter value that would only clear sessions asks, and Yes clears them
@@ -4701,7 +4702,7 @@ Total.
 | test_farm_kills.lua | 27 |
 | test_farm_tab.lua | 50 |
 | test_farm_sessions.lua | 12 |
-| test_retention.lua | 14 |
+| test_retention.lua | 15 |
 | test_farm_insights_view.lua | 14 |
 | test_toast_feed.lua | 58 |
 | test_toast_test.lua | 17 |
@@ -4740,4 +4741,4 @@ Total.
 | test_lizard_sighted.lua | 9 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **4047** |
+| **Total** | **4048** |
