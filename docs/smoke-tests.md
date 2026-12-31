@@ -31,7 +31,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | SLASH-1 to 12 | [Slash commands](#slash-commands) | both | Bare `/lh`, help, `list`/`get`/`set`/`reset`/`resetall`, input refusals, `version`, `/lh skin`, the lock pair (SLASH-11) and the `history` verb (SLASH-12, #50 F69) |
 | PANEL-1 to 36 | [Settings panel](#settings-panel) | both | Landing page, the General strip, Master controls, reset and purge dialogs, panel chrome, AH price, the item 020 layout, the Skin tab, the AH price table on the skin, the panel's own controls and the Scope, the Font outline, the media pickers, the notes' row gap, the Window tab with Tool window scale, a composed row's default in its tooltip |
 | PROFILE-1 to 13 | [Profiles](#profiles) | both | The Profiles page, what a profile holds, `/lh profile` |
-| STATE-1 to 23 | [Enabled state, lock and test mode](#enabled-state-lock-and-test-mode) | both | Enable/disable, General visibility, Lock frame, test mode, the test-mode strip and no title badge beside it, the three independent locks and Lock frame as lock all (STATE-19 to 21, #50 F67), the four test-mode parts and Test mode as test all (STATE-22 and 23, #50 F68, F69) |
+| STATE-1 to 24 | [Enabled state, lock and test mode](#enabled-state-lock-and-test-mode) | both | Enable/disable, General visibility, Lock frame, test mode, the test-mode strip and no title badge beside it, the three independent locks and Lock frame as lock all (STATE-19 to 21, #50 F67), the four test-mode parts and Test mode as test all (STATE-22 and 23, #50 F68, F69) |
 | TM-1 to 8 | [Enabled state, lock and test mode](#enabled-state-lock-and-test-mode) | both | Test mode's Holdings and Timeline sample, its History row tooltips, its sample characters, every one of them the library's, and the samples' hovers, currency and gold rows and zones (TM-5), the 2026-12-13 batch's features in test mode: the sessions list's groups, Fish caught, the Kills tab's states and the Holdings tab's columns and prices (TM-6), the Gold pages on the sample (TM-7), a farm session cleared by the retention (TM-8) |
 | CUR-1 | [Capture, attribution and retention](#capture-attribution-and-retention) | both | A hidden tracking currency never writes its own row |
 | REP-1 to 9 | [Reputation and appearances](#reputation-and-appearances) | both | Reputation rows from a quest and from kills (one coalesced row), a loss, no rows after `/reload`, the Record reputation switch, appearance rows and `newLook` (Retail), no appearance burst at login, the Record appearances switch (Retail), Insights' PROGRESS block and the CSV columns |
@@ -749,6 +749,12 @@ and runs the same act. Turn on `/lh history test` alone and enter combat (a targ
 with `test mode off — combat started`; tick the box and enter combat → every part ends. In combat,
 ticking the box → refused with one line, nothing starts. Fail: a box out of step with the parts, a
 part left on after combat, or a start in combat. Result: owner reported pass (2026-12-25)
+
+**STATE-24. Disabling stops the probe (LH-106).** `/lh probe start` → `probe started`. `/lh disable`,
+then `/lh probe status` → the console's status line says `probe: stopped, N entries`. Loot something and
+run it again → the same N. `/lh probe start` → one line naming `/lh enable`, and the status still says
+stopped. `/lh enable`, then `/lh probe status` → still stopped, the same N; `/lh probe clear` empties it.
+Fail: a count that grows while disabled, a probe that starts while disabled or comes back by itself. Result:
 
 **TM-1. Test mode fills Holdings and Timeline too.** `/lh test`, open **Holdings** → sample things
 held by four sample characters and the Warband (expand one to see the holders; the Character list

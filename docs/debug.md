@@ -147,7 +147,8 @@ Pinned in `tests/test_slash_verbs.lua` (the holdings cases) and `tests/test_debu
 (ruling R4, `modules/Probe.lua`): while started it records client facts into `db.global.probe`, not
 into this console. Its status line is a **report** (slash-commands-§2, debug-logging-§15, LH-91):
 `status`, `stop` and `clear` write it here through `NS.DebugLog:Report`, whatever the logging flag
-reads, with one chat pointer. The start line, a refusal and the usage stay one chat line each. What it
+reads, with one chat pointer. The start line, a refusal and the usage stay one chat line each. Standing
+the addon down stops a running probe, and `start` then refuses with the addon's refusal line (LH-106). What it
 records, and how to read it after logout, is in [forever-probes.md](forever-probes.md).
 
 ## The diagnostics report

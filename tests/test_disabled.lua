@@ -679,6 +679,56 @@ test("slash-commands-§7 step 6: firing every event it used to watch writes noth
     setEnabled(true)
   end)
 
+--- The chat lines `fn` prints.
+local function capture(fn)
+  local cf = M.DEFAULT_CHAT_FRAME
+  local old, out = cf.AddMessage, {}
+  cf.AddMessage = function(_, line) out[#out + 1] = line end
+  local ok, err = pcall(fn)
+  cf.AddMessage = old
+  if not ok then error(err, 0) end
+  return out
+end
+
+test("slash-commands-§7: disabling stops a running probe, and /lh probe start refuses while disabled (LH-106)", function()
+  -- The probe registers on its own frame, started by the player, so step 1's baseline cannot see it.
+  -- red under: drop method("Probe", "Stop") from STAND_DOWN_STEPS (every event survives and two of
+  -- them write db.global.probe), or drop the stand-down refusal from P.Start.
+  bringUp()
+  local P, g = NS.Probe, NS.db.global
+  local saved = g.probe
+  g.probe = nil
+  local ok, err = pcall(function()
+    assertTrue(P.Start(), "precondition: the probe starts while the addon is on")
+    local f = P._state.frame
+    local targets = { [f] = true }
+    assertTrue(#liveOn(targets) > 0, "precondition: the running probe registers")
+    setEnabled(false)
+    assertFalse(P.IsRunning(), "the stand-down stopped the probe")
+    assertEqual(table.concat(liveOn(targets), ", "), "", "a probe event survived the stand-down")
+    assertEqual(#P._state.timers, 0, "a pending bank snapshot survived")
+    local store = P.Store(false)
+    local n = #store.entries
+    assertEqual(store.entries[n].kind, "stop", "the record is closed")
+    for _, event in ipairs(P.EVENTS) do M.__fireUnconditional(f, event) end
+    assertEqual(#store.entries, n, "an event wrote to the probe record while disabled")
+
+    local out = capture(function() NS.Slash:OnSlash("probe start") end)
+    assertEqual(table.concat(out, " | "), NS.PREFIX .. " " .. NS.Slash.DisabledLine(), "one refusal line")
+    assertFalse(P.IsRunning(), "probe start ran while disabled")
+    assertEqual(table.concat(liveOn(targets), ", "), "", "the refused start registered an event")
+    assertEqual(#store.entries, n, "the refused start wrote an entry")
+    capture(function() NS.Slash:OnSlash("probe clear") end)
+    assertEqual(g.probe, nil, "clear still answers while disabled")
+    setEnabled(true)
+    assertFalse(P.IsRunning(), "the stand-up does not start the probe again")
+  end)
+  if P.IsRunning() then P.Stop() end
+  g.probe = saved
+  setEnabled(true)
+  if not ok then error(err, 0) end
+end)
+
 -- ── 7. the slash surface, which is UNCHANGED ──────────────────────────────────────────────────
 
 --- slash-commands-§2's live set, verbatim, and spelled out rather than read off the addon. The
@@ -701,16 +751,6 @@ local HOST_LIVE = { "profile", "probe" }
 --- The addon's own FEATURE verbs — the ones §2's SHOULD refuses. This addon takes that SHOULD, so
 --- the suite pins the choice and it cannot drift silently.
 local FEATURE = { "show", "hide", "toggle", "test", "purge", "farm" }
-
-local function capture(fn)
-  local cf = M.DEFAULT_CHAT_FRAME
-  local old, out = cf.AddMessage, {}
-  cf.AddMessage = function(_, line) out[#out + 1] = line end
-  local ok, err = pcall(fn)
-  cf.AddMessage = old
-  if not ok then error(err, 0) end
-  return out
-end
 
 test("slash-commands-§7 step 7: every RESERVED verb and /lh profile still answer, and the bare /lh opens the panel",
   function()
@@ -1107,7 +1147,7 @@ test("slash-commands-§7: the latch persists NOTHING, and the stored switch is t
 -- so they call the two callbacks directly; nothing here reaches the real modules.
 local SURFACES = { "addon", "GainFeed", "Collector", "Reputation", "Appearance", "Progress", "Reconciler", "Attribution", "Browser", "Analytics", "HoldingsTab",
   "Timeline", "GoldTab", "GoldBroker", "Farm", "FarmOffer", "FarmAutoNotice", "FarmPanel", "FarmDetails", "FarmTab", "Toasts", "HoldingsTally", "HoldingsTip", "HoldingsAPI", "Rollup", "GoldStore", "Export", "DebugLog", "SimStop", "DropLedgerResetOffer", "CancelDeferrals", "CloseMenu",
-  "BrowserTable", "SafeRegisterEvent", "DebugAtEnable", "Debug", "AnnounceHost", "AnnounceUnhost" }
+  "BrowserTable", "Probe", "SafeRegisterEvent", "DebugAtEnable", "Debug", "AnnounceHost", "AnnounceUnhost" }
 
 local function withSurfaces(fill, body)
   local saved, savedDebug = {}, NS.State.debug
@@ -1142,6 +1182,7 @@ local function fillAll(log)
   NS.Export = recorder(log, "Export", { "Hide" })
   NS.BrowserTable = recorder(log, "BrowserTable", { "HideMenu" })
   NS.DebugLog = recorder(log, "DebugLog", { "Hide" })
+  NS.Probe = recorder(log, "Probe", { "Stop" })
   for _, k in ipairs({ "SimStop", "DropLedgerResetOffer", "CloseMenu", "AnnounceHost", "AnnounceUnhost" }) do
     NS[k] = function() log[#log + 1] = k end
   end
@@ -1170,6 +1211,7 @@ test("lifecycle: NS.StandDown reaches every surface exactly once, in order", fun
       "HoldingsTally:Disable", "HoldingsTip:Disable", "HoldingsAPI:Disable",
       "Attribution:DisableOut",
       "DropLedgerResetOffer",
+      "Probe:Stop",
       "CancelDeferrals",
       "Debug:State:stand-down: capture unregistered, 3 deferral(s) canceled",
       "CloseMenu", "BrowserTable:HideMenu",

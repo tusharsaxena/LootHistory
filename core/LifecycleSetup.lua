@@ -247,6 +247,9 @@ local STAND_DOWN_STEPS = {
   -- Feed's row outside any feed, handed back (the next draw of the tab takes a fresh one), and its Icon
   -- picker's openers grayed on the lease the step above stood down (#43 F46).
   method("ToastLayoutPage", "StandDown"),
+  -- A probe the player started (modules/Probe.lua, LH-106): its events are on its own frame, so no step
+  -- above reaches them. Its record is closed, and the stand-up does not start it again.
+  method("Probe", "Stop"),
   cancelDeferralsStep,
   -- Hidden here as well as refused in the ladder, and both are needed: the ladder stops the window
   -- coming back, this takes down the one that is already up.

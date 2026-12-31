@@ -31,7 +31,9 @@ instead of the one surface it can be switched back on from by hand. This addon b
 and adds two host verbs: `profile` (Slash minor 17) lists and switches profiles while disabled, because
 `settings.enabled` is per profile and the profile a player switches to may be the one where the
 addon is on; and `probe` (LH-91), reserved but not on the library's set, a diagnostic the standard
-lets a host keep live (slash-commands-§2), as its `debug probe` alias always was.
+lets a host keep live (slash-commands-§2), as its `debug probe` alias always was. What stays live is the
+command, not the recording: `probe start` refuses with the disabled line while the addon is off, and
+`status`, `stop` and `clear` answer (LH-106).
 
 **A disabled addon refuses a feature verb** (slash-commands-§2's SHOULD, which survived the
 reversal and is the only refusal in the disabled state). While `settings.enabled` is `false`,
@@ -101,6 +103,7 @@ and `tests/test_perf.lua` drives the `perf` hold through the harness.
 | The Reconciler's ledger state: dirty bits, readable containers, claims, recent-row coalescing map, memoized reasons, settle hold, the flush and recheck fuses, currency accumulators (`pendingCur`, `curGain`, `curLoss`), `pendingTransfer`, `loginPending` | `Reconciler:Disable` / `DisableCapture`, both through `Reconciler:ResetState` |
 | The `perf` hold: LibKa0s-Perf's Suspend takes the latch, and everything above goes down with it; Resume stands it back up and the Reconciler schedules a resume scan, so changes made while held land as `UNTRACKED` | `NS.StandDown` / `NS.StandUp` |
 | Attribution's per-unit spell frame (`UNIT_SPELLCAST_SUCCEEDED`, `player`) | `Attribution:Disable` |
+| A probe the player started (`/lh probe start`): its events on its own private frame and its pending bank snapshots; the record gets its closing `stop` entry. The stand-up does not start it again (LH-106) | `NS.Probe.Stop`, the step straight before `NS.CancelDeferrals`; `P.Start` refuses while stood down |
 | Every deferral the addon armed — the retention prune, the rollup seed and prune, the bound-state repair, the coalesced repaints (Browser, Insights, Timeline), the Reconciler's flush fuse, the reputation seed and its combat retry, the skin notice's combat retry (the library's `O.SkinNoticeArm` on `NS.After`, its arm told by `NS.CancelSkinNoticeRetry` too), and the five-second reset offer | `NS.CancelDeferrals`, over the handles `NS.After` tracks |
 | The History window, the export modal and the debug console | `NS.StandDown`, and kept down by the first rung of `B:VisibilityAllows` |
 
