@@ -308,7 +308,7 @@ function FA:Announce(what, s, info)
   local FN, o = NS.FarmAutoNotice, opts()
   if o.chat then FN:Say(what, s, info) end
   if what ~= "start" then return end
-  if o.notice then FN:Show(s, info) elseif o.sound then NS.Compat.PlayAlert() end
+  if o.notice then FN:Show(s, info) elseif o.sound then NS.Compat.PlayAlert(o.soundChannel) end
 end
 
 --- What is held right now: events, loots (a test seam).

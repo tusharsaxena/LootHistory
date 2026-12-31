@@ -89,7 +89,7 @@ local function playHighlight(fid, cfg, p)
   if type(key) ~= "string" or key == "" then return false end
   local now, last = GetTime(), lastSound[fid]
   if last and now - last <= C.TOAST_SOUND_GAP then return false end
-  if not NS.Compat.PlayMediaSound(key) then return false end
+  if not NS.Compat.PlayMediaSound(key, cfg.soundChannel) then return false end
   lastSound[fid] = now
   return true
 end

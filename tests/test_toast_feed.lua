@@ -290,6 +290,30 @@ test("Toasts: a merged, queued or plain toast plays no sound, nor one whose soun
   end)
 end)
 
+test("Toasts: each feed's Sound channel reaches the client, and an unknown word is Master", function()
+  -- red under: "Master" spelled in the call, the row left out of the feed's config, or a stray word passed on.
+  local calls = {}
+  local real, savedPlay = M.LibStub, M.PlaySoundFile
+  local LSM = { Fetch = function(_, kind, key) return kind == "sound" and key == "Ka0s Chime" and "chime.ogg" or nil end }
+  M.LibStub = function(name, ...) if name == "LibSharedMedia-3.0" then return LSM end return real(name, ...) end
+  M.PlaySoundFile = function(file, channel) calls[#calls + 1] = file .. ">" .. tostring(channel); return true end
+  local ok, err = pcall(function()
+    assertEqual(NS.defaults.profile.settings.toasts.feeds.main.soundChannel, "Master")
+    for i, pick in ipairs({ "Master", "SFX", "Dialog", "Ambience" }) do
+      local over = mountSound("Ka0s Chime")
+      over.main.soundChannel = pick
+      withFeeds(over, function()
+        for k in pairs(Toasts._lastSound) do Toasts._lastSound[k] = nil end
+        withFake(fakeFeed("new", function(p) p.highlight = "mount" end), function() Toasts:OnGain(item(i)) end)
+      end)
+    end
+    assertEqual(table.concat(calls, " "), "chime.ogg>Master chime.ogg>SFX chime.ogg>Dialog chime.ogg>Master")
+  end)
+  M.LibStub, M.PlaySoundFile = real, savedPlay
+  for k in pairs(Toasts._lastSound) do Toasts._lastSound[k] = nil end
+  if not ok then error(err, 0) end
+end)
+
 local function look(itemID, newLook)
   return { kind = "APPEARANCE", dir = "IN", id = 900, itemID = itemID, qty = 1, name = "Look", newLook = newLook }
 end

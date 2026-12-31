@@ -164,10 +164,11 @@ local function isOff(leaf)
 end
 local function autoOff() return isOff("auto.enabled") end
 local function noticeOff() return autoOff() or isOff("auto.notice") end
+local function soundOff() return autoOff() or isOff("auto.sound") end
 local function kindsOff() return isOff("offer.enabled") and (autoOff() or isOff("auto.instances")) end
 SF._autoOff, SF._kindsOff = autoOff, kindsOff   -- tests only
 
--- The rows: { leaf, label, what it does, its default in words, the tail, disabledIf, slider range }.
+-- The rows: { leaf, label, what it does, its default in words, the tail, disabledIf, slider range or choices }.
 SF.AUTO = {
   { SF.WORLD_SUBGROUP, {
     { "auto.enabled", "Start farm sessions automatically", "Starts a farm session when you loot a few times in "
@@ -213,6 +214,8 @@ SF.AUTO = {
     { "auto.chat", "Say it in chat", "Prints a chat line when an automatic session starts, ends or moves to a "
       .. "new zone.", "on", SF.NEEDS_AUTO, autoOff },
     { "auto.sound", "Play a sound", "Plays a sound when a session starts by itself.", "off", SF.NEEDS_AUTO, autoOff },
+    { "auto.soundChannel", "Sound channel", "The game's volume slider the sound follows.", "Master",
+      SF.NEEDS_AUTO .. " Needs Play a sound.", soundOff, C.SOUND_CHANNELS },
     { "auto.panel", "Open the farm panel too", "Opens the farm panel when a session starts by itself.",
       "off", SF.NEEDS_AUTO, autoOff },
   } },
@@ -222,7 +225,9 @@ local function autoSpec(leaf, label, what, said, needs, disabledIf, range)
   local group, key = leaf:match("^(%a+)%.(%a+)$")
   local spec = { type = "bool", widget = "CheckBox", label = label, default = PD.settings.farm[group][key],
     tooltip = what .. " Default: " .. said .. "." .. (needs and " " .. needs or ""), disabledIf = disabledIf }
-  if range then
+  if range and type(range[1]) == "table" then
+    spec.type, spec.widget, spec.values = "string", "Dropdown", range
+  elseif range then
     spec.type, spec.widget = "number", "Slider"
     spec.min, spec.max, spec.step = range[1], range[2], 1
   end

@@ -730,7 +730,7 @@ local PARTITION = {
   -- grouping (#53), the Kills tab's skipRender grouping (LH-FK), the panel's skipRender minimized state, the Details window's
   -- skipRender folded state (MIN-LH), the panel's own scale, opacity and Hide in combat, then automatic sessions' fifteen (LH#61) with the instance
   -- offer's five (D37), then the fourteen activity lines and Hide lines that read 0.
-  ["Farm"] = { { "General", 13 }, { "Auto start", 20 }, { "Activity", 15 } },
+  ["Farm"] = { { "General", 13 }, { "Auto start", 21 }, { "Activity", 15 } },
   -- The Gold page (#60): the broker text and the week, then the gold tooltip's four (settings review 2026-12-31).
   ["Gold"] = { { "General", 6 } },
   -- The Tooltip page (#34b, D33): the six rows that left General > Interface and Show the Total
@@ -743,10 +743,10 @@ local PARTITION = {
   -- less width, gap and the layouts table, then #43's Icon group, F47: Show icon, Zoom, Opacity, the
   -- icon's border block of six and Use the quality color, Icon size moved into it: 129; #57's Use the
   -- item's icon: 132); Motion 7;
-  -- Countdown 15 (F25); Behavior 27 (the old Content tab's 21, then its own 6).
-  -- 28 + 3 + 132 + 21 + 45 + 81 = 310.
+  -- Countdown 15 (F25); Behavior 28 (the old Content tab's 21, then its own 6, and Sound channel).
+  -- 28 + 3 + 132 + 21 + 45 + 84 = 313.
   ["Toasts"] = {
-    { "General", 28 }, { "Layout", 3 }, { "Style", 132 }, { "Motion", 21 }, { "Countdown", 45 }, { "Behavior", 81 },
+    { "General", 28 }, { "Layout", 3 }, { "Style", 132 }, { "Motion", 21 }, { "Countdown", 45 }, { "Behavior", 84 },
   },
   ["General"] = {
     { "Master controls", 9 }, { "Capture", 9 }, { "AH price", 2 },

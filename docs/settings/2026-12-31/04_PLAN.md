@@ -80,6 +80,6 @@ Every other tab keeps the counts of `01_INVENTORY.md`. Only Farm > Activity stay
 | D-16 | SC-2 | build | modules/FarmPanel.lua, modules/BrowserChrome.lua, settings/SchemaFarm.lua, defaults/Profile.lua | tests/test_farm_panel.lua | FARM-91 | done | |
 | D-17 | SC-3 | build | modules/HoldingsTip.lua, settings/SchemaTooltip.lua, defaults/Profile.lua | tests/test_holdings_tip.lua | TIP-33 | done | |
 | D-18 | SC-4 | build | modules/GoldTip.lua, modules/GoldBroker.lua, settings/SchemaGold.lua, defaults/Profile.lua | tests/test_gold_tip.lua, tests/test_gold_broker.lua, tests/test_panel.lua | GOLD-21 | done | |
-| D-19 | SC-5 | build | | | | open | |
+| D-19 | SC-5 | build | core/CompatGain.lua, core/CompatFarm.lua, core/Constants.lua, modules/ToastFeed.lua, modules/ToastModel.lua, modules/FarmAuto.lua, modules/FarmAutoNotice.lua, settings/SchemaToasts.lua, settings/SchemaFarm.lua, defaults/Profile.lua | tests/test_toast_feed.lua, tests/test_farm_auto_notice.lua, tests/test_farm_auto_rules.lua | TOAST-44 | done | |
 | D-20 | SC-6 | later | | | | later | |
 | D-21 | SC-7 to SC-9 | fixed | | | | open | |

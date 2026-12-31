@@ -21,7 +21,7 @@ local function feed(over)
     kinds = { item = true, money = true, currency = true, reputation = true, appearance = true, xp = true, skill = true },
     price = "both", ilvl = true, counts = true, source = true, minQuality = 0, hideSources = {},
     hl = { mount = true, mountSound = "", legendary = true, legendarySound = "",
-           upgrade = true, upgradeSound = "", appearance = true, appearanceSound = "" },
+           upgrade = true, upgradeSound = "", appearance = true, appearanceSound = "" }, soundChannel = "Master",
     bgColorFromSkin = true, bgType = "solid", useClassColorBgColor = false, useClassColorBgColor2 = false,
     bgColor = { r = 0.07, g = 0.08, b = 0.1, a = 0.92 }, bgColor2 = { r = 0.12, g = 0.13, b = 0.16, a = 0.92 },
     bgTexture = "Solid",
@@ -214,7 +214,7 @@ NS.defaults.profile = {
       -- the shortest one saved (minutes, 0 = all), the zone split, and how the player is told.
       auto = { enabled = true, kills = true, gathering = true, fishing = true, loots = 3, within = 5,
                instances = true, endIdle = 15, shortest = 5, split = true,
-               notice = true, noticeSec = 8, chat = true, sound = false, panel = false },
+               notice = true, noticeSec = 8, chat = true, sound = false, soundChannel = "Master", panel = false },
       activity = { mobs = true, items = true, nodes = true, fish = true, quests = true,
                    questRewards = true, containers = true, quality = true, rep = true, xp = true,
                    skill = true, looks = true, currency = false, deaths = false },

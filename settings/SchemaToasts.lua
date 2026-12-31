@@ -230,6 +230,8 @@ local function contentRows(out, fid)
         .. h[2] .. ".",
       disabledIf = off(P .. "hl." .. h[1]) })
   end
+  r("Highlights and sounds", "soundChannel", { type = "string", values = C.SOUND_CHANNELS, solo = true,
+    label = "Sound channel", tooltip = "The game's volume slider the sound follows. Default: Master." })
 end
 
 --- The leaf -> shipped default map the composers take, for the leaves named.

@@ -3429,7 +3429,7 @@ Total.
 - FarmAuto split: three loots in a row in one other zone, a window and its lines counted once
 - FarmAuto place: the instance, else the zone, else nothing
 - FarmAuto instance: starts, replaces an automatic session, and leaves the player's to the question
-- Farm page: Auto start holds the twenty rows in order, under four subsections
+- Farm page: Auto start holds the twenty-one rows in order, under four subsections
 - Farm page: automatic sessions ship on, with every other choice made; the offer's defaults stay on
 - Farm page: the Auto start sliders cover the approved ranges
 - Farm page: every Auto start row says its default, then what it needs
@@ -3498,11 +3498,12 @@ Total.
 - Farm auto: with automatic sessions off, or in a simulation, a finish by hand quiets nothing
 - Farm auto: Stop leaves a session of the player's alone
 
-### test_farm_auto_notice.lua (19)
+### test_farm_auto_notice.lua (20)
 
 - Farm notice: no frame, callback or line while automatic sessions are off
 - Farm notice: the card names the place and the loots, for the seconds set
 - Farm notice: how it started, in words
+- Farm notice: Sound channel reaches the card's sound and the one played with no card
 - Farm notice: notice, chat, sound and panel each change their own output alone
 - Farm notice: Stop throws the session away and keeps the place quiet
 - Farm notice: Open panel shows it and the session goes on; the close mark touches nothing
@@ -3770,7 +3771,7 @@ Total.
 - FarmInsights view: farm test mode reads the sample's sessions, and its end the real ones
 - export views: Farm insights book has Summary, By zone, Top items, Money
 
-### test_toast_feed.lua (58)
+### test_toast_feed.lua (59)
 
 - Toasts: the stand-up builds the three feeds through NS.NewFeed with the host's descriptor
 - Toasts: an idle feed is asleep
@@ -3782,6 +3783,7 @@ Total.
 - Toasts: a merged push the content then skips is not handed back twice
 - Toasts: a new highlighted toast plays its sound, at most once per C.TOAST_SOUND_GAP
 - Toasts: a merged, queued or plain toast plays no sound, nor one whose sound row is None
+- Toasts: each feed's Sound channel reaches the client, and an unknown word is Master
 - Toasts: appearance never folds into its item (F42)
 - Toasts: item after appearance keeps both toasts (F42)
 - Toasts: the descriptor's motion getter passes the counts settle through
@@ -4690,7 +4692,7 @@ Total.
 | test_farm_offer.lua | 32 |
 | test_farm_auto_rules.lua | 27 |
 | test_farm_auto.lua | 58 |
-| test_farm_auto_notice.lua | 19 |
+| test_farm_auto_notice.lua | 20 |
 | test_farm_panel.lua | 48 |
 | test_farm_details.lua | 47 |
 | test_farm_details_fold.lua | 13 |
@@ -4699,7 +4701,7 @@ Total.
 | test_farm_sessions.lua | 12 |
 | test_retention.lua | 15 |
 | test_farm_insights_view.lua | 14 |
-| test_toast_feed.lua | 58 |
+| test_toast_feed.lua | 59 |
 | test_toast_test.lua | 17 |
 | test_toast_item_icon.lua | 12 |
 | test_toast_presets.lua | 21 |
@@ -4735,4 +4737,4 @@ Total.
 | test_lizard_sighted.lua | 9 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **4042** |
+| **Total** | **4044** |

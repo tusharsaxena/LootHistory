@@ -558,6 +558,13 @@ C.TIME_FORMATS = {
   { value = "12h", text = "12-hour", fmt = "%I:%M %p", width = 58 },
 }
 
+-- The game's volume sliders a sound of ours can follow (each toast feed's soundChannel and
+-- settings.farm.auto.soundChannel), LibKa0s-Toast-1.0's CHANNELS. The FIRST is the shipped default, and
+-- what an unknown stored word plays on (Compat.SoundChannel).
+C.SOUND_CHANNELS = {
+  { value = "Master", text = "Master" }, { value = "SFX", text = "Effects" }, { value = "Dialog", text = "Dialog" },
+}
+
 -- Retention presets; 0 is "Always" (keep everything: cleanup disabled).
 C.RETENTION_OPTIONS = {
   { value = 7,   text = "7 days" },

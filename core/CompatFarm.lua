@@ -258,9 +258,10 @@ function Compat.AddOnLinkType()
   return nil
 end
 
---- The alert sound LibKa0s-Toast-1.0 plays by default, for a start told with no notice on screen (LH#61).
-function Compat.PlayAlert()
+--- The alert sound LibKa0s-Toast-1.0 plays by default, for a start told with no notice on screen (LH#61),
+--- on `channel` (settings.farm.auto.soundChannel).
+function Compat.PlayAlert(channel)
   local kit = SOUNDKIT
   local id = kit and (kit.UI_EPICLOOT_TOAST or kit.RAID_WARNING)
-  if id then PlaySound(id, "Master") end
+  if id then PlaySound(id, Compat.SoundChannel(channel)) end
 end

@@ -81,6 +81,7 @@ local function fillConfig(c, f)
   setOf(f.hideSources, c.hideSources)
   c.price, c.ilvl, c.counts, c.source = f.price, f.ilvl ~= false, f.counts ~= false, f.source ~= false
   c.hl, c.colors = type(f.hl) == "table" and f.hl or {}, type(f.colors) == "table" and f.colors or {}
+  c.soundChannel = f.soundChannel   -- Compat.SoundChannel reads an unknown word as Master
   c.showInCombat, c.clickThrough = f.showInCombat ~= false, f.clickThrough == true
   c.hoverTip = f.hoverTip ~= false
   -- The icon (#43, F47): drawn unless Show icon is off; its edge in the quality color; its own edge

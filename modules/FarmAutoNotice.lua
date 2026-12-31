@@ -239,6 +239,7 @@ toast = NS.NewToast({
   name = "LootHistoryFarmNotice", build = build, width = WIDTH, height = HEIGHT, maxQueue = 1,
   duration = function() return NS.Farm.AutoOpts().noticeSec end,
   sound = function() return NS.Farm.AutoOpts().sound == true end,
+  channel = function() return NS.Farm.AutoOpts().soundChannel end,   -- an unknown word is Master, the library's rule too
   draggable = function() return NS.FarmPanel.TestModeOn() end,
   getPosition = getPosition, setPosition = setPosition,
 })

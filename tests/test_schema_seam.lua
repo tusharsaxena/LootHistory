@@ -425,6 +425,7 @@ settings.farm.auto.noticeSec | number | 8 | 3 | 30 | 1
 settings.farm.auto.panel | bool | false | nil | nil | nil
 settings.farm.auto.shortest | number | 5 | 0 | 30 | 1
 settings.farm.auto.sound | bool | false | nil | nil | nil
+settings.farm.auto.soundChannel | string | "Master" | nil | nil | nil
 settings.farm.auto.split | bool | true | nil | nil | nil
 settings.farm.auto.within | number | 5 | 1 | 30 | 1
 settings.farm.detailsFolded | bool | false | nil | nil | nil
