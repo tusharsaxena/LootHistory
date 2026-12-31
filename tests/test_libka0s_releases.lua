@@ -1184,7 +1184,7 @@ test("v1.138.0: the vendored minors and the kit revision match the release", fun
   local ex = mods("LibKa0s-Export-1.0")
   assertEqual(ex.Export, 2); assertTrue(ex.ExportWindow >= 3) -- 4 since v1.139.0, pinned there
   local o = mods("LibKa0s-Options-1.0")
-  assertTrue(o.Options >= 43); assertEqual(o.OptionsFlow, 5); assertTrue(o.OptionsTabbed >= 5) -- 44 since v1.151.0 and 6 since v1.139.0, pinned there
+  assertTrue(o.Options >= 43); assertEqual(o.OptionsFlow, 5); assertTrue(o.OptionsTabbed >= 5) -- 46 since v1.152.0 and 6 since v1.139.0, pinned there
   assertEqual(o.OptionsScroll, 15); assertEqual(o.OptionsNav, 8); assertEqual(o.OptionsIdList, 10)
   assertEqual(o.OptionsIdSuggest, 3); assertEqual(o.OptionsIconChooser, 3)
   local feed = mods("LibKa0s-Feed-1.0")
@@ -1335,7 +1335,7 @@ test("v1.148.0: the vendored minors and the kit revision match the release", fun
   -- (OptionsDefaultLine 1, #168), Tool window scale (WidgetsToolScale 1 and OptionsWindowTab, #167) and
   -- StepperIndex 1. This addon takes the four numbered ones; it reads neither StepperIndex nor the Verdict,
   -- Callout and WaypointArrow files that moved with them. OptionsWindowTab, Verdict and VerdictFacts moved at
-  -- v1.149.0 and OptionsWidgets at v1.151.0, and are pinned below.
+  -- v1.149.0 and OptionsWidgets at v1.152.0, and are pinned below.
   -- red under: the v1.147.0 payload.
   local function mods(major)
     local lib = T.mocks.LibStub(major, true)
@@ -1389,36 +1389,19 @@ test("v1.150.0: the kit revision matches the release", function()
   assertEqual(T.KIT_VERSION, 84)
 end)
 
-test("v1.151.0: the vendored minors match the release", function()
-  -- The save box (Ka0sAddonsCommonTasks docs/2026-12-31-SAVE_BOXES): a text row of a settings page stores on Enter
-  -- or its Save button, shows whether its text is stored, and keeps unsaved text (options-ui-§36).
-  -- v1.151.1 moved all four, and pins them below.
-  -- red under: the v1.150.0 payload.
+test("v1.152.0: the vendored minors match the release", function()
+  -- A text row of a settings page is AceGUI's own box again: OptionsSaveBox, new in v1.151.0, is out of the
+  -- payload. W.SaveBox stays, for an addon's own windows.
+  -- red under: the v1.151.1 payload.
   local WANT = {
-    ["LibKa0s-Options-1.0"] = { Options = 44, OptionsWidgets = 50, OptionsSaveBox = 1 },
-    ["LibKa0s-Widgets-1.0"] = { WidgetsSaveBox = 1 },
+    ["LibKa0s-Options-1.0"] = { Options = 46, OptionsWidgets = 52 },
+    ["LibKa0s-Widgets-1.0"] = { WidgetsSaveBox = 3 },
   }
   for major, files in pairs(WANT) do
     local lib = T.mocks.LibStub(major, true)
-    assertTrue(lib ~= nil and type(lib.MODULES) == "table", major .. " missing: re-vendor v1.151.0")
-    for file, minor in pairs(files) do
-      assertTrue((lib.MODULES[file] or 0) >= minor, major .. " " .. file)
-    end
-  end
-end)
-
-test("v1.151.1: the vendored minors match the release", function()
-  -- Four faults of the save box: the green seconds outlive a redraw, a page's Defaults forgets only the text of
-  -- the rows it wrote, a draft editor's row may keep the plain box, and an idle refresh makes no garbage.
-  -- red under: the v1.151.0 payload.
-  local WANT = {
-    ["LibKa0s-Options-1.0"] = { Options = 45, OptionsWidgets = 51, OptionsSaveBox = 2 },
-    ["LibKa0s-Widgets-1.0"] = { WidgetsSaveBox = 2 },
-  }
-  for major, files in pairs(WANT) do
-    local lib = T.mocks.LibStub(major, true)
-    assertTrue(lib ~= nil and type(lib.MODULES) == "table", major .. " missing: re-vendor v1.151.1")
+    assertTrue(lib ~= nil and type(lib.MODULES) == "table", major .. " missing: re-vendor v1.152.0")
     for file, minor in pairs(files) do assertEqual(lib.MODULES[file], minor, major .. " " .. file) end
   end
+  assertEqual(T.mocks.LibStub("LibKa0s-Options-1.0", true).MODULES.OptionsSaveBox, nil)
   assertEqual(T.KIT_VERSION, 84)
 end)

@@ -117,7 +117,6 @@
 	<Script file="OptionsIconChooser.lua"/>
 	<Script file="OptionsDefaultLine.lua"/>
 	<Script file="OptionsWindowTab.lua"/>
-	<Script file="OptionsSaveBox.lua"/>
 	<Script file="IconBrowserSources.lua"/>
 	<Script file="IconBrowserWindow.lua"/>
 	<Script file="IconBrowser.lua"/>

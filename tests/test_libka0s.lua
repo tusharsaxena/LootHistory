@@ -168,8 +168,7 @@ local LIB_FILES = {
   -- one scale (WidgetsToolScale 1, LibKa0s#167).
   "libs/LibKa0s/WidgetsMarker.lua",
   "libs/LibKa0s/WidgetsToolScale.lua",
-  -- New in v1.151.0: the save box (WidgetsSaveBox 1, and OptionsSaveBox 1 below, which puts it on a
-  -- settings page's text rows).
+  -- New in v1.151.0: the save box (WidgetsSaveBox 1), for an addon's own windows.
   "libs/LibKa0s/WidgetsSaveBox.lua",
   -- New in v1.129.0: LibKa0s-Export-1.0 (Export 1, ExportWindow 1), in XML order (LibKa0s#122).
   "libs/LibKa0s/Export.lua",
@@ -250,7 +249,6 @@ local LIB_FILES = {
   -- of OptionsAppearance.lua, with Tool window scale (OptionsWindowTab 1, LibKa0s#167).
   "libs/LibKa0s/OptionsDefaultLine.lua",
   "libs/LibKa0s/OptionsWindowTab.lua",
-  "libs/LibKa0s/OptionsSaveBox.lua",
   -- New in v1.86.0: LibKa0s-IconBrowser-1.0 (IconBrowserSources 1, IconBrowserWindow 1, IconBrowser 1),
   -- in XML order. This addon offers no icon chooser and wires nothing from it; the client loads
   -- every file of the XML, so the suite must too.
@@ -752,40 +750,6 @@ test("the Options descriptor passes addonName, the FOLDER name, to the library",
   assertTrue(desc ~= nil, "settings/OptionsSetup.lua must build NS.Options through lib:New({ ... })")
   assertTrue(desc:find("addonName%s*=%s*addonName%s*,") ~= nil,
     "the Options descriptor must carry `addonName = addonName,`")
-end)
-
-test("the Options descriptor's set answers whether the write was stored", function()
-  -- red under: a wrapper that drops Schema:Set's answer, so a text row's save box cannot tell a refused
-  -- save from a stored one (options-ui-§36, LibKa0s v1.151.0).
-  local desc
-  local env = setmetatable({
-    LibStub = function() return { New = function(_, d) desc = d; return {} end } end,
-  }, { __index = T.mocks })
-  local ns = { Schema = { Set = function(_, path, v)
-    if path == "good" then return true end
-    return false, "invalid value: " .. tostring(v)
-  end } }
-  Loader.loadAll({ "settings/OptionsSetup.lua" }, ns, env)
-  assertEqual(desc.set("good", 1), true)
-  assertEqual(desc.set("bad", 1), false)
-  assertEqual(select("#", desc.set("bad", 1)), 1, "the reason stays with the seam, which logs it")
-end)
-
-test("the Options descriptor's applyDefault answers whether the row was reset", function()
-  -- red under: a wrapper that drops Schema:ApplyDefault's answer, so a page's Defaults cannot tell a row it
-  -- left alone from one it wrote and forgets unsaved text it did not reset (LibKa0s v1.151.1, Options 45).
-  local desc
-  local env = setmetatable({
-    LibStub = function() return { New = function(_, d) desc = d; return {} end } end,
-  }, { __index = T.mocks })
-  local ns = { Schema = { ApplyDefault = function(_, row)
-    if row.default ~= nil then return true end
-    return false, "no default"
-  end } }
-  Loader.loadAll({ "settings/OptionsSetup.lua" }, ns, env)
-  assertEqual(desc.applyDefault({ default = 1 }), true)
-  assertEqual(desc.applyDefault({}), false)
-  assertEqual(select("#", desc.applyDefault({})), 1)
 end)
 
 test("the vendored info art the help mark points at is declared and on disk", function()

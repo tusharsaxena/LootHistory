@@ -135,10 +135,10 @@ NS.L = setmetatable(NS.L or {}, { __index = function(_, k) return k end })
 --   "Insert icon\226\128\166" / "Opens the icon browser. Pick a glyph on its Glyphs tab to put it at the cursor."
 --   "Only a glyph goes in a template: pick one on the Glyphs tab."   a marker or game icon picked
 --   "Reset" / "Puts this element's template back to the shipped wording. Money as and Numbers as stay."
---   "Each element is {id}; words around it change this slot only, other words become Text. Enter or Save stores it."
+--   "Each element is {id}; words around it change this slot only, other words become Text. Enter saves."
 --                                                             the slot string's note
 --   "Each element is {id}; with the Space separator, words go with the element beside them. Pick another
---    separator, or use Add element > Text, to add your own Text. Enter or Save stores it."
+--    separator, or use Add element > Text, to add your own Text. Enter saves."
 --                                                             the note on a blank separator
 --   "This slot has its own wording (%s) from the slot string, which wins here; the template applies to the
 --    type's other slots."                                     the editor's line when the slot words the element

@@ -2964,7 +2964,7 @@ Total.
 - glyphs: the Quality column's tooltip reads "Poor to Legendary"
 - Money: no on-screen path spells an amount in letters
 
-### test_profiles.lua (32)
+### test_profiles.lua (31)
 
 - Migrate v8->v9: every stored setting lands in the Default profile and leaves global
 - Migrate v8->v9: recorded data and the minimap table stay account-wide, untouched
@@ -2978,7 +2978,6 @@ Total.
 - Profiles: the loot history is shared by every profile
 - Profiles: a switch re-applies every setting through the one adopt path
 - Profiles: a switch, a copy and a reset each refresh every open settings panel once
-- Profiles: a switch, a copy and a reset each drop the settings boxes' unsaved text, before anything else
 - Profiles: a switch to a profile where the addon is off stands it down, and back brings it up
 - Profiles: each profile event logs exactly one line, worded by the event
 - profile verb: a COMMANDS row after resetall, and the whole verb order pinned
@@ -3013,7 +3012,7 @@ Total.
 - Harness: the banker interaction types and bank types carry each dump's numbers
 - Harness: the character, regional names and the account bank follow the client
 
-### test_libka0s.lua (33)
+### test_libka0s.lua (31)
 
 - NS.LIBKA0S_MISSING is the shared cause clause, verbatim
 - the cause clause is published on the HEALTHY path too, not only when the lib is absent
@@ -3041,15 +3040,13 @@ Total.
 - every seam file resolves its major with the silent flag
 - the Options page registry built every page this addon declares
 - the Options descriptor passes addonName, the FOLDER name, to the library
-- the Options descriptor's set answers whether the write was stored
-- the Options descriptor's applyDefault answers whether the row was reset
 - the vendored info art the help mark points at is declared and on disk
 - degraded install: NS.Format with a secret in a %d slot prints a line and raises nothing
 - degraded install: the SafeRegister stubs isolate a refused name and record it once
 - v1.69.0: the line chart is vendored and attached to the Widgets major
 - v1.70.0: the autocomplete is vendored; the line chart takes pxPerPoint
 
-### test_libka0s_releases.lua (63)
+### test_libka0s_releases.lua (62)
 
 - v1.71.0: the vendored minors and the kit revision match the release
 - v1.75.0: the vendored minors and the kit revision match the release
@@ -3112,8 +3109,7 @@ Total.
 - v1.148.0: the vendored minors and the kit revision match the release
 - v1.149.0: the vendored minors and the kit revision match the release
 - v1.150.0: the kit revision matches the release
-- v1.151.0: the vendored minors match the release
-- v1.151.1: the vendored minors match the release
+- v1.152.0: the vendored minors match the release
 
 ### test_surface_parity.lua (28)
 
@@ -3943,7 +3939,7 @@ Total.
 - Toasts rows: icon group rows in order (F47: Show icon, Size, Zoom, Opacity, then the border block)
 - Toasts page: the Style tab draws the Icon group's rows (F47)
 
-### test_panel_toast_layout.lua (39)
+### test_panel_toast_layout.lua (49)
 
 - Layout tab: the layouts row is the Layout tab's, drawn by the page's editor (F20, F28)
 - Layout tab: the toast types are a side list left of the preview and inspector (F33)
@@ -3977,51 +3973,23 @@ Total.
 - Layout tab: on a stand-down the Icon picker's openers gray and the browser refuses (#43 F46)
 - Layout tab: the drag list, its ghost and the color rows name elements as Add element does (#52 F88)
 - Layout tab: a click on an element in the list opens its editor under the list (#52 F88)
+- Layout tab: a template commits once, a bad one is refused and kept in the box, Reset clears it (#52 F84, F88)
 - Layout tab: Money as and Numbers as write the element's format, the default stored as none (#52 F85, F88)
+- Layout tab: Insert value, Insert atlas and Insert icon put their tag at the cursor (#52 F88)
+- Layout tab: an insert into a box never clicked goes at the end (#52 F88)
+- Layout tab: Escape in the Template and Slot string boxes writes nothing and puts the stored text back (#52 F88)
+- Layout tab: a box losing focus while it is released commits without refreshing the page (#52 F88)
 - Layout tab: TEE.InsertAt puts a token at a byte cursor, never inside a character (#52 F88)
+- Layout tab: the slot string commits once, refuses with the reason, and follows drags and the separator (#52 F86)
+- Layout tab: the slot string commits when its box loses focus (#52 F86)
+- Layout tab: Add element offers Text; its editor edits the slot's own words (#52 F87, F88)
+- Layout tab: Escape after a refused commit drops the draft and shows the stored text (#52 F88)
 - Layout tab: the element editor names the slot's own wording only when the slot string gave one (#52 F88)
 - Layout tab: the slot string's note changes with the separator (#52 F86)
+- Layout tab: an atlas this client lacks is refused in the Template and Slot string boxes (#52 F84)
 - Layout tab: the applies line keeps an acronym's capitals (#52 F88)
 - Compat: AtlasExists answers whether the client resolves an atlas (#52 F88)
 - PanelToastLayout: no row of the tab draws under another subsection's heading
-
-### test_toast_save_boxes.lua (35)
-
-- Layout tab, Template: typing, leaving, a refresh, a redraw and closing the page store nothing and keep the text
-- Layout tab, Template: Enter stores the text in one write, and so does the Save button
-- Layout tab, Template: Escape puts the stored text back and writes nothing
-- Layout tab, Template: a write the settings refuse leaves the text unsaved
-- Layout tab, Template: unsaved text stays with what it was typed for
-- Layout tab, Template: a profile change, the layout's reset, Reset feed and the page's Defaults drop the unsaved text
-- Layout tab, Text: typing, leaving, a refresh, a redraw and closing the page store nothing and keep the text
-- Layout tab, Text: Enter stores the text in one write, and so does the Save button
-- Layout tab, Text: Escape puts the stored text back and writes nothing
-- Layout tab, Text: a write the settings refuse leaves the text unsaved
-- Layout tab, Text: unsaved text stays with what it was typed for
-- Layout tab, Text: a profile change, the layout's reset, Reset feed and the page's Defaults drop the unsaved text
-- Layout tab, Slot string: typing, leaving, a refresh, a redraw and closing the page store nothing and keep the text
-- Layout tab, Slot string: Enter stores the text in one write, and so does the Save button
-- Layout tab, Slot string: Escape puts the stored text back and writes nothing
-- Layout tab, Slot string: a write the settings refuse leaves the text unsaved
-- Layout tab, Slot string: unsaved text stays with what it was typed for
-- Layout tab, Slot string: a profile change, the layout's reset, Reset feed and the page's Defaults drop the unsaved text
-- Layout tab, Custom separator: typing, leaving, a refresh, a redraw and closing the page store nothing and keep the text
-- Layout tab, Custom separator: Enter stores the text in one write, and so does the Save button
-- Layout tab, Custom separator: Escape puts the stored text back and writes nothing
-- Layout tab, Custom separator: a write the settings refuse leaves the text unsaved
-- Layout tab, Custom separator: unsaved text stays with what it was typed for
-- Layout tab, Custom separator: a profile change, the layout's reset, Reset feed and the page's Defaults drop the unsaved text
-- Layout tab: Reset feed keeps another feed's unsaved text
-- Layout tab: a refused template stays in the box unsaved, with the reason (#52 F84, F88)
-- Layout tab: Reset puts the shipped template back, over unsaved text too (#52 F84)
-- Layout tab: a slot string stores once, refuses with the reason, and follows drags and the separator (#52 F86)
-- Layout tab: Add element offers Text; its editor edits the slot's own words (#52 F87, F88)
-- Layout tab: unsaved words never show on another Text that takes the same place (options-ui-§36)
-- Layout tab: an atlas this client lacks is refused in the Template and Slot string boxes (#52 F84)
-- Layout tab: a save refused in combat leaves the text unsaved
-- Layout tab: Insert value, Insert atlas and Insert icon put their tag at the cursor and store nothing (#52 F88)
-- Layout tab: an insert into a box never clicked goes at the end (#52 F88)
-- Settings: every text row the library draws says what its text is for, and none stores by itself
 
 ### test_panel_toast_presets.lua (21)
 
@@ -4682,10 +4650,10 @@ Total.
 | test_skin_settings.lua | 8 |
 | test_skin_tools.lua | 7 |
 | test_glyphs.lua | 6 |
-| test_profiles.lua | 32 |
+| test_profiles.lua | 31 |
 | test_harness.lua | 11 |
-| test_libka0s.lua | 33 |
-| test_libka0s_releases.lua | 63 |
+| test_libka0s.lua | 31 |
+| test_libka0s_releases.lua | 62 |
 | test_surface_parity.lua | 28 |
 | test_disabled.lua | 31 |
 | test_holdings_api.lua | 26 |
@@ -4715,8 +4683,7 @@ Total.
 | test_toast_preset_picker.lua | 20 |
 | test_toast_blizz.lua | 8 |
 | test_panel_toasts.lua | 29 |
-| test_panel_toast_layout.lua | 39 |
-| test_toast_save_boxes.lua | 35 |
+| test_panel_toast_layout.lua | 49 |
 | test_panel_toast_presets.lua | 21 |
 | test_sim_seam.lua | 11 |
 | test_sim_session.lua | 32 |
@@ -4744,4 +4711,4 @@ Total.
 | test_lizard_sighted.lua | 9 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **4051** |
+| **Total** | **4022** |

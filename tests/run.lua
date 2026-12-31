@@ -291,8 +291,6 @@ local SUITES = {
   -- page's banner, rows and acts. After test_toast_feed, with the addon brought up; every case puts
   -- back what it wrote and leaves the addon up.
   "test_toast_blizz", "test_panel_toasts", "test_panel_toast_layout",
-  -- The Layout tab's text boxes as save boxes (options-ui-§36), on edit boxes that behave as the client's.
-  "test_toast_save_boxes",
   -- The Toasts page's Presets tab (#47): its place, contents, preview and every route that ends it,
   -- and one preview at a time against the picker and the slash verb. After the page's suites; every
   -- case puts the feeds, test mode, lock, profile and tab back.

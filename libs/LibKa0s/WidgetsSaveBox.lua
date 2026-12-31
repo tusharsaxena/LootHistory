@@ -1,6 +1,5 @@
 -- LibKa0s-Widgets-1.0 — WidgetsSaveBox: the save box (`lib.SaveBox`), a one-line text box whose text
--- is stored on Enter or its Save button and which always shows whether it is; and the one state
--- machine and the one look the settings pages' AceGUI boxes share with it
+-- is stored on Enter or its Save button and which always shows whether it is
 -- (Ka0sAddonsCommonTasks docs/2026-12-31-SAVE_BOXES/00_SPEC.md, the owner's ruling of 2026-12-31).
 --
 -- ── THE RULE ─────────────────────────────────────────────────────────────────────────────────
@@ -24,11 +23,13 @@
 --                save, "justSaved" for the two seconds, then "empty".
 --   UNREADABLE   A secret or unreadable text is never compared and never stored.
 --
--- ── ONE MACHINE, ONE LOOK, TWO BOXES ─────────────────────────────────────────────────────────
+-- ── ONE MACHINE, ONE LOOK ─────────────────────────────────────────────────────────
 --
 -- `lib.__SaveMachine` is the rule above over an adapter (read, write, commit, look, blur), and knows no
--- frame. `lib.__SaveFace` is the Save button and the state edge over any EditBox. `lib.SaveBox` here
--- and LibKa0s-Options-1.0's OptionsSaveBox.lua (AceGUI's EditBox) are both the two of them put together.
+-- frame. `lib.__SaveFace` is the Save button and the state edge over any EditBox. `lib.SaveBox` is the two
+-- of them put together. FOR AN ADDON'S OWN WINDOWS ALONE (the owner, 2026-12-31): a settings page keeps AceGUI's
+-- box. v1.151.0 and v1.151.1 had a settings half, OptionsSaveBox.lua. What only it calls (`asUnits`,
+-- `__DropSaveFace`, `fresh`, `flash`, `__savePlain`, `__sameSaveSlot`) stays while an addon may still carry it.
 --
 -- THE EDGE IS AN OVERLAY, never a recolor: four lines on a child frame over the box's own border. The
 -- skin's focus hooks (SkinPaintControls' EditBox, SkinAce's) recolor the border underneath on every
@@ -54,9 +55,10 @@ local core = LibStub("LibKa0s-Core-1.0", true)
 local NEEDS_CORE = 1
 if not core or (core.MINOR or 0) < NEEDS_CORE or type(lib.__dropdownKit) ~= "table" then return end
 
+-- Minor 3 (SB-LK): the box is whole pixels and a quarter tall (THE QUARTER PIXEL, at its height).
 -- Minor 2 (SB-LK, of the same bundle): "justSaved" outlives the box that was saved (THE GREEN, below), a
 -- box built inside its own save hears how it went, and a repaint that changes nothing makes no garbage.
-local SAVE_MINOR = 2
+local SAVE_MINOR = 3
 -- Paired on the SHELL's minor as well as this file's own, as WidgetsSearchBox.lua is.
 if lib.__saveMinor and lib.__saveMinor >= SAVE_MINOR
   and lib.__saveShellMinor == lib.MINOR then return end
@@ -645,6 +647,43 @@ local function wireTail(box, tail)
   end
 end
 
+-- THE QUARTER PIXEL (minor 3). At a UI scale of 0.64 on a 1440 line screen 20 units are 23.99999 pixels, so a
+-- box hung from a whole pixel ends a hair above another, and the client dropped its bottom line, one pixel thick,
+-- until the window moved by a hair (the owner, 2026-12-31, WoW Forever). So the box is as many whole pixels as
+-- come nearest to 20 units, and a quarter, which puts its two edges on different fractions.
+lib.__saveBoxes = lib.__saveBoxes or setmetatable({}, { __mode = "k" })   -- box -> the height laid on it
+
+local function wholeHeight(box)
+  if type(PixelUtil) ~= "table" or type(core.__PixelSize) ~= "function" then return SKIN.height end
+  local one = core.__PixelSize(box, 1)
+  return (math.floor(SKIN.height / one + 0.5) + 0.25) * one
+end
+
+--- Lay the box's height at its scale now. One the host has set since is the host's.
+local function layHeight(box)
+  local was, now = lib.__saveBoxes[box], box:GetHeight()
+  if was and (type(now) ~= "number" or math.abs(now - was) > 0.01) then return end
+  local h = wholeHeight(box)
+  if h == was then return end
+  box:SetHeight(h)
+  lib.__saveBoxes[box] = h
+end
+
+function lib.__RefreshSaveBoxes()
+  for box in pairs(lib.__saveBoxes) do layHeight(box) end
+end
+
+--- After pixelEdged, which starts the watch on the box's scale and its ancestors'.
+local function wireHeight(box)
+  layHeight(box)
+  box:HookScript("OnShow", layHeight)
+  if type(core.__OnPixelScale) ~= "function" then return end
+  core.__OnPixelScale(lib.MAJOR .. "-SaveBox", function()
+    local live = LibStub("LibKa0s-Widgets-1.0", true)
+    if live and live.__RefreshSaveBoxes then live.__RefreshSaveBoxes() end
+  end)
+end
+
 local function fn(v) return type(v) == "function" and v or nil end
 
 local function machineFor(box, opts)
@@ -718,6 +757,7 @@ function lib.SaveBox(parent, width, opts)
   end
   paintBorder(box, SKIN.line)
   lib.__pixelEdged(box)
+  wireHeight(box)
   box:SetFontObject("GameFontHighlightSmall")
   box:SetAutoFocus(false)
   if type(opts.maxLetters) == "number" then box:SetMaxLetters(opts.maxLetters) end

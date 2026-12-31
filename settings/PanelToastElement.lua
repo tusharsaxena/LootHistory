@@ -23,16 +23,12 @@ local O = NS.Options
 -- of a tab with SetTexture, which takes a file and never an atlas, so an Atlas tab there needs a LibKa0s
 -- change. The dropdown draws each atlas inline in its own entry.
 --
--- SAVE BOXES (options-ui-§36). Template (or a Text element's Text) and Slot string are rows the library
--- draws as save boxes: each stores on Enter or its Save button and never on losing focus, shows whether its
--- text is stored, and keeps unsaved text, a refused one included, through a redraw. `get` answers the
--- stored text only and `set` whether it was stored, which is how the library tells. Each row's draftKey
--- names the feed, the type and the element (with the slot, for a Text and for the slot string), so unsaved
--- text never shows on another one. The inserts put their tag in the box and store nothing. The preview and
--- the note follow the typing. A save equal to what is stored writes nothing; every write is one
--- TLP.WriteLayout, the feed's whole `layouts` table through NS.Schema:Set. A slot string save is structural
--- (the list follows), so it redraws the tab from inside the save, and the library shows the box the redraw
--- made as just saved.
+-- COMMITS. A box commits on Enter and when it loses focus, never per keystroke (the preview and the
+-- note follow the typing without writing); Escape writes nothing and puts the stored value back. A commit equal to what is stored writes nothing; one that
+-- does not compile or parse writes nothing either and is kept as the box's DRAFT, shown with its reason,
+-- until the stored value moves (another edit, a profile switch) or a good commit replaces it. Every
+-- write is one TLP.WriteLayout, the feed's whole `layouts` table through NS.Schema:Set. A slot string
+-- commit is structural (the list follows), so the tab redraws on the next frame.
 
 local L = NS.L
 local TL = NS.ToastLayout
@@ -43,16 +39,21 @@ local TLP = NS.ToastLayoutPage
 local NONE, NOFMT = {}, {}
 local SMALL = { fontObject = "GameFontHighlightSmall" }
 
--- A Text element's box key -> its stored words when its editor was last drawn or saved; false for a Text
--- just added. A Text's id is the slot's lowest free one, so another Text can take it (added, moved in by the
--- slot string, a copied layout or a preset): words that moved elsewhere are taken to be another Text's, and
--- unsaved text is dropped rather than shown on it.
-local wording = {}
+local drafts = {}   -- key -> { base = the stored text it was refused over, text, why }
 
---- Forget every box's unsaved text (tests only).
+--- The draft at `key` while the stored text is still `base`; a draft over an older value is dropped.
+local function draft(key, base)
+  local d = drafts[key]
+  if d and d.base ~= base then
+    drafts[key] = nil
+    d = nil
+  end
+  return d
+end
+
+--- Forget every draft (tests only).
 function TEE._reset()
-  for k in pairs(wording) do wording[k] = nil end
-  O.DropSaveDrafts()
+  for k in pairs(drafts) do drafts[k] = nil end
 end
 
 local function bad(s) return (NS.SkinEscape("sem.danger") or "") .. s .. "|r" end
@@ -106,13 +107,11 @@ local function putText(slot, id)
   end
 end
 
-local function textKey(fid, kind, slot, id) return table.concat({ "text", fid, kind, slot, id }, "|") end
-
 --- What the editor's box edits for element `id` of slot `slot`: the type template, or a Text element's own
 --- text (#52 F87). { key, token (false for a Text), get(), put(layout, text) }.
 local function targetOf(fid, kind, slot, id)
   if TL.IsText(id) then
-    return { key = textKey(fid, kind, slot, id), token = false, put = putText(slot, id),
+    return { key = table.concat({ "text", fid, kind, slot, id }, "|"), token = false, put = putText(slot, id),
       get = function()
         local s = TLP.Layout(fid, kind).slots[slot]
         return type(s.tpl) == "table" and s.tpl[id] or ""
@@ -147,34 +146,37 @@ local function refusal(t, text)
 end
 
 --- Commit `text` as element `id`'s box (feed `fid`, type `kind`, slot `slot`): one write when it differs
---- from the stored one and compiles; refused (nothing written) when it does not. Answers whether it stands,
---- and the reason when refused.
+--- from the stored one and compiles; refused (nothing written, kept as the draft) when it does not.
+--- Answers whether it stands, and the reason when refused.
 function TEE.Commit(fid, kind, slot, id, text)
   local t = targetOf(fid, kind, slot, id)
   text = tostring(text or "")
-  if text == t.get() then return true end
+  local cur = t.get()
+  if text == cur then
+    drafts[t.key] = nil
+    return true
+  end
   local why = refusal(t, text)
-  if why then return false, why end
+  if why then
+    drafts[t.key] = { base = cur, text = text, why = why }
+    return false, why
+  end
+  drafts[t.key] = nil
   local layout = TLP.Layout(fid, kind)
   t.put(layout, text)
-  local ok = TLP.WriteLayout(fid, kind, layout)
-  if ok and t.token == false then wording[t.key] = t.get() end
-  return ok
+  return TLP.WriteLayout(fid, kind, layout)
 end
 
 --- Put element `id`'s type template back to the shipped one (its formats stay). Answers whether anything
 --- was written (a template already the default writes nothing).
 function TEE.Reset(fid, kind, id)
+  drafts[table.concat({ "tpl", fid, kind, id }, "|")] = nil
   local layout = TLP.Layout(fid, kind)
   local e = layout.fmt and layout.fmt[id]
   if not (e and e.tpl) then return false end
   e.tpl = nil
   return TLP.WriteLayout(fid, kind, layout)
 end
-
---- Text element `id` of slot `slot` is a new one (Add element > Text): no unsaved text of the Text that had
---- its id before is its own.
-function TEE.NewText(fid, kind, slot, id) wording[textKey(fid, kind, slot, id)] = false end
 
 --- Set element `id`'s format `field` ("money" or "num") to `value` (nil: the default). One write.
 function TEE.SetFormat(fid, kind, id, field, value)
@@ -247,44 +249,70 @@ end
 
 -- ── the boxes ────────────────────────────────────────────────────────────────────────────────
 
-local WATCH = "__lhToastBox"   -- the watcher's field on an edit frame
-
---- Tell `on` about the input frame of AceGUI EditBox `w` (nothing without one) until the widget is
---- released: `on.OnEscapePressed(frame)` after the library put the stored text back, `on.OnCursorChanged(frame)`.
---- Hooked, never set, because the library's save box and AceGUI have handlers of their own there, and once
---- per pooled widget: the hooks do nothing while no box of ours is on it.
-local function watchBox(w, on)
-  local box = w.editbox
-  if not (box and box.HookScript) then return end
-  local rec = rawget(box, WATCH)
-  if not rec then
-    rec = {}
-    rawset(box, WATCH, rec)
-    for _, name in ipairs({ "OnEscapePressed", "OnCursorChanged" }) do
-      box:HookScript(name, function(self)
-        local fn = rec.on and rec.on[name]
-        if fn then fn(self) end
-      end)
-    end
-  end
-  rec.on = on
-  NS.SkinOnRelease(w, function() if rec.on == on then rec.on = nil end end)
+--- Whether AceGUI widget `w` is still on show: false while AceGUI:Release tears it down (it hides the
+--- frame first, which drops the focus, before the OnRelease that ends the box's scripts).
+local function onShow(w)
+  local f = w.frame
+  return not (f and f.IsShown) or f:IsShown() == true
 end
 
---- Put `token` at the template box's cursor. Nothing is stored: the box shows its text as not saved, and
---- Enter or its Save button stores it (options-ui-§36). The cursor is the one the box last had in focus
---- (ctx._teCursor): the client's SetText puts the live one back to 0, and a button click takes the focus
---- first. None yet (a box never clicked): the end. The cursor then sits after the token, for the next insert.
+--- The input frame's cursor, through `cursor(pos)`, when the box has one and a `cursor` is asked for.
+local function noteCursor(box, cursor)
+  if cursor and box.GetCursorPosition then cursor(tonumber(box:GetCursorPosition())) end
+end
+
+--- Wire the input frame of AceGUI EditBox `w` (nothing without one), its scripts ending when the
+--- widget is released:
+---   commit(text, refresh)  when the box loses focus; `refresh` is false while the widget is being
+---                          released (the redraw in progress shows the stored value; #52 E4b).
+---   restore()              on Escape: nothing is written, the box shows the stored value again.
+---                          AceGUI's own Escape clears the focus, so the focus-lost commit stands down.
+---   cursor(pos)            when the cursor moves while the box has focus, and as it loses focus.
+local function wireBox(w, opts)
+  local box = w and w.editbox
+  if not (box and box.SetScript) then return end
+  local live, escaping = true, false
+  local prevEsc = box.GetScript and box:GetScript("OnEscapePressed")
+  box:SetScript("OnEditFocusLost", function()
+    if not live then return end
+    noteCursor(box, opts.cursor)
+    if not escaping then opts.commit(w:GetText(), onShow(w)) end
+  end)
+  box:SetScript("OnEscapePressed", function(...)
+    escaping = true
+    if prevEsc then prevEsc(...) end
+    escaping = false
+    if live and opts.restore then opts.restore() end
+  end)
+  if opts.cursor then
+    box:SetScript("OnCursorChanged", function()
+      if live and box.HasFocus and box:HasFocus() then noteCursor(box, opts.cursor) end
+    end)
+  end
+  NS.SkinOnRelease(w, function()
+    live = false
+    box:SetScript("OnEditFocusLost", nil)
+    box:SetScript("OnEscapePressed", prevEsc)
+    if opts.cursor then box:SetScript("OnCursorChanged", nil) end
+  end)
+end
+
+--- Put `token` at the template box's cursor and commit the result (refused: kept as the draft). The
+--- cursor is the one the box last had in focus (ctx._teCursor): the client's SetText, which every panel
+--- refresh runs, puts the live one back to 0, and a button click takes the focus first. None yet (a box
+--- never clicked): the end. The cursor then sits after the token, for the next insert.
 local function insert(ctx, token)
-  local w = ctx._teBox
-  if not (w and ctx._teState) then return end
+  local w, st = ctx._teBox, ctx._teState
+  if not (w and st) then return false end
   local text, at = TEE.InsertAt(w:GetText(), ctx._teCursor, token)
   ctx._teNote = nil
+  local ok = TEE.Commit(st.fid, st.kind, st.slot, st.id, text)
   w:SetText(text)
+  O.RefreshPanel(ctx)
   ctx._teCursor = at
   local box = w.editbox
   if box and box.SetCursorPosition then box:SetCursorPosition(at) end
-  paintPreview(ctx)
+  return ok
 end
 TEE._insert = insert   -- tests only
 
@@ -416,49 +444,49 @@ function TEE.UseTemplateHere(fid, kind, slot, id)
   if not (s and type(s.tpl) == "table" and s.tpl[id] ~= nil) or TL.IsText(id) then return false end
   s.tpl[id] = nil
   if next(s.tpl) == nil then s.tpl = nil end
+  drafts[table.concat({ "slot", fid, kind, slot }, "|")] = nil   -- the slot string's draft (slotKey)
   return TLP.WriteLayout(fid, kind, layout) and true or false
 end
 
 local function boxRow(fid, kind, slot, id)
   local t = targetOf(fid, kind, slot, id)
   local text = TL.IsText(id)
-  return { field = "template", type = "string", dialogControl = "EditBox", draftKey = t.key,
+  return { field = "template", type = "string", dialogControl = "EditBox",
     label = text and "Text" or "Template",
-    tooltip = text and "This slot's own words and icons ({icon:name}, {atlas:name}). Press Enter or click Save to store them."
+    tooltip = text and "This slot's own words and icons ({icon:name}, {atlas:name}). Enter saves."
       or ("This element's wording on every toast of this type: {" .. t.token .. "} is where its value goes, "
-        .. "{icon:name} and {atlas:name} draw an icon. " .. TPL.MAX .. " characters at most. Press Enter or click "
-        .. "Save to store it; a template that cannot be read is refused and the last good one stays."),
-    get = t.get,
-    set = function(v) return (TEE.Commit(fid, kind, slot, id, v)) end }
-end
-
---- Drop the unsaved text of Text element `id`'s box, which `row` draws, when its stored words moved
---- elsewhere since its editor was last drawn or saved (`wording`).
-local function sameText(row)
-  local key, cur = row.draftKey, row.get()
-  if wording[key] ~= nil and wording[key] ~= cur then O.DropSaveDrafts({ row }) end
-  wording[key] = cur
+        .. "{icon:name} and {atlas:name} draw an icon. " .. TPL.MAX .. " characters at most. Enter saves; "
+        .. "a template that cannot be read is refused and the last good one stays."),
+    key = t.key,
+    get = function()
+      local cur = t.get()
+      local d = draft(t.key, cur)
+      return d and d.text or cur
+    end,
+    set = function(v) TEE.Commit(fid, kind, slot, id, v) end }
 end
 
 local function drawBox(ctx, scroll, st)
   local row = boxRow(st.fid, st.kind, st.slot, st.id)
-  if TL.IsText(st.id) then sameText(row) end
   local w = O.RenderField(ctx, row, scroll)
   O.AddSpacer(scroll, O.ROW_VSPACER)
-  ctx._teBox, ctx._teRow = w, row
+  ctx._teBox = w
   if not w then return end
   w:SetCallback("OnTextChanged", function(_, _, text)
     ctx._teNote = nil
     paintPreview(ctx, text)
   end)
-  watchBox(w, {
-    OnEscapePressed = function()
-      ctx._teNote = nil
+  wireBox(w, {
+    commit = function(text, refresh)
+      TEE.Commit(st.fid, st.kind, st.slot, st.id, text)
+      if refresh then O.RefreshPanel(ctx) end
+    end,
+    restore = function()
+      drafts[row.key] = nil   -- a refused draft too: Escape goes back to the stored text
+      w:SetText(row.get())
       paintPreview(ctx)
     end,
-    OnCursorChanged = function(box)
-      if ctx._teBox == w and box:HasFocus() then ctx._teCursor = tonumber(box:GetCursorPosition()) end
-    end,
+    cursor = function(pos) if ctx._teBox == w then ctx._teCursor = pos end end,
   })
   ctx._tePreview = O.TextRow(ctx, "", SMALL)
   O.AddSpacer(scroll, O.ROW_VSPACER)
@@ -477,7 +505,6 @@ local function drawActs(ctx, st)
   O.InlineButtonPair(ctx, glyph, { text = L["Reset"],
     tooltip = L["Puts this element's template back to the shipped wording. Money as and Numbers as stay."],
     onClick = function()
-      O.DropSaveDrafts({ ctx._teRow })   -- a reset: the box shows the shipped wording, not unsaved text
       TEE.Reset(st.fid, st.kind, st.id)
       O.RefreshPanel(ctx)
     end })
@@ -486,7 +513,7 @@ end
 --- The element editor for element `id` of slot `slot` (feed `fid`, type `kind`), under the slot's list; a
 --- hint to click one while none is selected in a slot that holds any.
 function TEE.Draw(ctx, scroll, fid, kind, slot, id)
-  ctx._teBox, ctx._teRow, ctx._teState, ctx._tePreview, ctx._teNote, ctx._teCursor = nil, nil, nil, nil, nil, nil
+  ctx._teBox, ctx._teState, ctx._tePreview, ctx._teNote, ctx._teCursor = nil, nil, nil, nil, nil
   if not id then
     if #TLP.Layout(fid, kind).slots[slot].elements > 0 then
       O.TextRow(ctx, L["Click an element in the list to edit its wording."], SMALL)
@@ -550,29 +577,38 @@ end
 
 --- Commit typed slot string `text` for slot `slot`: one write when it reads (ParseSlotString) into a slot
 --- that differs from the stored one; nothing for the shown string or an equal one; refused (nothing
---- written) when it does not read. Answers whether it stands, the reason when refused, and whether it wrote.
+--- written, kept as the draft) when it does not read. Answers whether it stands, the reason when refused,
+--- and whether it wrote.
 function TEE.CommitSlotString(fid, kind, slot, text)
-  local layout = TLP.Layout(fid, kind)
+  local layout, key = TLP.Layout(fid, kind), slotKey(fid, kind, slot)
   text = tostring(text or "")
-  if text == TL.SlotString(kind, layout, slot) then return true, nil, false end
+  local cur = TL.SlotString(kind, layout, slot)
+  if text == cur then
+    drafts[key] = nil
+    return true, nil, false
+  end
   local s, why = parseSlot(kind, layout, slot, text)
-  if not s then return false, why, false end
+  if not s then
+    drafts[key] = { base = cur, text = text, why = why }
+    return false, why, false
+  end
+  drafts[key] = nil
   if sameSlot(layout.slots[slot], s) then return true, nil, false end
   layout.slots[slot] = s
   local ok = TLP.WriteLayout(fid, kind, layout)
   return ok, nil, ok
 end
 
---- The note under the box, for the text in it (`typed`, or what the box holds): the reason it would be
---- refused, else how to write one.
 local function slotNote(ctx, fid, kind, slot, typed)
-  local label, w = ctx._teSlotNote, ctx._teSlotBox
+  local label = ctx._teSlotNote
   if not label then return end
-  if typed == nil then typed = w and w:GetText() end
   local why
-  if type(typed) == "string" and typed ~= TEE.SlotText(fid, kind, slot) then
+  if typed ~= nil and typed ~= TEE.SlotText(fid, kind, slot) then
     local _, err = parseSlot(kind, TLP.Layout(fid, kind), slot, typed)
     why = err
+  elseif typed == nil then
+    local d = draft(slotKey(fid, kind, slot), TEE.SlotText(fid, kind, slot))
+    why = d and d.why
   end
   label:SetText(why and bad(L["Not saved: %s"]:format(why)) or TEE.SlotHint(fid, kind, slot))
 end
@@ -582,48 +618,49 @@ end
 --- how to add one there (#52 R1).
 function TEE.SlotHint(fid, kind, slot)
   if TL.SepText(TLP.Layout(fid, kind).slots[slot]):find("^%s*$") then
-    return L["Each element is {id}; with the Space separator, words go with the element beside them. Pick another separator, or use Add element > Text, to add your own Text. Enter or Save stores it."]
+    return L["Each element is {id}; with the Space separator, words go with the element beside them. Pick another separator, or use Add element > Text, to add your own Text. Enter saves."]
   end
-  return L["Each element is {id}; words around it change this slot only, other words become Text. Enter or Save stores it."]
+  return L["Each element is {id}; words around it change this slot only, other words become Text. Enter saves."]
 end
 
-local function slotRow(fid, kind, slot)
-  return { field = "slotString", type = "string", dialogControl = "EditBox", draftKey = slotKey(fid, kind, slot),
-    label = "Slot string",
-    tooltip = "This slot as one line: each element as {id} with any words of this slot around it, joined by "
-      .. "the separator; a piece with no {id} is your own Text. Press Enter or click Save to store it; a line "
-      .. "that cannot be read is refused and nothing changes.",
-    get = function() return TEE.SlotText(fid, kind, slot) end,
-    set = function(v)
-      local ok, _, wrote = TEE.CommitSlotString(fid, kind, slot, v)
-      if wrote then TLP.Redraw() end   -- the list follows
-      return ok
-    end }
+--- Commit the slot string box's text and follow it: a write redraws the tab next frame (the list
+--- follows), anything else refreshes in place (the box shows the draft or the stored string again),
+--- unless `refresh` is false (the box is being released: the redraw in progress shows it).
+local function commitSlot(ctx, fid, kind, slot, text, refresh)
+  local _, _, wrote = TEE.CommitSlotString(fid, kind, slot, text)
+  if wrote then TLP.RedrawSoon() elseif refresh ~= false then O.RefreshPanel(ctx) end
 end
 
 --- The slot's editable slot string and its note, between Add element and the separator.
 function TEE.DrawSlotString(ctx, scroll, fid, kind, slot)
-  local w = O.RenderField(ctx, slotRow(fid, kind, slot), scroll)
+  local key = slotKey(fid, kind, slot)
+  local row = { field = "slotString", type = "string", dialogControl = "EditBox",
+    label = "Slot string",
+    tooltip = "This slot as one line: each element as {id} with any words of this slot around it, joined by "
+      .. "the separator; a piece with no {id} is your own Text. Enter or leaving the box saves it; a line "
+      .. "that cannot be read is refused and nothing changes.",
+    get = function()
+      local cur = TEE.SlotText(fid, kind, slot)
+      local d = draft(key, cur)
+      return d and d.text or cur
+    end,
+    set = function(v) commitSlot(ctx, fid, kind, slot, v) end }
+  local w = O.RenderField(ctx, row, scroll)
   O.AddSpacer(scroll, O.ROW_VSPACER)
   ctx._teSlotBox = w
   ctx._teSlotNote = O.TextRow(ctx, "", SMALL)
   O.AddSpacer(scroll, O.ROW_VSPACER)
   if w then
     w:SetCallback("OnTextChanged", function(_, _, text) slotNote(ctx, fid, kind, slot, text) end)
-    watchBox(w, { OnEscapePressed = function() slotNote(ctx, fid, kind, slot) end })
+    wireBox(w, {
+      commit = function(text, refresh) commitSlot(ctx, fid, kind, slot, text, refresh) end,
+      restore = function()
+        drafts[key] = nil   -- a refused draft too: Escape goes back to the stored string
+        w:SetText(row.get())
+        slotNote(ctx, fid, kind, slot)
+      end,
+    })
   end
   ctx.refreshers[#ctx.refreshers + 1] = function() slotNote(ctx, fid, kind, slot) end
   slotNote(ctx, fid, kind, slot)
-end
-
---- The rows of every box feed `fid`'s `kind` layout has: the slot strings, the Text elements and the type
---- templates. What a layout reset hands O.DropSaveDrafts.
-function TEE.BoxRows(fid, kind)
-  local rows = {}
-  for _, slot in ipairs(TL.SLOTS) do
-    rows[#rows + 1] = slotRow(fid, kind, slot)
-    for _, id in ipairs(TL.TEXT_IDS) do rows[#rows + 1] = boxRow(fid, kind, slot, id) end
-  end
-  for _, e in ipairs(TL.ElementsFor(kind)) do rows[#rows + 1] = boxRow(fid, kind, nil, e.id) end
-  return rows
 end

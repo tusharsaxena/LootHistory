@@ -361,26 +361,6 @@ test("Profiles: a switch, a copy and a reset each refresh every open settings pa
   end)
 end)
 
-test("Profiles: a switch, a copy and a reset each drop the settings boxes' unsaved text, before anything else", function()
-  -- red under: no DropSaveDrafts in the adopt path (options-ui-§36), or one after the skin and the redraw,
-  -- which would bring text typed under the old profile back into a box of the new one.
-  onProfiles(function(db)
-    local O, order = NS.Options, {}
-    local drop, skin, refresh = O.DropSaveDrafts, NS.ApplySkinChoice, O.RefreshAllPanels
-    O.DropSaveDrafts = function(rows) order[#order + 1] = rows == nil and "drop" or "some"; return drop(rows) end
-    NS.ApplySkinChoice = function(...) order[#order + 1] = "skin"; return skin(...) end
-    O.RefreshAllPanels = function(...) order[#order + 1] = "draw"; return refresh(...) end
-    local ok, err = pcall(function()
-      db:SetProfile("Alt")
-      db:CopyProfile("Default")
-      db:ResetProfile()
-    end)
-    O.DropSaveDrafts, NS.ApplySkinChoice, O.RefreshAllPanels = drop, skin, refresh
-    if not ok then error(err, 0) end
-    assertEqual(table.concat(order, ","), "drop,skin,draw,drop,skin,draw,drop,skin,draw")
-  end)
-end)
-
 test("Profiles: a switch to a profile where the addon is off stands it down, and back brings it up", function()
   -- `settings.enabled` is profile-scoped, so the latch follows the profile (slash-commands-§7).
   -- red under: an adopt path that re-applies settings but never re-reads the switch.

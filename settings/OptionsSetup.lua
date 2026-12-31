@@ -96,9 +96,6 @@ if not lib then
     KeepDefer = function()
         return function(fn) if type(fn) == "function" then fn() end return true end, noop, false
     end,
-    -- The save box (LibKa0s v1.151.0, OptionsSaveBox 1; options-ui-§36). Nothing is drawn without the
-    -- library: no box made, no state, and no unsaved text to drop on a profile change.
-    SaveBox = function() return nil end, SaveBoxState = function() return nil end, DropSaveDrafts = noop,
     PatchAlwaysShowScrollbar = noop,
     LSMValues = function() return function() return {} end end,
     __pages = function() return {} end,
@@ -265,15 +262,11 @@ NS.Options = lib:New({
   -- The single write seam. A panel click takes exactly the path a slash command does — validate,
   -- write, debug line, onChange — which is the whole reason Schema:Set exists.
   get          = function(path) return NS.Schema:Get(path) end,
-  -- Its `true` or `false` is passed on, since a text row's save box reads it as stored or refused
-  -- (options-ui-§36, LibKa0s v1.151.0); the reason stays here.
-  set          = function(path, v) return (NS.Schema:Set(path, v)) end,
+  set          = function(path, v) NS.Schema:Set(path, v) end,
   -- ONE reset policy, shared with the Slash descriptor: Schema:ApplyDefault carries launcher-§3's
   -- one-row veto (keyed by the row path `minimap.shown`; the stored key stays `minimap.hide`), so
   -- a walk through this major cannot un-hide the minimap button either.
-  -- Its answer is passed on, unlike the Slash descriptor's: exactly false says the row was left alone, and
-  -- a page's Defaults then keeps that row's unsaved text (LibKa0s v1.151.1, Options 45).
-  applyDefault = function(row) return (NS.Schema:ApplyDefault(row)) end,
+  applyDefault = function(row) NS.Schema:ApplyDefault(row) end,
 
   -- RESET ALL SETTINGS IS A PROFILE RESET (options-ui-§12). Sl:CliResetAll (settings/Slash.lua) --
   -- behind `/lh resetall`, the General page's Defaults button and the Master controls' Reset all
