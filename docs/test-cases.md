@@ -1816,7 +1816,7 @@ Total.
 - launcher descriptor passes openSkinPicker, which runs the skin verb
 - mode strips pass sim or onEnd, so the right-click menu has something to end (SF-F1)
 
-### test_keybinding.lua (22)
+### test_keybinding.lua (23)
 
 - keybinding: Bindings.xml has the launcher-§6 shape: Show window, the two farm bindings, Open in Loot History, Toggle gold, in category BINDING_HEADER_LOOTHISTORY, no header, one ratified default, labeled
 - keybinding: NS.BINDINGS is one table, Bindings.xml order, Show window first, each with a tooltip
@@ -1839,6 +1839,7 @@ Total.
 - keybinding: the repair covers every binding of the addon and leaves canonical keys alone
 - keybinding: the repair never takes a chord another action holds
 - keybinding: in combat the repair waits for PLAYER_REGEN_ENABLED, then runs once
+- keybinding: disabling the addon drops a repair held for combat, and the next world entry repairs (LH-107)
 - keybinding: addon:OnEnterWorld runs the repair, once per session
 
 ### test_slash.lua (50)
@@ -4604,7 +4605,7 @@ Total.
 | test_gold_broker.lua | 21 |
 | test_gold_tip.lua | 17 |
 | test_launcher_skin_entry.lua | 2 |
-| test_keybinding.lua | 22 |
+| test_keybinding.lua | 23 |
 | test_slash.lua | 50 |
 | test_slash_verbs.lua | 22 |
 | test_slash_degraded.lua | 17 |
@@ -4712,4 +4713,4 @@ Total.
 | test_lizard_sighted.lua | 9 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **4023** |
+| **Total** | **4024** |

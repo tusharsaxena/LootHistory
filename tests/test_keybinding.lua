@@ -458,6 +458,39 @@ test("keybinding: in combat the repair waits for PLAYER_REGEN_ENABLED, then runs
   end)
 end)
 
+test("keybinding: disabling the addon drops a repair held for combat, and the next world entry repairs (LH-107)", function()
+  -- red under: no NS.DropBindingRepair step in NS.StandDown (the one-shot's registration outlives the
+  -- disabled addon until the fight ends), or a drop that keeps the target (no later hold could arm).
+  withBindings(function()
+    M.SetBinding("CTRL-ALT-L", OPEN_ITEM_BINDING)
+    local function regenTargets()
+      local out = {}
+      for _, r in ipairs(M.__registrations()) do
+        if r.event == "PLAYER_REGEN_ENABLED" then out[r.target] = true end
+      end
+      return out
+    end
+    local real, before = M.InCombatLockdown, regenTargets()
+    M.InCombatLockdown = function() return true end
+    local ok, err = pcall(function()
+      NS.RepairBindingChords()
+      local held
+      for t in pairs(regenTargets()) do if not before[t] then held = t end end
+      assertTrue(held ~= nil, "precondition: the held repair registers on its own target")
+      NS.Schema:Set("settings.enabled", false)
+      assertEqual(regenTargets()[held], nil, "the held repair's registration survived the stand-down")
+      NS.Schema:Set("settings.enabled", true)
+      NS.RepairBindingChords()
+      M.InCombatLockdown = function() return false end
+      M.__fireEvent("PLAYER_REGEN_ENABLED")
+      assertEqual(M.GetBindingKey(OPEN_ITEM_BINDING), "ALT-CTRL-L", "a later world entry holds and repairs")
+    end)
+    M.InCombatLockdown = real
+    NS.Schema:Set("settings.enabled", true)
+    if not ok then error(err, 0) end
+  end)
+end)
+
 test("keybinding: addon:OnEnterWorld runs the repair, once per session", function()
   -- red under: a repair nothing calls (the fix would reach no player), or one that runs on every
   -- zone change.

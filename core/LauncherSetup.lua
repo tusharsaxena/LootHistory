@@ -219,7 +219,8 @@ NS.BINDINGS = {
 -- for every binding in NS.BINDINGS, to its canonical chord (Compat.CanonicalChord), and saves the
 -- set once. Never over a chord another action holds: that key is the player's, and theirs stands.
 -- SetBinding and SaveBindings are refused in combat, so a combat call holds for the
--- PLAYER_REGEN_ENABLED edge, one target at most (the skin picker's idiom). Once per session, from
+-- PLAYER_REGEN_ENABLED edge, one target at most (the skin picker's idiom), and a stand-down drops the
+-- hold (NS.DropBindingRepair, LH-107). Once per session, from
 -- addon:OnEnterWorld. Above the degraded exit, because the buttons it serves are.
 local repairTarget   -- the one-shot PLAYER_REGEN_ENABLED target, while a repair is held
 
@@ -250,12 +251,19 @@ local function holdRepair()
   repairTarget = NS.NewBusTarget()
   if not repairTarget then return 0 end
   NS.SafeRegisterEvent(repairTarget, "PLAYER_REGEN_ENABLED", function()
-    repairTarget:UnregisterAllEvents()
-    repairTarget = nil
+    NS.DropBindingRepair()
     if NS.AddonIsOff and NS.AddonIsOff() then return end   -- stood down since: the next login repairs
     NS.RepairBindingChords()
   end, NS.RejectedEvents)
   return 0
+end
+
+--- Drop a repair held for combat: a step of NS.StandDown (core/LifecycleSetup.lua, LH-107). The
+--- session's one repair is still owed, so the next world entry the addon is up for runs it.
+function NS.DropBindingRepair()
+  if not repairTarget then return end
+  repairTarget:UnregisterAllEvents()
+  repairTarget = nil
 end
 
 --- Rebind every key of this addon's bindings that is stored out of the client's modifier order,

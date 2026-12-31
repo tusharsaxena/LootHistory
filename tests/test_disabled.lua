@@ -1146,7 +1146,7 @@ test("slash-commands-§7: the latch persists NOTHING, and the stored switch is t
 -- of its surfaces built stands down and up without error). Every surface is swapped for a recorder,
 -- so they call the two callbacks directly; nothing here reaches the real modules.
 local SURFACES = { "addon", "GainFeed", "Collector", "Reputation", "Appearance", "Progress", "Reconciler", "Attribution", "Browser", "Analytics", "HoldingsTab",
-  "Timeline", "GoldTab", "GoldBroker", "Farm", "FarmOffer", "FarmAutoNotice", "FarmPanel", "FarmDetails", "FarmTab", "Toasts", "HoldingsTally", "HoldingsTip", "HoldingsAPI", "Rollup", "GoldStore", "Export", "DebugLog", "SimStop", "DropLedgerResetOffer", "CancelDeferrals", "CloseMenu",
+  "Timeline", "GoldTab", "GoldBroker", "Farm", "FarmOffer", "FarmAutoNotice", "FarmPanel", "FarmDetails", "FarmTab", "Toasts", "HoldingsTally", "HoldingsTip", "HoldingsAPI", "Rollup", "GoldStore", "Export", "DebugLog", "SimStop", "DropLedgerResetOffer", "DropBindingRepair", "CancelDeferrals", "CloseMenu",
   "BrowserTable", "Probe", "SafeRegisterEvent", "DebugAtEnable", "Debug", "AnnounceHost", "AnnounceUnhost" }
 
 local function withSurfaces(fill, body)
@@ -1183,7 +1183,7 @@ local function fillAll(log)
   NS.BrowserTable = recorder(log, "BrowserTable", { "HideMenu" })
   NS.DebugLog = recorder(log, "DebugLog", { "Hide" })
   NS.Probe = recorder(log, "Probe", { "Stop" })
-  for _, k in ipairs({ "SimStop", "DropLedgerResetOffer", "CloseMenu", "AnnounceHost", "AnnounceUnhost" }) do
+  for _, k in ipairs({ "SimStop", "DropLedgerResetOffer", "DropBindingRepair", "CloseMenu", "AnnounceHost", "AnnounceUnhost" }) do
     NS[k] = function() log[#log + 1] = k end
   end
   NS.CancelDeferrals = function() log[#log + 1] = "CancelDeferrals"; return 3 end
@@ -1211,6 +1211,7 @@ test("lifecycle: NS.StandDown reaches every surface exactly once, in order", fun
       "HoldingsTally:Disable", "HoldingsTip:Disable", "HoldingsAPI:Disable",
       "Attribution:DisableOut",
       "DropLedgerResetOffer",
+      "DropBindingRepair",
       "Probe:Stop",
       "CancelDeferrals",
       "Debug:State:stand-down: capture unregistered, 3 deferral(s) canceled",

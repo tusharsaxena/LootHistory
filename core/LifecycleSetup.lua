@@ -232,6 +232,8 @@ local STAND_DOWN_STEPS = {
   method("HoldingsTally", "Disable"), method("HoldingsTip", "Disable"), method("HoldingsAPI", "Disable"),
   method("Attribution", "DisableOut"),
   call("DropLedgerResetOffer"),
+  -- The key-binding repair held for the end of combat (core/LauncherSetup.lua, LH-107).
+  call("DropBindingRepair"),
   -- The first-run skin picker is a frame this addon shows; it goes down unmarked, so it comes back
   -- on the next login the addon stands up for (core/SkinSetup.lua). The toast preset picker too
   -- (settings/ToastPresetPicker.lua, #46 F62), its preview restored and the test mode and lock it
