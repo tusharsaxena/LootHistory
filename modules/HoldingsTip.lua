@@ -91,7 +91,7 @@ HT.ROLE_TOKENS = { heading = HEAD, row = ROW_L, rowValue = ROW_R, subrow = SUB, 
                    hintKey = HINT_KEY }   -- tests only
 
 -- block:Header's one opts table, refilled in place by HT.RefreshConfig, never made per fill: `rule`
--- the separator's constant opts, or false with Separator line off (no spacer either); `step` the
+-- the separator's constant opts, or false with Show the separator line off (no spacer either); `step` the
 -- header's points over the line's own size, held to its range by the library.
 local RULE = { token = C.TIP_RULE_TOKEN, inset = C.TIP_RULE_INSET, texture = C.TIP_RULE_TEXTURE }
 local HEADER = { rule = RULE, step = C.TIP_HEADER_SIZE }
@@ -579,7 +579,7 @@ local placeholderRows
 -- The rows show every setting's effect (test-sim TS-6): the player's count over every container a
 -- character can hold in (worn, bags, bank, auctions), so each container mark and Show containers
 -- draw; the alt's mail count scanned three days before `now`, so Show the age of old counts draws its
--- age; and, where the warband bank is a feature (C.FEATURE.warbandBank), a Warband row, so Include the
+-- age; and, where the warband bank is a feature (C.FEATURE.warbandBank), a Warband row, so Show the
 -- Warband adds and removes a line. The player's own row is named by the sample "you" (LibKa0s#138,
 -- NS.SampleYouKey: the sample name and realm, the player's real class), read on every call so the player's
 -- real name never draws here; `isMe` stays true. With no LibKa0s-Sim 9 it falls back to the player.

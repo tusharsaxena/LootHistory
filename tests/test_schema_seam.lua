@@ -523,13 +523,13 @@ test("Schema: the tooltip rows name their parents, and where trackLedger lives (
   -- name the breakdown row and its tab.
   local function tip(path) return NS.Schema:FindRow(path).tooltip end
   assertEqual(NS.Schema:FindRow("settings.trackLedger").group, "Capture")
-  assertEqual(NS.Schema:FindRow("settings.tooltip.enabled").label, "Show holdings in item and currency tooltips")
+  assertEqual(NS.Schema:FindRow("settings.tooltip.enabled").label, "Show holdings in tooltips")
   for _, key in ipairs({ "enabled", "containers", "warband", "totalMin2", "modifier", "showTotal", "showHint",
                             "separator", "headerSize" }) do
     local t = tip("settings.tooltip." .. key)
     assertTrue(t:find("Needs Track holdings and losses (the General page > Capture).", 1, true) ~= nil,
       key .. ": the location")
-    local sub = t:find("Needs Show holdings in item and currency tooltips.", 1, true) ~= nil
+    local sub = t:find("Needs Show holdings in tooltips.", 1, true) ~= nil
     assertEqual(sub, key ~= "enabled", key .. ": the in-tab parent")
   end
   for _, key in ipairs({ "iconSize", "layout", "showAge" }) do

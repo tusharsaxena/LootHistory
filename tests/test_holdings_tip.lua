@@ -167,7 +167,7 @@ end)
 
 -- ── the Total rule ────────────────────────────────────────────────────────────────────────────
 
-test("HoldingsTip: one holder draws no Total by default, a Total with Show the Total only with 2 off", function()
+test("HoldingsTip: one holder draws no Total by default, a Total with Show a Total only for 2 or more off", function()
   with({}, function(h, tip)
     put(ANN, "bags", { [ITEM] = 3 })
     h.show(tip, "Item", { id = ITEM })
@@ -574,9 +574,9 @@ test("HoldingsTip: WoW Forever never builds the warband bank's mark and says Acc
   end)
 end)
 
-test("HoldingsTip: the Include row names the client's account holder", function()
+test("HoldingsTip: the account row names the client's account holder", function()
   local row = NS.Schema:FindRow("settings.tooltip.warband")
-  assertEqual(row.label, T.forever and "Include the Account" or "Include the Warband")
+  assertEqual(row.label, T.forever and "Show the Account" or "Show the Warband")
   assertEqual(row.page, "Tooltip"); assertEqual(row.group, "General"); assertEqual(row.subgroup, "Lines")
   local cont = NS.Schema:FindRow("settings.tooltip.containers").tooltip
   assertEqual(cont:find("warband bank", 1, true) ~= nil, WARBAND_BANK == true)
@@ -597,7 +597,7 @@ test("HoldingsTip: Tooltip > General runs the lead switch, then Lines, then Disp
     "Lines:showTotal", "Lines:totalMin2", "Lines:maxCharacters", "Lines:showHint", "Display:modifier", "Display:separator",
     "Display:headerSize" }, ","))
   assertEqual(runs, 3, "the lead switch, then two contiguous subsections")
-  assertEqual(NS.Schema:FindRow("settings.tooltip.modifier").solo, nil, "pairs with Separator line")
+  assertEqual(NS.Schema:FindRow("settings.tooltip.modifier").solo, nil, "pairs with Show the separator line")
   assertEqual(NS.SchemaTooltip.LINES_SUBGROUP, "Lines"); assertEqual(NS.SchemaTooltip.DISPLAY_SUBGROUP, "Display")
 end)
 

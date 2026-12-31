@@ -377,7 +377,7 @@ test("Tooltip page: the strip is General then Containers, each drawing its rows"
   assertEqual(#ctx.__tabLayout.buttons, 2, "two tabs")
   assertEqual(table.concat(NS.SchemaTooltip.TABS, ","), "General,Containers")
   assertEqual(ctx.activeTab, "General", "General first")
-  assertTrue(findByLabel(created, "Show holdings in item and currency tooltips") ~= nil, "the lead switch")
+  assertTrue(findByLabel(created, "Show holdings in tooltips") ~= nil, "the lead switch")
   assertTrue(findByLabel(created, "Show the per-container breakdown") ~= nil, "the renamed breakdown row")
   assertTrue(findByLabel(created, "Show the Total line") ~= nil, "Show the Total line")
   assertTrue(findByLabel(created, "Show the \"open in Loot History\" hint") ~= nil, "the hint row")
@@ -452,7 +452,7 @@ test("Tooltip page: the dependent rows gray out under their parents (options-ui-
   for _, k in ipairs({ "containers", "warband", "totalMin2", "modifier", "showTotal", "showHint", "iconSize" }) do
     assertTrue(dis("settings.tooltip." .. k), k .. " under the block off")
   end
-  assertEqual(NS.Schema:FindRow("settings.tooltip.enabled").disabledIf, nil, "the lead switch never grays")
+  assertFalse(dis("settings.tooltip.enabled"), "the lead switch grays for the ledger alone")
   NS.Schema:Set("settings.tooltip.enabled", true)
   assertTrue(ST._offBlock() == false)
 end)

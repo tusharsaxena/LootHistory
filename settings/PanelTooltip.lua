@@ -405,7 +405,8 @@ end
 local function rowReason(_)
   if NS.SchemaTooltip._offBreakdown() then
     local ST = NS.SchemaTooltip
-    return ST._offBlock() and ST.NEEDS_ENABLED or ST.NEEDS_BREAKDOWN_TAB
+    if ST._offLedger() then return ST.NEEDS_LEDGER end
+    return ST._offBlock() and ST.NEEDS_ENABLED_TAB or ST.NEEDS_BREAKDOWN_TAB
   end
   return nil
 end

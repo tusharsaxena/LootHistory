@@ -1646,11 +1646,12 @@ Total.
 - Formats: the open History window follows both, with its Time column and its narrowest width
 - Formats: a pick sends one settings message, `format`, and no farm or gold reason
 
-### test_settings_words.lua (3)
+### test_settings_words.lua (4)
 
 - Settings words: every row says its default once, before its tails
 - Settings words: no label passes 40 characters
 - Settings words: General's renamed rows, and Record gold gray while the ledger is off
+- Settings words: the Tooltip page's renamed rows, and the whole page gray while the ledger is off
 
 ### test_export.lua (51)
 
@@ -2316,7 +2317,7 @@ Total.
 - HoldingsTip: a character's name is in its class color, else gtip.body
 - HoldingsTip: the account holder reads in C.ACCOUNT's word and sem.warbandAlt
 - HoldingsTip: a currency block has plain counts and no icons
-- HoldingsTip: one holder draws no Total by default, a Total with Show the Total only with 2 off
+- HoldingsTip: one holder draws no Total by default, a Total with Show a Total only for 2 or more off
 - HoldingsTip: two holders draw a Total
 - HoldingsTip: a stored container three days old draws like any other count by default (D31)
 - HoldingsTip: Show the age of old counts draws the stale count gtip.muted with its age after it
@@ -2340,7 +2341,7 @@ Total.
 - HoldingsTip: a skin switch reaches the block's colors on the next refresh
 - HoldingsTip: ORDER draws the warband bank's tabs only where it is a feature, fourth (A11)
 - HoldingsTip: WoW Forever never builds the warband bank's mark and says Account
-- HoldingsTip: the Include row names the client's account holder
+- HoldingsTip: the account row names the client's account holder
 - HoldingsTip: Tooltip > General runs the lead switch, then Lines, then Display, each contiguous
 - HoldingsTip: Enable installs one Item and one Currency post call, once
 - HoldingsTip: with no Currency data type, items still draw
@@ -2370,7 +2371,7 @@ Total.
 - HoldingsTipPaint: lh.tipRule is the owner token, Item Search's default, following divider
 - HoldingsTipPaint: a rebuild claims the rule again, and a hide takes it down on the next frame
 - HoldingsTipPaint: a tooltip that comes back with no block loses the rule on the next frame
-- HoldingsTipPaint: Separator line off writes no spacer and draws no rule
+- HoldingsTipPaint: Show the separator line off writes no spacer and draws no rule
 - HoldingsTipPaint: the header draws 2 px larger by default, in its own face, through a font object
 - HoldingsTipPaint: the header's font is put back on the clear and the hide, and drawn again
 - HoldingsTipPaint: Header text size 0 leaves the header's font alone
@@ -4627,7 +4628,7 @@ Total.
 | test_fade.lua | 12 |
 | test_browsertable_testmode.lua | 10 |
 | test_formats.lua | 7 |
-| test_settings_words.lua | 3 |
+| test_settings_words.lua | 4 |
 | test_export.lua | 51 |
 | test_export_step.lua | 6 |
 | test_debuglog.lua | 21 |
@@ -4744,4 +4745,4 @@ Total.
 | test_lizard_sighted.lua | 9 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **4047** |
+| **Total** | **4048** |

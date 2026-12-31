@@ -9,7 +9,7 @@ local NS = T.NS
 local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
 
 -- The pages this suite reads. Master controls, the skin and the composed blocks are the library's rows.
-local PAGES = { General = true }
+local PAGES = { General = true, Tooltip = true }
 -- Rows whose default no number, word or list entry names, with the words they use.
 local SAID = {
   ["settings.excludedSources"] = "every source ticked",
@@ -91,4 +91,24 @@ test("Settings words: General's renamed rows, and Record gold gray while the led
   local on = gold.disabledIf(gold)
   NS.Schema:Set("settings.trackLedger", saved)
   assertTrue(off, "gray with the ledger off"); assertFalse(on, "live with it on")
+end)
+
+test("Settings words: the Tooltip page's renamed rows, and the whole page gray while the ledger is off", function()
+  -- red under: the old labels back, a tail naming the lead switch by its old label, or a live row on a
+  -- block that cannot draw (options-ui-§22): the block needs the ledger.
+  labels{ ["settings.tooltip.enabled"] = "Show holdings in tooltips",
+    ["settings.tooltip.totalMin2"] = "Show a Total only for 2 or more holders",
+    ["settings.tooltip.warband"] = T.forever and "Show the Account" or "Show the Warband",
+    ["settings.tooltip.separator"] = "Show the separator line" }
+  local ST, saved = NS.SchemaTooltip, NS.Schema:Get("settings.trackLedger")
+  assertEqual(ST.NEEDS_ENABLED, "Needs " .. NS.Schema:FindRow("settings.tooltip.enabled").label .. ".")
+  for _, on in ipairs({ false, true }) do
+    NS.Schema:Set("settings.trackLedger", on)
+    local live, reason = {}, NS.TooltipPage._rowReason(NS.Constants.Container.BAGS)
+    for _, row in ipairs(drawnRows("Tooltip")) do live[#live + 1] = not row.disabledIf(row) end
+    NS.Schema:Set("settings.trackLedger", saved)
+    assertEqual(#live, 13, "every row the page draws itself has a parent")
+    for i, l in ipairs(live) do assertEqual(l, on, "row " .. i) end
+    assertEqual(reason, not on and ST.NEEDS_LEDGER or nil, "the container rows give the same reason")
+  end
 end)

@@ -2686,7 +2686,7 @@ or a question mark where an icon should be, a header that reads *Ka0s Loot Histo
 wrong color, or a Total that does not add up. Result: owner reported pass (2026-12-25)
 
 **TIP-2. An item only this character holds.** Client: both. Hover an item no alt holds → one holder
-line and no Total line (the default **Show the Total only with 2 or more holders**). Fail: a Total
+line and no Total line (the default **Show a Total only for 2 or more holders**). Fail: a Total
 line. Result: owner reported pass (2026-12-25)
 
 **TIP-3. Currencies.** Client: both. Hover a character currency in the Currency tab → one line per
@@ -2708,14 +2708,14 @@ read today shows no age. Untick it. Fail: an age while the row is off, an age on
 none on the old bank, or a faded icon at a line's end. Result: owner reported pass (2026-12-25)
 
 **TIP-6. The General tab's switches.** Client: both. On Tooltip → General, the lead switch **Show
-holdings in item and currency tooltips** sits alone at the top with no heading; under **Lines** come
-**Show the per-container breakdown** | **Include the Warband** (WoW Forever: **Include the Account**),
-**Show the Total line** | **Show the Total only with 2 or more holders**, then **Show the "open in Loot
-History" hint**; under **Display** come **Only while holding** | **Separator line**, then **Header size
+holdings in tooltips** sits alone at the top with no heading; under **Lines** come
+**Show the per-container breakdown** | **Show the Warband** (WoW Forever: **Show the Account**),
+**Show the Total line** | **Show a Total only for 2 or more holders**, then **Show the "open in Loot
+History" hint**; under **Display** come **Only while holding** | **Show the separator line**, then **Header size
 increase (px, 0 = same)**. Each heading shows once. Untick the lead switch → no block anywhere; tick
-it. Untick **Show the per-container breakdown** → one count per holder, no icons. Untick **Include the
-Warband** (**Include the Account**) → no account line, and an account-wide currency shows no block.
-Untick **Show the Total only with 2 or more holders** → a Total line under a one-holder block too.
+it. Untick **Show the per-container breakdown** → one count per holder, no icons. Untick **Show the
+Warband** (**Show the Account**) → no account line, and an account-wide currency shows no block.
+Untick **Show a Total only for 2 or more holders** → a Total line under a one-holder block too.
 Untick **Show the Total line** → no Total line, even with two holders. Set **Only while holding** to
 **Shift** → no block until Shift is held, and it appears while held. Put each back. Fail: a row out of
 that order or under the wrong heading, a heading drawn twice, or a row that changes nothing until a
@@ -2758,11 +2758,11 @@ or a short line left on another tooltip. Result: owner reported pass (2026-12-25
 **TIP-12. The Tooltip page (#34b, D33).** Client: both. `/lh config` → the sidebar reads General,
 Tooltip, Toasts, Farm, Profiles. General → **Interface** has only *History window* and *Simulator*, with
 no *Holdings in tooltips* heading. **Tooltip** has two tabs, **General** and **Containers**. General
-lists, in order: Show holdings in item and currency tooltips, Show the per-container breakdown, Include
-the Warband (WoW Forever: Include the Account), Show the Total only with 2 or more holders, Only while
-holding, Show the Total line, Show the "open in Loot History" hint, Separator line, Header size increase
+lists, in order: Show holdings in tooltips, Show the per-container breakdown, Show
+the Warband (WoW Forever: Show the Account), Show a Total only for 2 or more holders, Only while
+holding, Show the Total line, Show the "open in Loot History" hint, Show the separator line, Header size increase
 (px, 0 = same). Values set before the update are kept. Hover any row → its tooltip carries *Needs Track holdings
-and losses (the General page > Capture).* Untick **Show holdings in item and currency tooltips** →
+and losses (the General page > Capture).* Untick **Show holdings in tooltips** →
 every other row on both tabs grays; tick it. Fail: a tooltip row still on Interface, a missing or
 extra row, a changed value, a row that does not gray, or a Lua error. Result: owner reported pass (2026-12-25)
 
@@ -2812,10 +2812,10 @@ browser left open while disabled, or a Lua error. Result: owner reported pass (2
 
 **TIP-17. Reset tooltip layout and the page Defaults.** Client: both. On Tooltip → Containers, drag a
 row, untick one, pick an icon and on another row a glyph with a color, set Icon size to 20 and Layout to *One line plus a key row*; on General
-untick **Separator line**. Click **Reset tooltip layout…** → it asks first; **Cancel** → nothing
+untick **Show the separator line**. Click **Reset tooltip layout…** → it asks first; **Cancel** → nothing
 changes. Click it again and accept → the order, the boxes, the icons (the glyph's color gone with
-it), Icon size 12 and *One line per holder* are back, and Separator line is still unticked. Press the page's **Defaults** → every Tooltip
-row is back (Separator line ticked), and the General and Toasts pages are unchanged. Fail: a reset
+it), Icon size 12 and *One line per holder* are back, and Show the separator line is still unticked. Press the page's **Defaults** → every Tooltip
+row is back (Show the separator line ticked), and the General and Toasts pages are unchanged. Fail: a reset
 that skips its confirm, a layout row left changed, a General-tab row moved by Reset tooltip layout, a
 Defaults that reaches another page, or a Lua error. Result: owner reported pass (2026-12-25)
 
@@ -2823,7 +2823,7 @@ Defaults that reaches another page, or a Lua error. Result: owner reported pass 
 tall, runs across the blank line above the **Loot History: Holdings** header, inset from both edges. Hold
 the mouse there for 10 seconds → the line stays still, with no blink. Move straight to an item no one
 holds, then to a spell → no stray line on either. Switch the skin to High Contrast and back → the
-line's color follows the skin. Untick **Separator line** → no blank line and no line above the header.
+line's color follows the skin. Untick **Show the separator line** → no blank line and no line above the header.
 Fail: a line that blinks or drifts, a line left on a tooltip with no block, or a Lua error. Result: owner reported pass (2026-12-25)
 
 **TIP-19. The larger header (D35).** Client: both. With the default, the **Loot History: Holdings** header
@@ -2835,8 +2835,8 @@ another tooltip, a header in another face, or a Lua error. Result: owner reporte
 **TIP-20. Test mode's placeholder tooltip (F13).** Client: both. `/lh test` → a stand-alone tooltip
 shows at the right of the screen: a purple *Sample item* line, then the holdings block for two sample
 characters. Open Settings > Tooltip and change the layout, the icon size, **Show the Total line** and
-the separator → the placeholder follows each change at once; untick **Show holdings in item and
-currency tooltips** → the name alone. It never covers a toast (#45, F51): unlock the Loot feed, drag it
+the separator → the placeholder follows each change at once; untick **Show holdings in
+tooltips** → the name alone. It never covers a toast (#45, F51): unlock the Loot feed, drag it
 to the right middle of the screen, lock it, then change a Tooltip setting → the placeholder moves to the
 left middle; drag a second feed there → it moves to the top center, then (a third feed at the top) to
 the bottom center; with the bottom covered too it takes whichever of the four spots is covered least
@@ -2934,7 +2934,7 @@ without its reason, or a Lua error. Result: owner reported pass (2026-12-25)
 **TIP-26. The placeholder shows each setting's effect (test-sim TS-6).** Client: both. `/lh tooltip
 test` → the placeholder's block lists the player (worn, bags, bank and auctions counts), the alt (bags
 and mail) and, on Retail, a **Warband** line holding warband-bank tabs. Settings > Tooltip: untick
-**Include the Warband** → the Warband line goes and the Total drops by its count; tick it → it is back
+**Show the Warband** → the Warband line goes and the Total drops by its count; tick it → it is back
 (on WoW Forever there is no Warband line either way). Tick **Show the age of old counts** → the alt's
 mail count turns gray with *3d* after it; untick → plain again. Untick each container's checkbox in
 turn → its mark and count leave the placeholder at once. Fail: a setting that does not change the
@@ -2988,7 +2988,7 @@ Result: owner reported pass (2026-12-25)
 item you hold → a small gap sits under **Loot History: Holdings**, and the same small gap above
 *Ctrl-Alt-L: open in Loot History* (it was about half a line). With Search Master on (WoW Forever), both
 match the gap under its *Drops from* heading. Hover a currency → the gap under the header, none at the
-end. Untick **Separator line** and set **Header size increase** to 0 → the gap stays. `/lh test` → the
+end. Untick **Show the separator line** and set **Header size increase** to 0 → the gap stays. `/lh test` → the
 sample tooltip has both. Fail: a holder flush under the header, a full blank line, two gaps in a row, a
 squashed line on another tooltip, or a Lua error.
 Result: owner reported pass (2026-12-28)
@@ -2998,6 +2998,14 @@ characters hold, `/lh config` → **Tooltip** → General → set **Maximum char
 two characters, this one among them if it holds any, then "+2 more", and the same **Total** as before. The Warband line
 still shows on Retail. Set it back to 0 → everyone again. **Fail:** this character missing, a smaller Total, or a wrong
 count left out. Result:
+
+**TIP-34. The Tooltip page's words (settings review 2026-12-31).** Client: both. `/lh config` → Tooltip. Hover every
+control on **General**, then **Icon size (px)**, **Layout** and **Show the age of old counts** on **Containers**.
+**Expected:** each tooltip says what the control does, then *Default: <value>.*, then what it needs. General opens with
+**Show holdings in tooltips** and has **Show the Warband** (WoW Forever: **Show the Account**), **Show a Total only for 2
+or more holders** and **Show the separator line**. On General → **Capture** untick **Track holdings and losses** → every
+Tooltip row grays, the container rows too, and no block draws; tick it again → they are live. **Fail:** a label cut or on
+two lines, a tooltip with no default or a wrong one, or a live row while the ledger is off. Result:
 
 **API-1. The API answers what the tooltip shows.** Client: both. Hover an item this character holds
 and note its total, then `/dump LootHistory.API.v1.ItemCount(<itemID>)` → the same total, and a
@@ -6315,7 +6323,7 @@ Bat) and the farm sample holds nine sessions (was eight): SIM-5, SIM-20, FARM-67
 FOREVER-16 changed in those words only, which SIM-24 and TM-8 read, so their passes stand.
 
 Added by the settings review of 2026-12-31 (docs/settings/2026-12-31/), awaiting the owner, new, on both clients:
-PANEL-37, PANEL-38, FARM-91, TIP-33, GOLD-21 and TOAST-44.
+PANEL-37, PANEL-38, FARM-91, TIP-33, TIP-34, GOLD-21 and TOAST-44.
 
 ## Release load check
 

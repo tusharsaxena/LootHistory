@@ -734,7 +734,7 @@ local PARTITION = {
   -- The Gold page (#60): the broker text and the week, then the gold tooltip's four (settings review 2026-12-31).
   ["Gold"] = { { "General", 6 } },
   -- The Tooltip page (#34b, D33): the six rows that left General > Interface and Show the Total
-  -- line, Separator line and Header text size (D34, D35), then the Containers tab's four
+  -- line, Show the separator line and Header size increase (D34, D35), then the Containers tab's four
   -- whole-value rows (iconColors from feedback round F22), icon size, layout and age.
   ["Tooltip"] = { { "General", 10 }, { "Containers", 7 } },
   -- The Toasts page (#38): one row per feed and setting, three feeds, regrouped by F28 (options-ui-
