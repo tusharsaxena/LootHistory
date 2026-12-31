@@ -2314,7 +2314,7 @@ Total.
 - Gold Insights: without the chart library the cards stay and a line says why
 - Gold Insights: the export is one table by section
 
-### test_holdings_tip.lua (50)
+### test_holdings_tip.lua (51)
 
 - HoldingsTip: an item block is a spacer, the header, its gap, the holders and the Total, in order
 - HoldingsTip: a character's name is in its class color, else gtip.body
@@ -2364,6 +2364,7 @@ Total.
 - HoldingsTip: Maximum characters lists that many, counts the rest on one line and keeps the Total
 - HoldingsTip: a stray layout or icon size is read as the default
 - HoldingsTip: test mode's placeholder shows the item name and the block, following the settings live (F13)
+- HoldingsTip: the placeholder follows Maximum characters (test-sim 2026-12-31-2 TS-1)
 - HoldingsTip: the placeholder's second holder is the library's sample person (final review: preview-mode rule 6)
 - HoldingsTip: while a simulation runs the player's own line reads as the sample "you" (LibKa0s#138)
 
@@ -3697,7 +3698,7 @@ Total.
 - FarmKills tab: the export follows the tab, one row per group as grouped and one per kill under None
 - FarmKills: test mode's sample sessions: one saved before kills, an Unknown creature, a no-item kill, the rest adding up
 
-### test_farm_tab.lua (50)
+### test_farm_tab.lua (51)
 
 - FarmTab: registered at order 60, after Gold and before Insights
 - FarmTab: honors Search, Date, Zone, Character, Group, Min. time and Export; the history filters are hidden
@@ -3726,6 +3727,7 @@ Total.
 - FarmPanel: test mode's sample never reaches the panel, which shows the live session
 - FarmPanel: test mode opens the panel on a running sample marked Test; ending it closes it (F13)
 - FarmPanel: a live session started over the test sample keeps its panel when test mode ends (review of F13)
+- FarmPanel: with Hide in combat on, a pull ends the test sample and the panel stays down after it (test-sim 2026-12-31-2 TS-2)
 - FarmTestData: several days, zones and subzones, a star, each session a subzone string (F77, F80)
 - FarmPanel: /lh farm test alone fills the panel, the docked list, the Farm tab, the summary and Details; off restores (F77)
 - FarmPanel: the History window's Test strip marks the farm sample on the Farm tab alone and its end stops the farm part (F77 review)
@@ -4676,7 +4678,7 @@ Total.
 | test_gold_income.lua | 12 |
 | test_gold_history.lua | 18 |
 | test_gold_insights.lua | 23 |
-| test_holdings_tip.lua | 50 |
+| test_holdings_tip.lua | 51 |
 | test_holdings_tip_paint.lua | 27 |
 | test_timeline.lua | 36 |
 | test_timelinetab.lua | 45 |
@@ -4727,7 +4729,7 @@ Total.
 | test_farm_details.lua | 47 |
 | test_farm_details_fold.lua | 13 |
 | test_farm_kills.lua | 27 |
-| test_farm_tab.lua | 50 |
+| test_farm_tab.lua | 51 |
 | test_farm_sessions.lua | 12 |
 | test_retention.lua | 15 |
 | test_farm_insights_view.lua | 14 |
@@ -4767,4 +4769,4 @@ Total.
 | test_lizard_sighted.lua | 9 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **4070** |
+| **Total** | **4072** |

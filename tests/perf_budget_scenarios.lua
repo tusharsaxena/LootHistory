@@ -128,7 +128,10 @@ local CEIL = {
   -- other recorders and the filters line, and kind, direction and holder on each tail row. 111 -> 117 lines,
   -- 266,700 bytes and 125 api on Retail, 127 api on WoW Forever; ceiling = measured + 2%, lines just above.
   reportDiagnostics          = { bytes = 272100, api = 130, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0, lines = 118 },
-  simStart                   = { bytes = 868800, api = 267, frames = 37, widgets = 0, rows = 0, refresh = 2, queries = 1, stats = 1, storage = 2 },
+  -- simStart moved 868800 -> 911300 bytes, 267 -> 276 api and 37 -> 39 frames on 2026-12-31 (test-sim
+  -- 2026-12-31-2 TS-4): the loot scenario's legendary step is one more row in the step panel. 893,410 bytes and 38
+  -- frames measured on Retail (857,298 and 37 without it), 270 api on Forever (265); ceiling = measured + 2%.
+  simStart                   = { bytes = 911300, api = 276, frames = 39, widgets = 0, rows = 0, refresh = 2, queries = 1, stats = 1, storage = 2 },
   historyScrollBind          = { bytes = 231100, api = 713, frames = 0, widgets = 0, rows = 20, refresh = 0, queries = 0, stats = 0, storage = 0 },
   windowFold                 = { bytes = 14100, api = 0, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   rowMenuFirstOpen           = { bytes = 96300, api = 49, frames = 7, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },

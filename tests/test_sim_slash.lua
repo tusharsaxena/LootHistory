@@ -125,7 +125,7 @@ test("sim slash: start, step, run, pause, resume, status, restart and stop each 
     assertPrinted("Simulation: loot, seed ")
     -- The loot scenario's appearance step is Retail's (C.FEATURE.appearances).
     -- test-sim TS-9: the reputation loss on both clients, the appearance removed on Retail.
-    assertPrinted(NS.Constants.FEATURE.appearances and "step 6 of 6, finished." or "step 4 of 4, finished.")
+    assertPrinted(NS.Constants.FEATURE.appearances and "step 7 of 7, finished." or "step 5 of 5, finished.")
     slash("sim restart")
     assertTrue(Sim:IsActive(), "restart")
     assertEqual(Sim:Status().pos, 0)

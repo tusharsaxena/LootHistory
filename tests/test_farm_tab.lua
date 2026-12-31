@@ -674,6 +674,23 @@ test("FarmPanel: a live session started over the test sample keeps its panel whe
   NS.BrowserTable:SetAllTestMode(false)
 end)
 
+test("FarmPanel: with Hide in combat on, a pull ends the test sample and the panel stays down after it (test-sim 2026-12-31-2 TS-2)", function()
+  -- The pull hides the panel to bring it back, then ends test mode, in PLAYER_REGEN_DISABLED's own order.
+  -- red under: test mode's close leaving the pending re-show set, so an empty panel opens after the fight.
+  world(function()
+    NS.db.profile.settings.farm.panel.hideInCombat = true
+    chat(function() FP:SetTestMode(true) end)
+    assertTrue(FP:IsShown(), "test mode opened it")
+    FP:ApplyVisibility(true)
+    assertFalse(FP:IsShown(), "hidden at the pull")
+    chat(function() NS.BrowserTable:EndTestModeForCombat() end)
+    assertFalse(FP.TestModeOn(), "and the sample ended")
+    FP:ApplyVisibility(false)
+    assertFalse(FP:IsShown(), "nothing to bring back: the player never opened it")
+  end)
+  FP:SetTestMode(false)
+end)
+
 -- ── test mode's farm windows (#51, F77) ──────────────────────────────────────────────────────
 
 --- A plain copy of db.global.farm, to prove test mode writes nothing to the saved sessions.

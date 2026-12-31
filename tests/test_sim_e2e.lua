@@ -27,6 +27,7 @@ local EXPECT = {
     "IN GOLD x12345 KILL @me",
     "IN GOLD x9000 QUEST @me",
     "IN ITEM:243599 x1 CONTAINER @me",
+    "IN ITEM:19019 x1 KILL @me",
     "IN ITEM:236761 x1 KILL @me",
     "IN ITEM:236761 x2 CONTAINER @me",
     "IN ITEM:237359 x3 KILL @me",
@@ -148,6 +149,7 @@ end
 local EXPECT_NO_LEDGER = {
   loot = {
     "IN ITEM:243599 x1 CONTAINER @me",
+    "IN ITEM:19019 x1 KILL @me",
     "IN ITEM:236761 x1 KILL @me",
     "IN ITEM:236761 x2 CONTAINER @me",
     "IN ITEM:237359 x3 KILL @me",
@@ -290,6 +292,8 @@ local CHECKS = {
     -- red under: the quest's 1500 experience, short of the level (test-sim TS-9: the XP toast's level-up).
     assertEqual(Host.world.xp.level, World.FIXTURE.xp.level + 1, "loot: the quest's experience passes the level")
     assertEqual(find(rows, "OUT REPUTATION x25 OTHER @me").factionID, 21, "loot: the standing lost is Booty Bay's")
+    -- red under: no legendary step, so no simulated toast takes the legendary highlight or its sound (test-sim 2026-12-31-2 TS-4).
+    assertEqual(find(rows, "IN ITEM:19019 x1 KILL @me").quality, 5, "loot: the legendary")
     if NS.Constants.FEATURE.appearances then
       local look = find(rows, "IN APPEARANCE x1 KILL @me")
       assertEqual(look.itemID, World.ITEMS.trinket.id); assertEqual(look.newLook, true, "loot: the first source is a new look")

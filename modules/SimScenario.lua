@@ -59,7 +59,9 @@ Host.SCENARIOS = SC
 --- test-sim 2026-12-14 TS-3). WoW Forever's `arrow` is ammunition for the vendor and social scenarios'
 --- Ignore ammunition steps (Jagged Arrow, 11285: the Projectile class, a vendor stack of 200 for 10
 --- silver, item level 45 in the WoW Forever 1.60.1.71427 ItemSparse; test-sim 2026-12-16 TS-1). Retail
---- has no ammunition, so its set has no arrow and those steps are not added there.
+--- has no ammunition, so its set has no arrow and those steps are not added there. `legendary` is the
+--- loot scenario's last drop, for the toast's legendary highlight and its sound (Thunderfury, 19019,
+--- quality 5 on both clients: ItemSparse 12.1.7.71586 and 1.60.1.71619; test-sim 2026-12-31-2 TS-4).
 Host.SCENARIO_ITEMS = ({
   retail = {
     fish    = { id = 6291, name = "Raw Brilliant Smallfish", quality = 1, level = 1 },
@@ -68,6 +70,7 @@ Host.SCENARIO_ITEMS = ({
     potion  = { id = 241305, name = "Silvermoon Health Potion", quality = 1, level = 90 },
     pigment = { id = 39151, name = "Alabaster Pigment", quality = 1, level = 1 },
     gem     = { id = 774, name = "Malachite", quality = 2, level = 1 },
+    legendary = { id = 19019, name = "Thunderfury, Blessed Blade of the Windseeker", quality = 5, level = 90 },
   },
   forever = {
     fish   = { id = 6291, name = "Raw Brilliant Smallfish", quality = 1, level = 1 },
@@ -75,6 +78,7 @@ Host.SCENARIO_ITEMS = ({
     dust   = { id = 10940, name = "Strange Dust", quality = 1, level = 60 },
     potion = { id = 13446, name = "Major Healing Potion", quality = 1, level = 60 },
     arrow  = { id = 11285, name = "Jagged Arrow", quality = 1, level = 60 },
+    legendary = { id = 19019, name = "Thunderfury, Blessed Blade of the Windseeker", quality = 5, level = 60 },
   },
 })[Host.SIM_CLIENT]
 
@@ -401,6 +405,11 @@ if OPS.appearance then
   STEPS.loot[#STEPS.loot + 1] = step("appearance", L["Appearance: remove %s"]:format(World.ITEMS.trinket.name),
     { L["TRANSMOG_COLLECTION_SOURCE_REMOVED"] }, { { "appearance", LOOK_SOURCE, true } })
 end
+-- A legendary from a corpse (test-sim 2026-12-31-2 TS-4): the one highlight, with its sound row, that a
+-- simulation shows on both clients. Last, so the steps before it keep their numbers.
+STEPS.loot[#STEPS.loot + 1] = step("legendary", L["Loot: a legendary item"],
+  { L["LOOT_OPENED (Creature GUID)"], L["One CHAT_MSG_LOOT line, quality Legendary"] },
+  { { "target", NPC.id, NPC.name }, { "lootOpened", "Creature", NPC.id, 1 }, { "loot", "legendary", 1 }, { "lootClosed" } })
 
 STEPS.key = {
   step("zone", L["Enter: %s"]:format(KEY.zone), { L["ZONE_CHANGED_NEW_AREA into a party instance"] },

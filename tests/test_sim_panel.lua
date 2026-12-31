@@ -144,13 +144,14 @@ end)
 
 -- The loot scenario's Retail-only appearance steps (rep-appearance spec §3.8, C.FEATURE.appearances;
 -- the removal test-sim TS-9's): two more rows in the panel and two more steps in the count there. The
--- reputation loss (TS-9) is on both clients.
+-- reputation loss (TS-9) and the legendary (2026-12-31-2 TS-4) are on both clients.
 local LOOKS = NS.Constants.FEATURE.appearances
 local TRINKET = Host.World.ITEMS.trinket.name
 local REP_LABEL = "Reputation: lose standing with Booty Bay|"
-local LOOK_LABEL = LOOKS and ("Appearance: collect " .. TRINKET .. "|Appearance: remove " .. TRINKET .. "|") or ""
-local LOOK_STATE = "locked," .. (LOOKS and "locked,locked," or "")
-local LOOT_STEPS = LOOKS and 6 or 4
+local LOOK_LABEL = (LOOKS and ("Appearance: collect " .. TRINKET .. "|Appearance: remove " .. TRINKET .. "|") or "")
+  .. "Loot: a legendary item|"
+local LOOK_STATE = "locked,locked," .. (LOOKS and "locked,locked," or "")
+local LOOT_STEPS = LOOKS and 7 or 5
 
 -- ── rows ─────────────────────────────────────────────────────────────────────────────────────
 

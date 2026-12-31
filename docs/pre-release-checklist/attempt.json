@@ -719,7 +719,7 @@
       "blocks_release": false,
       "answer": "no",
       "date": "2026-12-31",
-      "applied": false
+      "applied": true
     },
     {
       "id": "SIM:2026-12-14:D-3",
@@ -735,7 +735,7 @@
       "blocks_release": false,
       "answer": "no",
       "date": "2026-12-31",
-      "applied": false
+      "applied": true
     },
     {
       "id": "DEAD:modules/Farm.lua:Farm.KillRuntime",

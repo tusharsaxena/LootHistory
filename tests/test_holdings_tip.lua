@@ -918,6 +918,29 @@ test("HoldingsTip: test mode's placeholder shows the item name and the block, fo
   end)
 end)
 
+test("HoldingsTip: the placeholder follows Maximum characters (test-sim 2026-12-31-2 TS-1)", function()
+  -- red under: a placeholder that lists every sample holder whatever the limit, so the setting cannot
+  -- be judged without a live item several characters hold.
+  with({}, function(h)
+    local tip = h.tooltip("LootHistoryTipPlaceholder")
+    HT()._placeholderTip = tip
+    local ok, err = pcall(function()
+      HT():ShowPlaceholder(true)
+      local more, total = NS.L["+%d more"]:format(1), lineOf(tip, "Total").right
+      local function joined() return table.concat(h.texts(tip), "\n") end
+      assertTrue(joined():find(more, 1, true) == nil, "no limit as shipped")
+      setTip("maxCharacters", 1)
+      assertTrue(joined():find(more, 1, true) ~= nil, "the sample alt is counted, not listed: " .. joined())
+      assertEqual(lineOf(tip, "Total").right, total, "the Total still counts it")
+      setTip("maxCharacters", 0)
+      assertTrue(joined():find(more, 1, true) == nil, "and it is back at once")
+      HT():ShowPlaceholder(false)
+    end)
+    HT()._placeholderTip, HT()._placeholderUp = nil, nil
+    if not ok then error(err, 0) end
+  end)
+end)
+
 test("HoldingsTip: the placeholder's second holder is the library's sample person (final review: preview-mode rule 6)", function()
   with({}, function(h)
     local tip = h.tooltip("LootHistoryTipPlaceholder")
