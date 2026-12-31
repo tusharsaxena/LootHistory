@@ -502,9 +502,9 @@ test("parity: the degraded facade draws today's edge, and the file-load markup s
     "the degraded load did not finish the files that build markup at load")
 end)
 
--- ── Call-time seams: Launcher, Charts, Tooltip, TooltipBlock, IconBrowser (LH-68) ──────────────
+-- ── Call-time seams: Launcher, Charts, Tooltip, TooltipBlock, Stepper, Export, IconBrowser (LH-68) ──────────────
 --
--- Four of these five majors are read through a call-time LibStub seam with no stub table: the
+-- Six of these seven majors are read through a call-time LibStub seam with no stub table: the
 -- absent arm is a nil branch at the read, not a mirror. For those the case lists the members the
 -- addon reaches (the grep is on the line above each list), asserts every one is a function or a
 -- value on the live major, and asserts the degraded load took the nil branch without raising.
@@ -562,6 +562,35 @@ test("parity: the TooltipBlock seam reaches its members live, and the degraded l
   for _, fn in ipairs(members) do assertEqual(type(live[fn]), "function", "TooltipBlock." .. fn) end
   assertTrue(degradedNS.HoldingsTip ~= nil, "the degraded load did not finish modules/HoldingsTip.lua")
   assertEqual(degradedNS.HoldingsTip.block, nil, "the degraded load built a holdings block with no major")
+end)
+
+test("parity: the Stepper seam reaches its members live, and the degraded load answers no stepper", function()
+  -- members from: grep -oE "(Stepper|A)[.:][A-Z][A-Za-z]+" core/LifecycleSetup.lua
+  local live = assertLiveMembers("LibKa0s-Stepper-1.0", { "New", "WhenIdle", "Announce" })
+  for _, fn in ipairs({ "New", "WhenIdle" }) do assertEqual(type(live[fn]), "function", "Stepper." .. fn) end
+  for _, fn in ipairs({ "Host", "Unhost" }) do assertEqual(type(live.Announce[fn]), "function", "Stepper.Announce." .. fn) end
+  -- The members the callers use on the handle NS.NewStepper answers (modules/Analytics.lua, BrowserViews.lua).
+  -- from: grep -rhoiE "stepper[.:][A-Z][A-Za-z]+" modules
+  local s = NS.NewStepper({ name = "LootHistory.ParityCase", step = function() return true end })
+  for _, fn in ipairs({ "Start", "Cancel", "IsRunning" }) do assertEqual(type(s[fn]), "function", "a stepper's " .. fn) end
+  -- Without the major every seam answers its nil branch: the caller does the work at once.
+  assertEqual(degradedNS.NewStepper({ name = "x", step = function() end }), nil, "the degraded NewStepper")
+  assertEqual(degradedNS.WhenIdle("x", function() end), false, "the degraded WhenIdle")
+  assertEqual(degradedNS.AnnounceHost(), false, "the degraded AnnounceHost")
+  assertEqual(degradedNS.AnnounceUnhost(), false, "the degraded AnnounceUnhost")
+end)
+
+test("parity: the Export seam reaches Serialize and Window live, and the degraded load answers nil", function()
+  -- members from: grep -hoE "\bX[.:][A-Za-z]+" core/WidgetsSetup.lua modules/Export.lua
+  local live = assertLiveMembers("LibKa0s-Export-1.0", { "Serialize", "Window" })
+  for _, fn in ipairs({ "Serialize", "Window" }) do assertEqual(type(live[fn]), "function", "Export." .. fn) end
+  -- The handle's members modules/Export.lua calls; building it makes no frame until the first Open.
+  local handle = NS.Export:Handle()
+  for _, fn in ipairs({ "Open", "Hide", "Refresh", "GetFrame", "GetCopyWindow" }) do assertEqual(type(handle[fn]), "function", "the export window's " .. fn) end
+  assertEqual(degradedNS.ExportLib(), nil, "the degraded ExportLib")
+  assertEqual(degradedNS.ExportWindow(), nil, "the degraded ExportWindow")
+  assertEqual(degradedNS.Export._serialize({ title = "x", columns = {}, rows = {} }, "csv"), nil,
+    "the degraded serializer")
 end)
 
 test("parity: the IconBrowser stub carries every LibKa0s-IconBrowser-1.0 member the addon calls", function()

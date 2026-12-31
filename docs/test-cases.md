@@ -3114,7 +3114,7 @@ Total.
 - v1.150.0: the kit revision matches the release
 - v1.152.0: the vendored minors match the release
 
-### test_surface_parity.lua (28)
+### test_surface_parity.lua (30)
 
 - parity: the Core seam publishes the same NS members on both paths
 - parity: the Widgets seam publishes the same NS members on both paths
@@ -3143,6 +3143,8 @@ Total.
 - parity: the Charts seam reaches the members Insights calls, and the degraded load publishes nil
 - parity: the Tooltip seam reaches its four members live, and the degraded placers take the nil branch
 - parity: the TooltipBlock seam reaches its members live, and the degraded load draws no block
+- parity: the Stepper seam reaches its members live, and the degraded load answers no stepper
+- parity: the Export seam reaches Serialize and Window live, and the degraded load answers nil
 - parity: the IconBrowser stub carries every LibKa0s-IconBrowser-1.0 member the addon calls
 
 ### test_disabled.lua (32)
@@ -4658,7 +4660,7 @@ Total.
 | test_harness.lua | 11 |
 | test_libka0s.lua | 31 |
 | test_libka0s_releases.lua | 62 |
-| test_surface_parity.lua | 28 |
+| test_surface_parity.lua | 30 |
 | test_disabled.lua | 32 |
 | test_holdings_api.lua | 26 |
 | test_perf.lua | 7 |
@@ -4715,4 +4717,4 @@ Total.
 | test_lizard_sighted.lua | 9 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **4026** |
+| **Total** | **4028** |
