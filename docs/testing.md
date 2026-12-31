@@ -20,7 +20,7 @@ The derivation itself is pinned (testing-§9). `tests/run.lua` publishes the exa
 
 ### The loader
 
-`tests/_kit/loader.lua` `loadfile`s each source path and `setfenv`s the chunk into an environment whose `__index` resolves WoW globals to the mock set first, then falls back to real `_G`, and whose `__newindex` lands writes in `_G` so a SavedVariables global or a `StaticPopupDialogs` registration behaves like the real client. Each addon chunk is called with `("LootHistory", NS)` — exactly the two-value vararg header every file expects, spelled `local addonName, NS = ...` in the nineteen files that read the folder name and `local _, NS = ...` in the eighty-nine that do not — and each library chunk with no arguments, exactly as the client calls it.
+`tests/_kit/loader.lua` `loadfile`s each source path and `setfenv`s the chunk into an environment whose `__index` resolves WoW globals to the mock set first, then falls back to real `_G`, and whose `__newindex` lands writes in `_G` so a SavedVariables global or a `StaticPopupDialogs` registration behaves like the real client. Each addon chunk is called with `("LootHistory", NS)` — exactly the two-value vararg header every file expects, spelled `local addonName, NS = ...` in the 20 files that read the folder name and `local _, NS = ...` in the 109 that do not (`settings/Panel.lua` alone names it `ADDON`; counted 2026-12-31) — and each library chunk with no arguments, exactly as the client calls it.
 
 ### The mock
 
@@ -370,7 +370,7 @@ The inventory doc and the badge are part of the change, not a follow-up.
 
 Removing those three lines took `luacheck .` from 0/0 to **110 warnings**, and **eighteen of them were real**: seventeen files opened `local addonName, NS = ...` over a folder name they never read (fixed at source to `local _, NS = ...` — see [common-tasks.md](common-tasks.md#file-preamble)), and `modules/Filters.lua`’s `F:_notify` declared a `reason` its body never looked at while five call sites each passed one (parameter and arguments deleted). One entry, `212/event`, was silencing nothing at all — not one warning in the tree bore that name.
 
-The **150** that remain are all `212/self`, and they live in eighteen per-file `files["<path>.lua"] = { ignore = { "212/self" } }` stanzas (`tests/mock_menu.lua`'s, a verbatim copy of the library's MenuUtil double, adds `432/self`) with a comment above each group saying what forces the receiver. They are published `NS.<Module>:Method(…)` surfaces whose bodies reach their own module through the file’s upvalue (`local B = NS.Browser`) rather than through `self`; every caller in the repository invokes them with a colon, and `tests/test_surface_parity.lua` pins the names, so the receiver arrives whether the body wants it or not.
+What remains is all `212/self` (175 warnings with the stanzas taken out, 2026-12-31), and it lives in twenty per-file `files["<path>.lua"] = { ignore = { "212/self" } }` stanzas (`tests/mock_menu.lua`'s, a verbatim copy of the library's MenuUtil double, adds `432/self`) with a comment above each group saying what forces the receiver. They are published `NS.<Module>:Method(…)` surfaces whose bodies reach their own module through the file’s upvalue (`local B = NS.Browser`) rather than through `self`; every caller in the repository invokes them with a colon, and `tests/test_surface_parity.lua` pins the names, so the receiver arrives whether the body wants it or not.
 
 The narrowing is **measured, not asserted**. An unused `self` and an unread `addonName` header planted in `core/Util.lua` — a file none of the stanzas name — both report under the current config, and the same tree re-linted with the old blanket (`luacheck --config <the blanket> .`) comes back 0 warnings / 0 errors.
 
@@ -400,7 +400,7 @@ The two diffs need `../LibKa0s` checked out beside this repo, and on their own t
 pass/fail: they compare the vendored payload against whatever the sibling currently has checked out,
 so they are non-empty by design for the whole stretch between a library release and the re-vendor
 that takes it. Compared with that tag they show only the allowed
-`media/sounds: callout` line and the ten pruned Forever-only paths. See [The vendor gate](#the-vendor-gate) for the byte-level
+`media/sounds: callout` line and the eight pruned Forever-only paths. See [The vendor gate](#the-vendor-gate) for the byte-level
 halves, what each answer means, and the comparison against the tag `CLAUDE.md` names — which is the
 one that has to be empty. `lua tests/run.lua` already runs it (`tests/test_vendor_sync.lua`).
 

@@ -99,8 +99,8 @@ every step must be idempotent. Anything needing a warm item cache cannot run inl
   do, and they name it: `local addonName, NS = ...` in `core/LootHistory.lua` (which hands it to
   `AceAddon:NewAddon(NS, addonName, …)`), `core/Namespace.lua`, `core/CoreSetup.lua`,
   `core/EnvSetup.lua`, `core/MediaSetup.lua`, `core/DebugLogSetup.lua`, `core/PerfSetup.lua`,
-  `core/LauncherSetup.lua`, `core/SkinSetup.lua`, `core/WidgetsSetup.lua`, `core/FeedSetup.lua`, `settings/OptionsSetup.lua`, `settings/PanelTooltip.lua`, `modules/AuctionPrice.lua`, `modules/Browser.lua`, `modules/Export.lua`, `modules/FarmDetails.lua`, `modules/HoldingsAPI.lua` and `modules/HoldingsTip.lua` — in every case because a vendored library or a third-party API cannot
-  infer which folder this addon was copied into. **Every other addon file writes `local _, NS = ...`**,
+  `core/LauncherSetup.lua`, `core/SkinSetup.lua`, `core/WidgetsSetup.lua`, `core/FeedSetup.lua`, `core/ToastSetup.lua`, `settings/OptionsSetup.lua`, `settings/PanelTooltip.lua`, `modules/AuctionPrice.lua`, `modules/Browser.lua`, `modules/FarmDetails.lua`, `modules/GoldBroker.lua`, `modules/HoldingsAPI.lua` and `modules/HoldingsTip.lua` — in every case because a vendored library or a third-party API cannot
+  infer which folder this addon was copied into. **Every other addon file writes `local _, NS = ...`** (but `settings/Panel.lua`, which names the folder `ADDON`),
   because naming a local nothing reads is a warning the linter is right to raise. Three files
   (`core/ItemSetup.lua`, `core/PoolSetup.lua`, `core/WidgetsSetup.lua`) already spelled it that
   way (`core/WidgetsSetup.lua` has since moved to the named form, because it passes the folder
@@ -270,7 +270,7 @@ every step must be idempotent. Anything needing a warm item cache cannot run inl
   those tokens); `modules/Browser.lua`’s own `SKIN` table carries only the layout heights.
   The one non-Blizzard asset outside media is the addon's own logo on the settings landing page
   (`LOGO_PATH` in `settings/Panel.lua`, drawn by `buildMainContent`) — branding art, not a re-skinnable surface.
-- **Twenty-two hard-coded `Interface\` paths remain, and each one is in a class named right here**
+- **Fifty-seven hard-coded `Interface\` paths remain, and each one is in a class named right here**
   (`library-stack-§8`; the disposition is remediation item `M4-23`). The number is measured, and
   **the scope is half the claim** — vendored `libs/` and `tests/` are excluded, for the same reason
   every other sweep in this repo excludes them, and a count taken over the whole tree is a count of
@@ -280,19 +280,20 @@ every step must be idempotent. Anything needing a warm item cache cannot run inl
   git ls-files '*.lua' | grep -v '^libs/' | grep -v '^tests/' | xargs grep -n 'Interface\\'
   ```
 
-  It prints 22 lines (as measured on 2026-11-06); one of them is a comment in `core/MediaSetup.lua`, which is not a path.
+  It prints 60 lines (as measured on 2026-12-31); three of them are comments, two in `core/MediaSetup.lua` and one in `core/Constants.lua`, which are not paths.
 
   | # | Class | Where |
   |---|---|---|
-  | 4 | `Interface\Buttons\WHITE8X8`, which is **not a mark**: it is the flat fill `standalone-windows` § *The Ka0s window edge* names by path for the background, the 1px border and every divider. An icon catalog has no equivalent and is not meant to. The Insights cards and list panels and the Timeline's toggle stopped naming it in LH-04: they are the skin's `Card`, `Panel` and `Button` now. | `core/CoreSetup.lua` (the pre-library window edge's `WHITE`), `core/SkinSetup.lua` (the degraded facade's flat button, KPI card, list panel and row menu), `modules/BrowserFilterBar.lua` (its file-scope `WHITE`), `modules/BrowserTable.lua` (`applyLockTexture`) |
-  | 12 | The **fallback rung** of a site that already asks the catalog first — the `or` arm, or `IconMarkup`'s required `fallback`. These are the rule being followed, not skirted: `nil` is a real answer twice over and every caller must have somewhere to go. | `modules/BrowserTable.lua` (`lockMarkup`, both arrows in `buildArrows`, both chevrons in `BrowserTable:BindRow`), `modules/HoldingsTab.lua` (both arrows in `buildArrows`, both chevrons in `bindHeader`), `settings/PanelAuction.lua` (`READY`, `NOTREADY`, `INFO_ICON`) |
-  | 3 | Blizzard chrome the catalog carries no equivalent for, each with its reason beside it in the source. | `core/CoreSetup.lua`'s `fallbackMakeResizable`, twice (the corner grabber in the library-absent arm, a degraded install's copy of the art `Core.MakeResizable` draws, reasoned in the comment above it), `modules/BrowserTable.lua`'s `CLASS_ICON_TEX` (the class-circle sheet, under the `classicon-` atlas) |
+  | 7 | `Interface\Buttons\WHITE8X8`, which is **not a mark**: it is the flat fill `standalone-windows` § *The Ka0s window edge* names by path for the background, the 1px border and every divider. An icon catalog has no equivalent and is not meant to. The Insights cards and list panels and the Timeline's toggle stopped naming it in LH-04: they are the skin's `Card`, `Panel` and `Button` now. | `core/CoreSetup.lua` (the pre-library window edge's `WHITE`), `core/SkinSetup.lua` (the degraded facade's flat button, KPI card, list panel and row menu), `modules/BrowserFilterBar.lua` (its file-scope `WHITE`), `modules/BrowserTable.lua` (`applyLockTexture`), `core/Constants.lua` (`C.TIP_RULE_TEXTURE`, the tooltip's rule), `modules/FarmKillsView.lua` (the color chip's inline markup), `modules/GoldTip.lua` (its file-scope `WHITE`) |
+  | 23 | The **fallback rung** of a site that already asks the catalog first — the `or` arm, or `IconMarkup`'s required `fallback`. These are the rule being followed, not skirted: `nil` is a real answer twice over and every caller must have somewhere to go. | `modules/BrowserTable.lua` (`lockMarkup`, both arrows in `buildArrows`, both chevrons in `BrowserTable:BindRow`), `modules/HoldingsTab.lua` (both arrows in `buildArrows`, both chevrons in `bindHeader`), `settings/PanelAuction.lua` (`READY`, `NOTREADY`, `INFO_ICON`), `modules/FarmList.lua` (the sort arrow and both chevrons), `modules/FarmTab.lua` (`STAR_FALLBACK`, `MARK_FALLBACK`), `modules/FarmHud.lua` (`PLAY_FALLBACK`, `PAUSE_FALLBACK`), `modules/FarmKillsView.lua` (both chevrons), `modules/GoldTip.lua` (both arrows) |
+  | 9 | Blizzard chrome the catalog carries no equivalent for, each with its reason beside it in the source. | `core/CoreSetup.lua`'s `fallbackMakeResizable`, twice (the corner grabber in the library-absent arm, a degraded install's copy of the art `Core.MakeResizable` draws, reasoned in the comment above it), `modules/BrowserTable.lua`'s `CLASS_ICON_TEX` (the class-circle sheet, under the `classicon-` atlas), `core/CompatFarm.lua`'s `Compat.COIN_ICONS` (the three coins the client's own money strings draw), `FACTION_ICONS` (the two faction badges) and `NO_ICON` (the transparent spacer) |
+  | 16 | The game's own **item and spell icons** (`Interface\Icons\`): pictures of a thing, not marks, so no catalog entry replaces them. | `core/Constants.lua` (fourteen: the six toast kind icons, the six container icons and the two question marks), `modules/GoldBroker.lua`'s `ICON`, `modules/ToastSample.lua`'s `ICON` prefix |
   | 2 | This addon's own shipped art, `Interface\AddOns\LootHistory\media\` — a self-reference, not a duplicate of anything the library carries. | `settings/Panel.lua`'s `LOGO_PATH` (the settings landing-page logo), `core/LauncherSetup.lua`'s `NS.LAUNCHER_ICON` (the launcher icon, minimap button and broker alike) |
 
   The catalog is **113 marks** as of LibKa0s v1.39.0, not the thirty it shipped with, so "the
   catalog does not have it" is a claim that has to be re-checked against `lib.ICONS` and not
-  remembered. It was re-checked for all four of the third row: there is no class-circle sheet, no
-  window-corner grabber and no bag. `resize` exists and is the near miss — it was tried on the grip and reverted,
+  remembered. It was re-checked for the resize grips and the class sheet of the third row: there is no class-circle sheet and no
+  window-corner grabber. `resize` exists and is the near miss — it was tried on the grip and reverted,
   for the reason the resize-grip bullet above gives. The grabber was the `library-stack-§8` row in
   [ARCHITECTURE.md → Documented deviations](ARCHITECTURE.md#documented-deviations) until #33 handed
   the grip to the library; that row is retired, and the degraded copy is a fallback rung like the

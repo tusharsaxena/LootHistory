@@ -72,7 +72,7 @@ The payload is **one scratch table**, reused for every send: `GainFeed:Begin(kin
 
 ## `Ka0s_LootHistory_SettingsChanged` payload
 
-Sent from fifteen schema-row `onChange` handlers in [`settings/Schema.lua`](../settings/Schema.lua) (fourteen on WoW Forever, where the registry drops the Record appearances row), from the Gold page's two rows in [`settings/SchemaGold.lua`](../settings/SchemaGold.lua) and from the Tooltip page's rows in [`settings/SchemaTooltip.lua`](../settings/SchemaTooltip.lua), carrying thirteen distinct `reason` strings between them:
+Sent from fifteen schema-row `onChange` handlers in [`settings/Schema.lua`](../settings/Schema.lua) and [`settings/SchemaGeneral.lua`](../settings/SchemaGeneral.lua) (fourteen on WoW Forever, where the registry drops the Record appearances row), from the Gold page's two rows in [`settings/SchemaGold.lua`](../settings/SchemaGold.lua) and from the Tooltip page's rows in [`settings/SchemaTooltip.lua`](../settings/SchemaTooltip.lua), carrying thirteen distinct `reason` strings between them:
 
 - `"enabled"` (`settings.enabled`, through `S.OnEnabledWritten`);
 - `"quality"` (`settings.qualityThreshold`), `"questfilter"` (`settings.excludeQuestItems`), `"ammofilter"` (`settings.excludeAmmo`), `"currency"` (`settings.recordCurrency`), `"reputation"` (`settings.recordReputation`), `"appearance"` (`settings.recordAppearances`, Retail only) and `"excludes"` (`settings.excludedSources`);

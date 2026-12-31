@@ -469,7 +469,7 @@ The Reconciler's rows register only while `settings.trackLedger` is on, one even
 
 | Event / hook | Handler | Module |
 |---|---|---|
-| `PLAYER_ENTERING_WORLD` | `OnEnterWorld` (once-per-session prune + the deferred bound-state repair, both deferred through `NS.After` so a stand-down can cancel them; first, the once-per-session key-binding chord repair, `NS.RepairBindingChords`, held to `PLAYER_REGEN_ENABLED` in combat, SF 2026-12-10) | `core/LootHistory.lua` |
+| `PLAYER_ENTERING_WORLD` | `OnEnterWorld` (once-per-session prune + the deferred bound-state repair, both deferred through `NS.AfterOutOfCombat`, so they wait out a fight and a stand-down can cancel them; first, the once-per-session key-binding chord repair, `NS.RepairBindingChords`, held to `PLAYER_REGEN_ENABLED` in combat, SF 2026-12-10) | `core/LootHistory.lua` |
 | `CHAT_MSG_LOOT` | `OnChatMsgLoot` (authoritative capture) | `modules/Collector.lua` |
 | `CHAT_MSG_CURRENCY` | `OnChatMsgCurrency` (currency capture: `recordCurrency` → per-source mute → currency blacklist, writing a `Type=Currency` row) | `modules/Collector.lua` |
 | `FACTION_STANDING_CHANGED` | `OnStandingChanged` (reputation capture, both clients: `FactionSnapshot` → the pure delta against the in-memory baseline → ledger rule for a loss → `Peek` source → per-source mute → coalesce or one `Type=Reputation` row). Registered only while `settings.recordReputation` is on | `modules/Reputation.lua` |
@@ -484,7 +484,7 @@ The Reconciler's rows register only while `settings.trackLedger` is on, one even
 | `QUEST_TURNED_IN` | `OnQuestTurnedIn` (questID detail; the reward stamp itself comes from the `GetQuestReward` hook below) | `modules/Attribution.lua` |
 | `UNIT_SPELLCAST_SUCCEEDED` (player-only) | `OnSpellSucceeded` → DISENCHANT/MILLING/PROSPECTING by spell id first, then a locale-independent localized name-family fallback (the seed lists are per client: Disenchant alone on WoW Forever) | `modules/Attribution.lua` |
 | `PLAYER_REGEN_DISABLED` / `PLAYER_REGEN_ENABLED` | `ApplyVisibility` — the two combat edges the `settings.visibility` dropdown is about; only ever **hides** a window the setting has stopped allowing, never opens one. `PLAYER_REGEN_DISABLED` also ends a running test mode (`BrowserTable:EndTestModeForCombat`: one chat line, the **Test mode** box unticks, the window is not opened) | `modules/Browser.lua` |
-| `PLAYER_REGEN_DISABLED` / `PLAYER_REGEN_ENABLED` (Insights' own target) | `Analytics:OnCombat`: a long read of the totals waits out a fight, and the tab says so until it ends |
+| `PLAYER_REGEN_DISABLED` / `PLAYER_REGEN_ENABLED` (Insights' own target) | `Analytics:OnCombat`: a long read of the totals waits out a fight, and the tab says so until it ends | `modules/Analytics.lua` |
 | `hooksecurefunc("BuyMerchantItem")` | `StampVendor` (vendor context) | `modules/Attribution.lua` |
 | `hooksecurefunc("TakeInboxItem")` / `("AutoLootMailItem")` | `StampMail` → MAIL, or AH for Auction-House mail | `modules/Attribution.lua` |
 | `hooksecurefunc(C_Container.UseContainerItem)` | `OnContainerItemUse` → CONTAINER (opening a lootable bag item) | `modules/Attribution.lua` |

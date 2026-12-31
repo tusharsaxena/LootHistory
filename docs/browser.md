@@ -82,7 +82,7 @@ All dropdowns are **`LibKa0s-Widgets-1.0`**'s flat-skin control rather than Bliz
 
 The popup is a **process-wide singleton** — one menu, shared by every dropdown in every Ka0s addon that has adopted the major, parented to `UIParent` at `FULLSCREEN_DIALOG`. Exactly one is open at a time across the whole client. Two consequences: the History window is `HIGH` strata and the export modal `DIALOG`, both **below** the popup, so an open menu draws above them — and because the popup intercepts nothing (since LibKa0s v1.13.0 it listens on `GLOBAL_MOUSE_DOWN` rather than showing a click-catcher), an outside click closes the menu **and** lands on whatever is under the cursor on the same press; and every **non-click close path** must call `NS.CloseMenu()`, because the menu outlives the window and no frame's own `Hide()` reaches it. This addon calls it from the window's `OnHide` (`Browser.lua`, `EnsureFrame` — also the Escape / `UISpecialFrames` route) and from `B:Hide` (`Browser.lua`, the slash-command close); `modules/Export.lua`'s modal calls it from its own `OnHide`.
 
-With no LibKa0s, `NS.MakeDropdown` answers nil and `B:BuildFilterBar` **refuses to draw the bar at all** (`BrowserFilterBar.lua`) rather than building ten buttons that open nothing. `B._dd` stays nil, which every reader downstream already tolerates.
+With no LibKa0s, `NS.MakeDropdown` answers nil and `B:BuildFilterBar` **refuses to draw the bar at all** (`BrowserFilterBar.lua`) rather than building eleven buttons that open nothing. `B._dd` stays nil, which every reader downstream already tolerates.
 
 **Bound, Quality, Type, SubType, Source, Zone and Character are multi-select** (`dd:SetMulti(true)`). Clicking values toggles them into the dropdown's `_selected` set and keeps the menu open; the collapsed button summarizes as the "All" label (empty set), the single option's label (one pick), or `"<Prefix>: N selected"` (`UpdateMultiLabel`, the library's). Two rules keep that summary honest against the **data-driven** option lists: an option that reports itself active (`opt.isActive(dd)` — today only the Character dropdown's "Current" preset) names the whole selection outright, and values with no option row are still counted, labeled by their raw value. Without them a selection whose value is absent from the current dataset (e.g. the logged-in character has no loot yet) would count as zero and the button would wrongly read "All" while the table was scoped. Both of those rules are the library's own at Widgets minor 4 — they were ported upstream **from this file**, which is why the adoption lost nothing here. Selected multi-select items get an inline check markup the library splices itself from the `check` path the seam handed it, and options can carry their own color (quality color, class color). There is **no `icon` field on an option**: the library has none and deliberately will not grow one, because it *measures* inline markup in a label instead — so the Character dropdown folds each looter's class icon into the **label string** (`BrowserTable:ClassIconMarkup` through `charItem`, `BrowserWidgets.lua`) and `withAll` takes a sort key so that list still orders by character name rather than by texture path. No option this addon builds carries `opt.glyph`, which is why the seam passes no `glyphFont`: that field is a precondition for a glyphed row, and a proportional face passed for one draws a box. The **Bound** dropdown (`boundOptions`) is data-driven like the others but kept in a fixed logical order (`BOUND_ORDER`: `Not Bound` / `Bind on Equip` / `Bind on Pickup` / `Warbound` / `Warbound Until Equipped`, matching the Bound column's tooltip legend) — only states present in the data are offered, so e.g. `Warbound` appears once some loot is warbound. `Not Bound` uses a `NONE` sentinel that `Database:QueryList` maps to `r.bound == nil`. The **Zone** dropdown (`zoneOptions`) keys on the zone **name**, not `mapID`: one named zone spans many UiMapIDs — every dungeon floor and sub-map has its own — so an id-keyed menu listed a zone once per floor with each entry filtering only part of it. The name is what the Zone column, group-by-zone and the Insights "Top Zones" list already key on. Rows with no captured name share one `Unknown` bucket (the empty string, which is what `QueryList` matches them on) — and a *blank* name buckets with a missing one everywhere, since `NS.Zone` answers `""` before the client has zone text (`groupOf`, `Database:Stats`).
 
@@ -241,7 +241,7 @@ Section titles are Title Case; charts render top-down in this order:
 | When you loot | `byWeekdayHour` (weekday → hour → count) | heatmap, Monday to Sunday by 24 hours; hidden with nothing to draw, or with a library that has no heatmap |
 | Top Zones / Top Items By Count / Top Items By Value | `topZones` / `topItems` / `topItemsByValue` | ranked list panels |
 
-Each "… × Character" companion (`renderCharCompanion`) is placed immediately below its parent: the character is on the Y axis (short name, class-colored label) and the X axis is one stacked bar segmented by that parent chart's categories, in the **same order as the parent's Y axis** and reusing its segment colors. A character spanning more than 9 categories keeps its top 8 and lumps the rest into a neutral **Other** segment (`Analytics._charStackSegments`).
+Each "… × Character" companion (`renderCharCompanion`) is placed immediately below its parent: the character is on the Y axis (short name, class-colored label) and the X axis is one stacked bar segmented by that parent chart's categories, in the **same order as the parent's Y axis** and reusing its segment colors. A character spanning more than 9 categories keeps its top 8 and lumps the rest into a neutral **Other** segment (`Analytics._buildCharStackRows`, over LibKa0s-Charts-1.0's `StackSegments`).
 
 Every categorical bar chart (single-bar and companion) draws a **color-swatch legend** below it, aligned to the bars' left edge (not the text labels). On single-bar charts the label text is colored to match its bar (`renderBarSection` defaults `labelColor` to the bar color) unless the caller sets an explicit color (quality already colors its own labels; per-character bars stay class-colored). `byKeystone` (Mythic+ by keystone level) and `byConfidence` (attribution confidence) are still computed and feed the **Export**, but their in-dashboard charts (and per-character companions) were removed; the old **Quality mix** stacked bar was also removed.
 
@@ -297,8 +297,8 @@ hidden frames for good.
 
 The guarantee is the test, not the fix: `tests/test_analytics.lua` counts factory calls across two
 passes through `NS.Pool` and requires the second to build nothing. Reading `pool.free` alone would
-pass against a pool nobody reuses. The one allocation on the loot path that is deliberately left
-unmeasured is recorded in [combat-path-sweep.md](combat-path-sweep.md#the-allocation-that-is-not-measured-and-stays-that-way).
+pass against a pool nobody reuses. The one allocation on the loot path that was once left
+unmeasured, now measured and memoized, is recorded in [combat-path-sweep.md](combat-path-sweep.md#the-allocation-that-was-not-measured-now-measured-and-memoized).
 
 ## Holdings tab
 
@@ -524,9 +524,11 @@ This addon draws **two** kinds of menu and neither is a Blizzard `UIDropDownMenu
 API's protected-call taint surface, and neither is going to replace the other.
 
 **The flat dropdown is `LibKa0s-Widgets-1.0`'s**, reached through `core/WidgetsSetup.lua`'s
-`NS.MakeDropdown`. Twelve instances: the filter bar's Group-by, Direction, Date, Bound, Quality,
-Type, SubType, Source, Zone and Character, the farm sessions list's zone filter
-(`modules/FarmPanel.lua`) and the toast preset picker's (`settings/ToastPresetPicker.lua`). The
+`NS.MakeDropdown`. Its instances: the filter bar's eleven (Group-by, Direction, Date, Bound, Quality,
+Type, SubType, Source, Zone, Character and Min. time), the farm sessions list's zone filter and Group
+(`modules/FarmSessions.lua`), the Kills tab's Group by (`modules/FarmKillsView.lua`), the toast preset
+picker's (`settings/ToastPresetPicker.lua`), and on the four gold pages the Character and, on three of
+them, the Period (`GT.MakeBar`, `modules/GoldTab.lua`). The
 export modal's Data Set picker is the same control, built by LibKa0s-Export-1.0 itself. Its popup is a **process-wide
 singleton** shared with every other Ka0s addon that has adopted the major — one menu open at a time
 across the whole client, parented to `UIParent` at `FULLSCREEN_DIALOG`, outliving any window that

@@ -349,7 +349,7 @@ The deep-copy (the library's, on every stored write) matters for the two table-v
 
 ### The rows
 
-A row's `page` is the canvas subcategory it is edited on, its `group` is the tab within that page (options-ui-§13), its optional `subgroup` is a subsection heading inside a tab (options-ui-§7), and its `path` is where the value is stored: four independent facts. The forty-one rows below are on the General page, and the third tab, Filters, holds none; the Tooltip page's rows are under [The Tooltip rows](#the-tooltip-rows), the Toasts page's under [The Toasts rows](#the-toasts-rows) and the Farm page's under [The Farm rows](#the-farm-rows). How the pages draw them is in [settings-panel.md](settings-panel.md).
+A row's `page` is the canvas subcategory it is edited on, its `group` is the tab within that page (options-ui-§13), its optional `subgroup` is a subsection heading inside a tab (options-ui-§7), and its `path` is where the value is stored: four independent facts. The forty-three rows below are on the General page, and the third tab, Filters, holds none; the Tooltip page's rows are under [The Tooltip rows](#the-tooltip-rows), the Toasts page's under [The Toasts rows](#the-toasts-rows) and the Farm page's under [The Farm rows](#the-farm-rows). How the pages draw them is in [settings-panel.md](settings-panel.md).
 
 | Path | Page > Tab | Widget | Default | Notes |
 |---|---|---|---|---|
