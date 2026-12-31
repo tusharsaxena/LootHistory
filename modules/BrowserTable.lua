@@ -939,12 +939,12 @@ function BrowserTable:BuildHeaderCells()
   self:UpdateHeaderArrows()
 end
 
--- Pure one-line render summary for the [Table] trace. filterCount = number of active
--- filter keys; sortAsc drives the direction word. No frames, no side effects.
-function BrowserTable.RenderSummary(matchCount, total, filterCount, groupBy, sortKey, sortAsc)
+-- Pure one-line render summary for the [Table] trace. `filters` names the filters set beyond a fresh view
+-- (NS.Browser.FilterWords, DC-9); sortAsc drives the direction word. No frames, no side effects.
+function BrowserTable.RenderSummary(matchCount, total, filters, groupBy, sortKey, sortAsc)
   return ("rendered %s/%s rows (group=%s, sort=%s %s, filters=%s)"):format(
     tostring(matchCount), tostring(total), tostring(groupBy or "none"),
-    tostring(sortKey), sortAsc and "asc" or "desc", tostring(filterCount or 0))
+    tostring(sortKey), sortAsc and "asc" or "desc", tostring(filters or "none"))
 end
 
 -- The quiet-steady-state gate for the [Table] summary (debug-logging-§9), the console's DebugChanged
@@ -967,10 +967,8 @@ function BrowserTable:Refresh()
   self:Bind()
   if NS.State.debug and NS.DebugChanged then
     local total = #(NS.Database:ActiveHistory() or {}) - NS.Browser._goldRows()
-    local fc = 0
-    for _ in pairs(self.filter or {}) do fc = fc + 1 end
     local line = BrowserTable.RenderSummary(
-      self.matchCount or 0, total, fc, self.groupBy, self.sortKey, self.sortAsc)
+      self.matchCount or 0, total, NS.Browser.FilterWords(self.filter), self.groupBy, self.sortKey, self.sortAsc)
     NS.DebugChanged(RENDER_KEY, "Table", "%s", line)
   end
 end

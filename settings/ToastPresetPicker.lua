@@ -91,6 +91,11 @@ local quiet = false
 local toSettings = false -- true while the gear closes the window: no skin picker over the panel
 local holdTarget        -- the one-shot PLAYER_REGEN_ENABLED target, while a start is held
 
+-- The window's [UI] lines (DC-10): held, shown and closed, one each.
+local function trace(line, ...)
+  if NS.State.debug and NS.Debug then NS.Debug("UI", line, ...) end
+end
+
 local refresh           -- below: repaints the controls from `state`
 
 --- Call the skin facade's `member` when it has one (the degraded facade lacks some).
@@ -133,6 +138,8 @@ local function hideQuietly()
   end
   closing = false
   state.picked = false
+  if state.told then trace("toast preset picker closed") end
+  state.told = nil
 end
 
 --- The player's close of any kind: the window down, the latch set through the Schema seam, then the
@@ -391,6 +398,8 @@ local function show(firstRun)
     place(f)
   end
   if NS.HideSkinPicker then NS.HideSkinPicker() end
+  if not state.told then trace("toast preset picker shown (%s)", firstRun and "first run" or "by command") end
+  state.told = true
   quiet = false
   NS.FadeShow(f)   -- a fade-in, or the reversal of a fade-out under way (FF-2)
   refresh()
@@ -417,6 +426,7 @@ function NS.MaybeShowToastPresetPicker()
     if holdTarget then return nil end
     holdTarget = NS.NewBusTarget and NS.NewBusTarget()
     if not holdTarget then return nil end
+    trace("toast preset picker held: combat")
     NS.SafeRegisterEvent(holdTarget, "PLAYER_REGEN_ENABLED", function()
       dropHold()
       NS.MaybeShowToastPresetPicker()

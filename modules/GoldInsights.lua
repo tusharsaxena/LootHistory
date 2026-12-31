@@ -184,7 +184,7 @@ function GN:Attach(pane)
 end
 
 function GN:Refresh()
-  if not self.pane or GT.Unavailable(self.pane, GT.Off()) then return end
+  if GT.CannotDraw("gold insights", self.pane) then return end
   local model = NS.GoldModel.Live()
   local period, holder = GT.Period(GN.state, NS.GoldModel.LONG_PERIODS), GT.Char(GN.state, model)
   self.view = model:Insights(period, holder)
@@ -193,6 +193,8 @@ function GN:Refresh()
   self.week = self:Grid(model, period, holder)
   for i, c in ipairs(GN.Cards(self.view)) do GT.Card(self.cards[i], c.text, c.token, c.caption) end
   self:Layout()
+  NS.Browser.TracePage("gold insights", "gold insights: %s, period %s, character %s", self.view and "drawn" or "no data",
+    period, holder or "all")
 end
 
 local function put(fs, x, y, token)

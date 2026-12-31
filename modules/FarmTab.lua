@@ -440,12 +440,27 @@ function FT:Attach(pane)
   self:Refresh()
 end
 
+-- The page's [UI] summary (DC-5): how many of the store's sessions the filter shows. The character is named even
+-- when it is the current one, since it is what most often leaves sessions out.
+local function traceFarm(shown, filter)
+  if not NS.State.debug then return end
+  local all = 0
+  for _, mine in pairs(NS.Farm:ActiveStore() or {}) do all = all + #(mine.sessions or {}) end
+  local words = NS.Browser.FilterWords(filter)
+  if filter.char and not (","..words..","):find(",char,", 1, true) then
+    words = words == "none" and "char" or "char," .. words
+  end
+  NS.Browser.TracePage("farm tab", "farm tab: %d of %d sessions (filters: %s)", shown, all, words)
+end
+
 --- Repaint the tab from the shared filter, the store the lists read, the measure and the HUD's
 --- basis (the rate header names it, R8-LH3).
 function FT:Refresh()
   if not self.list then return end
   local measure, basis = self.Measure(), FT.Basis()
-  local rows = FT.Rows(NS.Farm:ActiveStore(), FT.StoreKind(), NS.Browser:CurrentFilter("Farm"), measure, basis)
+  local filter = NS.Browser:CurrentFilter("Farm")
+  local rows = FT.Rows(NS.Farm:ActiveStore(), FT.StoreKind(), filter, measure, basis)
+  traceFarm(#rows, filter)
   local list = self.list
   for _, col in ipairs(list.spec.columns) do
     if col.key == "rate" then col.label = L[FT.RateLabel(basis)] end

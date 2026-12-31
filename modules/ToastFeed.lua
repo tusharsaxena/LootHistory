@@ -113,12 +113,43 @@ local function pushInto(fid, feed, cfg, g)
   return res
 end
 
+-- The [Feed] line for a gain no feed took (DC-11): each feed that is on and why it turned it away. Nothing
+-- while every feed is off, and nothing for a gain some feed showed.
+local function traceNoToast(g)
+  local why = {}
+  for _, fid in ipairs(C.TOAST_FEEDS) do
+    local cfg = M.Config(fid)
+    if feeds[fid] and cfg.enabled then why[#why + 1] = C.TOAST_FEED_LABEL[fid]:lower() .. " " .. M.WhyNot(cfg, g) end
+  end
+  if #why > 0 then NS.Debug("Feed", "no toast for %s %s: %s", g.kind, g.id or "", table.concat(why, ", ")) end
+end
+
+-- A gain a feed took while combat holds that feed's toasts: said once a fight, and again when they are
+-- released (DC-11), so a pull that gained nothing is quiet.
+local fightOn, heldTold = false, false
+local function traceHeld(cfg)
+  if not fightOn or heldTold or cfg.showInCombat or not NS.State.debug then return end
+  heldTold = true
+  NS.Debug("Feed", "held: combat")
+end
+
+local function traceFightOver()
+  if heldTold and NS.State.debug then NS.Debug("Feed", "released") end
+  fightOn, heldTold = false, false
+end
+
 --- The GAIN handler: every feed that accepts `g`, in feed order.
 function Toasts.OnGain(_, g)
+  local taken
   for _, fid in ipairs(C.TOAST_FEEDS) do
     local feed, cfg = feeds[fid], M.Config(fid)
-    if feed and M.Accepts(cfg, g) then pushInto(fid, feed, cfg, g) end
+    if feed and M.Accepts(cfg, g) then
+      taken = true
+      pushInto(fid, feed, cfg, g)
+      traceHeld(cfg)
+    end
   end
+  if not taken and NS.State.debug then traceNoToast(g) end
 end
 
 -- ── The item icon wait (#57) ─────────────────────────────────────────────────────────────────
@@ -359,6 +390,7 @@ function Toasts.Test(_, fid)
   if not (feed and TS) then return 0 end
   if NS.Compat.PlayerInCombat() then
     NS.Print(L["Test toasts cannot show in combat."])
+    if NS.State.debug then NS.Debug("Feed", "test refused: combat") end
     return 0
   end
   local list = TS.ForFeed(fid)
@@ -509,6 +541,7 @@ end
 --- PLAYER_REGEN_DISABLED: every feed locked again (the host owns the re-lock), click-through and the
 --- hold per the feed's settings.
 function Toasts:OnCombatStart()
+  fightOn = true
   for _, fid in ipairs(C.TOAST_FEEDS) do
     local feed = feeds[fid]
     if feed then
@@ -522,6 +555,7 @@ end
 
 --- PLAYER_REGEN_ENABLED: the mouse back and the held gains drained.
 function Toasts.OnCombatEnd()
+  traceFightOver()
   for _, fid in ipairs(C.TOAST_FEEDS) do
     local feed = feeds[fid]
     if feed then

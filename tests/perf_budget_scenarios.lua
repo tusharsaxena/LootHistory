@@ -124,7 +124,10 @@ local CEIL = {
   testStart                  = { bytes = 9928400, api = 3470, frames = 399, widgets = 0, rows = 20, refresh = 2, queries = 2, stats = 1, storage = 2 },
   testEnd                    = { bytes = 321500, api = 831, frames = 0, widgets = 0, rows = 20, refresh = 1, queries = 0, stats = 1, storage = 1 },
   settingsGeneralHistory     = { bytes = 139300, api = 4, frames = 0, widgets = 7, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
-  reportDiagnostics          = { bytes = 245300, api = 121, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0, lines = 111 },
+  -- The report's own row moved on 2026-12-31 (debug coverage DC-8 and DC-9): two sections, two tallies, the four
+  -- other recorders and the filters line, and kind, direction and holder on each tail row. 111 -> 117 lines,
+  -- 266,700 bytes and 125 api on Retail, 127 api on WoW Forever; ceiling = measured + 2%, lines just above.
+  reportDiagnostics          = { bytes = 272100, api = 130, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0, lines = 118 },
   simStart                   = { bytes = 868800, api = 267, frames = 37, widgets = 0, rows = 0, refresh = 2, queries = 1, stats = 1, storage = 2 },
   historyScrollBind          = { bytes = 231100, api = 713, frames = 0, widgets = 0, rows = 20, refresh = 0, queries = 0, stats = 0, storage = 0 },
   windowFold                 = { bytes = 14100, api = 0, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },

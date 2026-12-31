@@ -278,13 +278,15 @@ function GH:Toggle(key)
 end
 
 function GH:Refresh()
-  if not self.pane or GT.Unavailable(self.pane, GT.Off()) then return end
+  if GT.CannotDraw("gold history", self.pane) then return end
   local model = NS.GoldModel.Live()
   local period = GT.Period(GT.state, GH.PERIODS)
   local v = GH.View(model, period, GT.Char(GT.state, model))
   self.view, self.today, self.lines = v, model.today, linesFor(model, period, v)
   self.visible = self.lines and GH.Visible(self.lines, self.hidden)
   local some = #v.days > 0
+  NS.Browser.TracePage("gold history", "gold history: %d days, period %s, character %s", #v.days, period,
+    GT.Char(GT.state, model) or "all")
   self.message:SetText(not self.chart and NS.LIBKA0S_MISSING .. ", and the gold chart needs it to draw."
     or not some and L["No gold was recorded in this period."] or "")
   local drawn = some and self.chart ~= nil

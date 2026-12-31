@@ -436,6 +436,61 @@ function B:CurrentFilter(tab)
   return out
 end
 
+-- ── what the log and the diagnostics report say about a page (DC-5, DC-9) ───────────────────────
+
+-- The filter fields a player sets, in the words of the toolbar.
+local FILTER_WORDS = { quality = "quality", itemType = "type", itemSubType = "subtype", source = "source", zone = "zone",
+  bound = "bound", dir = "direction", from = "date", minActive = "minimum time", text = "search", thing = "item",
+  char = "char" }
+
+local function sameSet(a, b)
+  for k, v in pairs(a) do if (v or nil) ~= (b[k] or nil) then return false end end
+  for k, v in pairs(b) do if (v or nil) ~= (a[k] or nil) then return false end end
+  return true
+end
+
+-- A field the player set: not the Direction default nor the character this session is on, which are what a
+-- fresh view shows.
+local function isSet(field, value)
+  if field == "dir" then return type(value) ~= "table" or not sameSet(value, defaultDirSet()) end
+  if field == "char" then
+    local me = currentKey()
+    return not (type(value) == "table" and me and sameSet(value, { [me] = true }))
+  end
+  return true
+end
+
+--- The filters of `f` that narrow the page beyond a fresh view, as { word, value } pairs in word order.
+function B.FiltersOn(f)
+  local out = {}
+  for field, word in pairs(FILTER_WORDS) do
+    if f[field] ~= nil and isSet(field, f[field]) then out[#out + 1] = { word, f[field] } end
+  end
+  table.sort(out, function(a, b) return a[1] < b[1] end)
+  return out
+end
+
+--- Their words alone, "search,source", or "none". Never a value: the log carries no search text.
+function B.FilterWords(f)
+  local out = B.FiltersOn(f or {})
+  if #out == 0 then return "none" end
+  for i, pair in ipairs(out) do out[i] = pair[1] end
+  return table.concat(out, ",")
+end
+
+-- The change-gated [UI] summary of a page (debug-logging-§9), under one key a page: a repaint that changes
+-- nothing is silent. Forgotten when the window opens, so each open writes its page once.
+local tracedPages = {}
+function B.TracePage(page, fmt, ...)
+  if not (NS.State.debug and NS.DebugChanged) then return end
+  tracedPages[page] = "Page." .. page
+  NS.DebugChanged(tracedPages[page], "UI", fmt, ...)
+end
+
+function B.ResetPageTraces()
+  for _, key in pairs(tracedPages) do NS.DebugForget(key) end
+end
+
 -- The Date dropdown's range KEY ("today", "7d", ...), not its resolved `from`: the Timeline draws
 -- intraday points for Today / 7d only, which a timestamp cannot tell it.
 function B:DateRange()

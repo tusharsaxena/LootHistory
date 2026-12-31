@@ -1190,6 +1190,7 @@ local function EnsureFrame()
     -- lands even when it matches the last one logged, which the change gate would otherwise hold.
     if NS.BrowserTable and NS.BrowserTable.ResetRenderTrace then NS.BrowserTable.ResetRenderTrace() end
     if NS.Analytics and NS.Analytics.ResetRenderTrace then NS.Analytics.ResetRenderTrace() end
+    B.ResetPageTraces()
     -- Give the pending bound-state repair another pass here. By the time the user opens the
     -- window the item cache is warm, which is exactly what the login passes may have lacked —
     -- and this is the moment the wrong lock color would be looked at. No-op once it completes.

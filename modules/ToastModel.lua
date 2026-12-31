@@ -358,6 +358,15 @@ function M.Accepts(cfg, g)
   return true
 end
 
+--- Why feed config `cfg`, which is on, turns gain `g` away, in a word for the log (DC-11): the first of
+--- M.Accepts' tests that fails. Asked only while logging is on.
+function M.WhyNot(cfg, g)
+  if not cfg.kinds[g.kind] then return "type off" end
+  if g.kind == C.GainKind.ITEM and (tonumber(g.quality) or 0) < (cfg.minQuality or 0) then return "quality" end
+  if g.source and cfg.hideSources[g.source] then return "source hidden" end
+  return "a loss"
+end
+
 -- ── Keys, payloads and the merge reducer (§7.3) ──────────────────────────────────────────────
 
 local KEY_PREFIX = { ITEM = "i:", CURRENCY = "c:", SKILL = "s:" }

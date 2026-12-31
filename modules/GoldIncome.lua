@@ -178,11 +178,13 @@ local function layoutBelow(self, top, w)
 end
 
 function GI:Refresh()
-  if not self.pane or GT.Unavailable(self.pane, GT.Off()) then return end
+  if GT.CannotDraw("gold income", self.pane) then return end
   local model, t = NS.GoldModel.Live(), self.table
+  local period = GT.Period(GT.state, NS.GoldModel.LONG_PERIODS)
   self.holder = GT.Char(GT.state, model)
-  self.sources = model:Sources(GT.Period(GT.state, NS.GoldModel.LONG_PERIODS), self.holder)
+  self.sources = model:Sources(period, self.holder)
   local rows = GI.Rows(self.sources)
+  NS.Browser.TracePage("gold income", "gold income: %d sources, period %s, character %s", #rows, period, self.holder or "all")
   self.empty:SetShown(#rows == 0)
   if #rows > 0 then rows[#rows + 1] = GI.Total(self.sources) end
   local w = t:Width()

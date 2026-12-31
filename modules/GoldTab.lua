@@ -58,6 +58,16 @@ function GT.Unavailable(pane, text)
   return text ~= nil
 end
 
+--- Whether the page `name` ("gold history") cannot draw in `pane`: not built, or recording is off, which the
+--- pane says and the log names (DC-5).
+function GT.CannotDraw(name, pane)
+  if not pane then return true end
+  if not GT.Unavailable(pane, GT.Off()) then return false end
+  NS.Browser.TracePage(name, "%s: empty (%s)", name,
+    NS.db.profile.settings.trackLedger == false and "ledger tracking off" or "gold recording off")
+  return true
+end
+
 --- The frame a gold page draws in, so GT.Unavailable can take the whole page down.
 function GT.NewBody(pane)
   local body = CreateFrame("Frame", nil, pane)
@@ -518,7 +528,7 @@ local function bindSummary(row, r)
 end
 
 function GT:Refresh()
-  if not self.pane or GT.Unavailable(self.pane, GT.Off()) then return end
+  if GT.CannotDraw("gold summary", self.pane) then return end
   local model = NS.GoldModel.Live()
   local holder = GT.Char(GT.state, model)
   GT.marked = holder
@@ -532,6 +542,7 @@ function GT:Refresh()
   widths, GT.texts = GT.Widths(rows, function(text) return self.table:Measure(text) end)
   self.table:Draw(rows, GT.ColumnLayout(self.table:Width(), widths), bindSummary)
   GT.texts = nil
+  NS.Browser.TracePage("gold summary", "gold summary: %d rows, character %s", #rows, holder or "all")
 end
 
 -- ── the footer, the export and the live repaint ──────────────────────────────────────────────

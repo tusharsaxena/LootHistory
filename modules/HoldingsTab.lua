@@ -721,7 +721,7 @@ function HT:Refresh()
   self.content:SetSize(w, math.max(1, #lines * ROW_H))
   self._visible = #lines
   self:BindSlice(true)
-  if NS.State.debug and NS.Debug then NS.Debug("UI", "holdings: %d line(s), sort=%s", #lines, self.sortKey) end
+  NS.Browser.TracePage("holdings", "holdings: %d line(s), sort=%s", #lines, self.sortKey)   -- change-gated (DC-12)
 end
 
 -- ── Rows for the lines in view (PL-R-LootHistory, the audit's VIRT 11) ────────────────────────

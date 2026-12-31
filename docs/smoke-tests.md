@@ -2354,6 +2354,31 @@ use an item in it, end the fight → `[Holdings] scan held: combat` once during 
 in a fight with logging turned on at once → each `held: combat` line has its closing line after the fight.
 Result:
 
+**DIAG-39. An empty page says why (DC-5, DC-12).** Client: both. `/lh debug on`, open the History window and step
+through Timeline, Holdings, the three Gold pages, Insights: Gold and Farm → one `[UI]` summary each, such as `gold
+history: 12 days, period month, character all`. Resize the window over Holdings → no more lines. Turn **Record gold**
+off and open Gold again → `gold summary: empty (gold recording off)`.
+Result:
+
+**DIAG-40. The filters are named (DC-9).** Client: both. With logging on, pick a source and type a search on History →
+the `[Table]` line ends `filters=search,source`. `/lh diagnostics` → `browser: tab History, range …, filters search set,
+source=…`. Fail: the text you typed anywhere in the console.
+Result:
+
+**DIAG-41. A list setting shows its value (DC-7).** Client: both. With logging on, Settings → General → **Capture** → **Record data from** →
+untick a source → `[Set] settings.excludedSources = {MAIL}` with the source you picked. Fail: `table: 0x…`.
+Result:
+
+**DIAG-42. The pickers and the missing toast (DC-10, DC-11).** Client: both. With logging on, `/lh skin`, then close it →
+`[UI] skin picker shown (by command)` and `skin picker closed`. Raise the Loot toasts' minimum quality to Epic and
+loot a common item → `[Feed] no toast for ITEM <id>: loot quality`, plus each other type that is on with its reason.
+Result:
+
+**DIAG-43. The report's ledger and toast sections (DC-8).** Client: both. `/lh diagnostics` → `ledger: on, gold on, scan
+waiting=…; <n> holders, <n> partial`, `toasts: <n> of 3 types on (…)`, `history: by kind`, `history: by direction`, and
+each `tail:` row names its kind, direction and holder.
+Result:
+
 ## Ledger and holdings
 
 The timeline ledger's Phase 1 (spec `docs/superpowers/specs/2026-10-06-timeline-ledger-design.md`).
@@ -6367,7 +6392,7 @@ Added by the settings review of 2026-12-31 (docs/settings/2026-12-31/), awaiting
 PANEL-37, PANEL-38, FARM-91, FARM-92, TIP-33, TIP-34, GOLD-21, TOAST-44 and TOAST-45.
 
 Added by the debug coverage review of 2026-12-31 (docs/debug-coverage/2026-12-31/), awaiting the owner, new, on both
-clients: DIAG-35 to DIAG-38.
+clients: DIAG-35 to DIAG-43.
 
 ## Release load check
 

@@ -304,6 +304,21 @@ function TL:Params(f)
     retentionDays = g.retentionDays or 0 }
 end
 
+-- The page's [UI] summary (DC-5), change-gated: what is charted, or why nothing is.
+local function traceTimeline(self)
+  if not NS.State.debug then return end
+  local m = self.model
+  local why
+  if not self.chart then why = "no chart library"
+  elseif not m then why = "ledger tracking off"
+  elseif #m.series[#m.series].points == 0 then why = "no data in the range"
+  elseif self:VisibleSeriesCount() == 0 then why = "every line hidden" end
+  if why then return NS.Browser.TracePage("timeline", "timeline: empty (%s)", why) end
+  local kind, id = NS.Ledger.ParseThingKey(m.key)
+  NS.Browser.TracePage("timeline", "timeline: %s, %d lines, %d days", id and kind:lower() .. " " .. id or "gold",
+    #m.series, math.floor((m.xMax - m.xMin) / 86400 + 0.5))
+end
+
 function TL:Refresh()
   if not self.pane then return end
   local f = NS.Browser:CurrentFilter("Timeline")
@@ -315,6 +330,7 @@ function TL:Refresh()
     NS.Pool.ReleaseAll(self.stripPool, clearFlow); NS.Pool.ReleaseAll(self.legendPool, clearLegend)
     self.legendButtons = {}
     self:HideFlowTip(); self:HideLegendTip()
+    traceTimeline(self)
     return
   end
   self.model = TM.Build(self:Params(f))
@@ -334,6 +350,7 @@ function TL:Refresh()
   self.emptyMsg:SetShown(allHidden)
   if allHidden then self.chart:Clear() else self.chart:SetData(TM.ChartData(self.model, self:HiddenSet())) end
   self:Layout()
+  traceTimeline(self)
 end
 
 --- The chart as an Export book (TM.ExportBook): the lines shown now, the hidden ones left out. Nil

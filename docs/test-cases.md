@@ -3246,7 +3246,7 @@ Total.
 - perf: suspend and resume log to the console whatever the debug flag says
 - perf: /lh perf dispatches to the harness
 
-### test_diagnostics.lua (25)
+### test_diagnostics.lua (27)
 
 - diagnostics: the report is bracketed by this addon's brand, and no section fails
 - diagnostics: every DX-LH section writes its own lead line, in the report's order
@@ -3267,8 +3267,10 @@ Total.
 - diagnostics: the stored context's detail prints its fields, not a table address
 - diagnostics: the COMMANDS row sits directly after debug
 - diagnostics: `/lh debug diagnostics` runs before `/lh debug events` could claim the word
+- diagnostics: the ledger and toast sections say what waits, what is held and what is off (DC-8)
 - diagnostics: the browser section with no window and no table module
 - diagnostics: the browser section with a shown window, test records and saved views
+- diagnostics: the browser section names the tab, the range and the filters set, never the search text (DC-9)
 - diagnostics: the browser section with a hidden window, a descending sort and no view
 - diagnostics: the sim section while idle, with no stop on record
 - diagnostics: the sim section while a session runs, with its stores and the last stop
@@ -3297,7 +3299,7 @@ Total.
 - probe: a reputation or appearance event is kept with its arguments (P13)
 - probe: P.EVENTS ends with the five P13 events and the gain feed's four, and docs/forever-probes.md names every probe event
 
-### test_debug_coverage.lua (34)
+### test_debug_coverage.lua (42)
 
 - coverage: each latch edge is the library's one [Lifecycle] line plus the host's one [State] line
 - coverage: a stand-up with logging off holds its dependency line, and `debug on` writes it after [Init]
@@ -3333,6 +3335,14 @@ Total.
 - coverage DC-6: a scan held by a loading bank, and a login scan held by combat, each say when they end
 - coverage DC-6: a change held for its other half names it, and the pass that ends it says how long
 - coverage DC-6: login work and the key binding check held by combat say so once and when they end
+- coverage DC-5: the Timeline, Gold and Farm pages each write one summary, and none for an unchanged repaint
+- coverage DC-12: an unreadable skill list writes one line until a read answers
+- coverage DC-9: the filters are named, never counted, and the defaults are not among them
+- coverage DC-7: a list setting's [Set] line shows its value, cut at 200 characters, never an address
+- coverage DC-10: the skin picker says when it is held, shown and closed, once each
+- coverage DC-10: the toast preset picker says when it is held, shown and closed, once each
+- coverage DC-11: a gain no toast type takes says why, once; a shown one says nothing
+- coverage DC-13: docs/debug.md lists what is not traced on purpose, each with a reason and the ruling's date
 
 ### test_dispatch.lua (11)
 
@@ -4704,9 +4714,9 @@ Total.
 | test_disabled.lua | 32 |
 | test_holdings_api.lua | 26 |
 | test_perf.lua | 7 |
-| test_diagnostics.lua | 25 |
+| test_diagnostics.lua | 27 |
 | test_probe.lua | 20 |
-| test_debug_coverage.lua | 34 |
+| test_debug_coverage.lua | 42 |
 | test_dispatch.lua | 11 |
 | test_farm.lua | 40 |
 | test_farm_offer.lua | 32 |
@@ -4757,4 +4767,4 @@ Total.
 | test_lizard_sighted.lua | 9 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **4060** |
+| **Total** | **4070** |

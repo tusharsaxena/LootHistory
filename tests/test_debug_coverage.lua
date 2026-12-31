@@ -851,3 +851,237 @@ test("coverage DC-6: login work and the key binding check held by combat say so 
   M.InCombatLockdown, NS.After = real, after
   if not ok then error(err, 0) end
 end)
+
+-- ── the pages' summaries (DC-5, DC-12) and the filters by name (DC-9) ─────────────────────────
+
+local up = T.upFirst(test)
+
+--- Run `fn(B)` with the History window open and put its tab and the settings under test back.
+local function withWindow(fn)
+  local B, s = NS.Browser, NS.db.profile.settings
+  local tab, track, gold = nil, s.trackLedger, s.recordGold
+  local ok, err = pcall(function()
+    B:Show()
+    tab = B:ActiveTab()
+    fn(B, s)
+  end)
+  s.trackLedger, s.recordGold = track, gold
+  if tab then B:SelectTab(tab) end
+  B:Hide()
+  if not ok then error(err, 0) end
+end
+
+up("coverage DC-5: the Timeline, Gold and Farm pages each write one summary, and none for an unchanged repaint", function()
+  -- red under: a page that opens on "tab -> Timeline" alone; or an ungated line per repaint.
+  local pages = {
+    { "timeline", function() NS.Timeline:Refresh() end },
+    { "gold summary", function() NS.GoldTab:Refresh() end },
+    { "gold income", function() NS.GoldIncome:Refresh() end },
+    { "gold history", function() NS.GoldHistory:Refresh() end },
+    { "gold insights", function() NS.GoldInsights:Refresh() end },
+    { "farm tab", function() NS.FarmTab:Refresh() end },
+    { "holdings", function() NS.HoldingsTab:Refresh() end },
+  }
+  withWindow(function(B, s)
+    for _, name in ipairs({ "Timeline", "Gold Summary", "Gold Income", "Gold History", "Gold Insights", "Farm", "Holdings" }) do
+      if B._tabSpec(name) then B:SelectTab(name) end
+    end
+    for _, page in ipairs(pages) do
+      B.ResetPageTraces()
+      local lines = capture(function() for _ = 1, 100 do page[2]() end end)
+      assertEqual(count(lines, "[UI] " .. page[1] .. ": "), 1, page[1] .. ": " .. table.concat(lines, "\n"))
+    end
+    s.recordGold = false
+    for i = 2, 5 do
+      local lines = capture(pages[i][2])
+      assertEqual(count(lines, "[UI] " .. pages[i][1] .. ": empty (gold recording off)"), 1, table.concat(lines, "\n"))
+    end
+    s.trackLedger = false
+    local off = capture(pages[1][2])
+    assertEqual(count(off, "[UI] timeline: empty (ledger tracking off)"), 1, table.concat(off, "\n"))
+    B.ResetPageTraces()
+    assertEqual(#capture(function() NS.State.debug = false; for _, page in ipairs(pages) do page[2]() end end), 0,
+      "nothing with logging off")
+  end)
+end)
+
+test("coverage DC-12: an unreadable skill list writes one line until a read answers", function()
+  -- red under: a [Drop] line per loading screen.
+  local P, C = NS.Progress, NS.Compat
+  local list, prof, combat = C.ListSkillLines, C.ProfessionSkills, C.PlayerInCombat
+  local function answers(v) C.ListSkillLines = function() return v end; C.ProfessionSkills = C.ListSkillLines end
+  C.PlayerInCombat = function() return false end
+  local ok, err = pcall(function()
+    NS.DebugForget("Progress.skillUnreadable")
+    answers(nil)
+    local lines = capture(function() for _ = 1, 100 do P._scan() end end)
+    assertEqual(count(lines, "[Drop] skill reason=unreadable"), 1, table.concat(lines, "\n"))
+    answers(true); capture(P._scan)
+    answers(nil)
+    assertEqual(count(capture(P._scan), "[Drop] skill reason=unreadable"), 1, "after a read that answered")
+  end)
+  C.ListSkillLines, C.ProfessionSkills, C.PlayerInCombat = list, prof, combat
+  if not ok then error(err, 0) end
+end)
+
+test("coverage DC-9: the filters are named, never counted, and the defaults are not among them", function()
+  -- red under: "filters=4" for a view nobody filtered, or the search text in the log.
+  local B = NS.Browser
+  local stock = B:CurrentFilter("Holdings")
+  stock.text, stock.source, stock.from = nil, nil, nil
+  assertEqual(B.FilterWords({}), "none")
+  assertEqual(B.FilterWords({ dir = { IN = true, OUT = true, MOVE = NS.db.profile.settings.showTransfers and true or nil },
+    minQuality = 2, noGold = true, char = { [NS.Util.PlayerKey()] = true } }), "none", "a fresh view")
+  assertEqual(B.FilterWords({ source = { VENDOR = true }, text = "secret words", char = { Other = true } }),
+    "char,search,source")
+end)
+
+-- ── list settings (DC-7), the pickers (DC-10) and the toasts (DC-11) ──────────────────────────
+
+test("coverage DC-7: a list setting's [Set] line shows its value, cut at 200 characters, never an address", function()
+  -- red under: "settings.excludedSources = table: 0x5c18...".
+  local s = NS.db.profile.settings
+  local sources, capd = s.excludedSources, NS.Util.DeepCopy(s.auction and s.auction.capture)
+  local long = {}
+  for i = 1, 60 do long["SOURCE" .. i] = true end
+  local lines = capture(function()
+    NS.Schema:Set("settings.excludedSources", { MAIL = true, KILL = true })
+    NS.Schema:Set("settings.excludedSources", {})
+    NS.Schema:Set("settings.excludedSources", long)
+  end)
+  NS.Schema:Set("settings.excludedSources", sources or {})
+  if s.auction then s.auction.capture = capd end
+  local all = table.concat(lines, "\n")
+  assertEqual(count(lines, "[Set] settings.excludedSources = {KILL, MAIL}"), 1, all)
+  assertEqual(count(lines, "table: 0x"), 0, all)
+  for _, l in ipairs(lines) do
+    if l:find("SOURCE1", 1, true) then assertTrue(#l < 260 and l:find("...", 1, true) ~= nil, l) end
+  end
+  for _, row in ipairs(NS.Schema.Schema) do
+    if row.type == "table" and row.path then
+      local v = NS.Schema:Get(row.path)
+      if type(v) == "table" then
+        local one = capture(function() NS.Schema:Set(row.path, NS.Util.DeepCopy(v)) end)
+        assertEqual(count(one, "table: 0x"), 0, row.path .. ": " .. table.concat(one, "\n"))
+      end
+    end
+  end
+end)
+
+up("coverage DC-10: the skin picker says when it is held, shown and closed, once each", function()
+  -- red under: test mode switched on by a picker no line names.
+  local O, combat = NS.Options, M.InCombatLockdown
+  local realPicker = O.SkinPicker
+  local seen = NS.Schema:Get("settings.appearance.pickerSeen")
+  local spec
+  O.SkinPicker = function(s) spec = s; return {} end
+  local ok, err = pcall(function()
+    NS.HideSkinPicker()
+    NS.SkinPickerSpec().onClose()   -- an earlier suite's stand-in picker never closed
+    NS.Schema:Set("settings.appearance.pickerSeen", false)
+    local lines = capture(function()
+      inCombat(true)
+      NS.MaybeShowSkinPicker(); NS.MaybeShowSkinPicker()
+      inCombat(false)
+      M.__fireEvent("PLAYER_REGEN_ENABLED")
+      NS.MaybeShowSkinPicker()
+      spec.onClose()
+    end)
+    local all = table.concat(lines, "\n")
+    assertEqual(count(lines, "[UI] skin picker held: combat"), 1, all)
+    assertEqual(count(lines, "[UI] skin picker shown (first run)"), 1, all)
+    assertEqual(count(lines, "[UI] skin picker closed"), 1, all)
+  end)
+  O.SkinPicker, M.InCombatLockdown = realPicker, combat
+  NS.Schema:Set("settings.appearance.pickerSeen", seen)
+  if not ok then error(err, 0) end
+end)
+
+up("coverage DC-10: the toast preset picker says when it is held, shown and closed, once each", function()
+  -- red under: a picker over the game with no line in the log.
+  local combat, path = M.InCombatLockdown, "settings.toasts.presetPickerSeen"
+  local seen = NS.Schema:Get(path)
+  local ok, err = pcall(function()
+    NS.Schema:Set(path, false)
+    local lines = capture(function()
+      inCombat(true)
+      NS.MaybeShowToastPresetPicker(); NS.MaybeShowToastPresetPicker()
+      inCombat(false)
+      M.__fireEvent("PLAYER_REGEN_ENABLED")
+      NS.HideToastPresetPicker()
+      NS.HideToastPresetPicker()
+    end)
+    local all = table.concat(lines, "\n")
+    assertEqual(count(lines, "[UI] toast preset picker held: combat"), 1, all)
+    assertEqual(count(lines, "[UI] toast preset picker shown (first run)"), 1, all)
+    assertEqual(count(lines, "[UI] toast preset picker closed"), 1, all)
+  end)
+  M.InCombatLockdown = combat
+  NS.HideToastPresetPicker()
+  NS.Schema:Set(path, seen)
+  if not ok then error(err, 0) end
+end)
+
+up("coverage DC-11: a gain no toast type takes says why, once; a shown one says nothing", function()
+  -- red under: "[Gain] ITEM IN" and then silence.
+  local TF, C, combat = NS.Toasts, NS.Constants, NS.Compat.PlayerInCombat
+  local feeds = NS.db.profile.settings.toasts.feeds
+  local saved = NS.Util.DeepCopy(feeds)
+  local ok, err = pcall(quietChat, function()
+    for _, fid in ipairs(C.TOAST_FEEDS) do feeds[fid].enabled = false end
+    TF:RefreshConfig()
+    local item = { kind = "ITEM", dir = "IN", id = 171276, qty = 1, quality = 1, source = "KILL", name = "Flask" }
+    assertEqual(count(capture(function() TF:OnGain(item) end), "[Feed]"), 0, "no type is on")
+    feeds.main.enabled, feeds.progress.enabled = true, true
+    feeds.main.minQuality, feeds.main.showInCombat = 4, false
+    TF:RefreshConfig()
+    local lines = capture(function() TF:OnGain(item) end)
+    assertEqual(count(lines, "[Feed] no toast for ITEM 171276: loot quality, progress type off"), 1, table.concat(lines, "\n"))
+    feeds.main.minQuality, feeds.main.hideSources = 0, { KILL = true }
+    TF:RefreshConfig()
+    lines = capture(function() TF:OnGain(item) end)
+    assertEqual(count(lines, "loot source hidden"), 1, table.concat(lines, "\n"))
+    feeds.main.hideSources = {}
+    TF:RefreshConfig()
+    lines = capture(function()
+      TF:OnGain(item)
+      TF:OnCombatStart(); TF:OnCombatEnd()
+      TF:OnCombatStart()
+      for _ = 1, 40 do TF:OnGain(item) end
+      TF:OnCombatEnd()
+      NS.Compat.PlayerInCombat = function() return true end
+      TF:Test("main")
+    end)
+    local all = table.concat(lines, "\n")
+    assertEqual(count(lines, "[Feed] no toast"), 0, all)
+    assertEqual(count(lines, "[Feed] held: combat"), 1, all)
+    assertEqual(count(lines, "[Feed] released"), 1, all)
+    assertEqual(count(lines, "[Feed] test refused: combat"), 1, all)
+  end)
+  NS.Compat.PlayerInCombat = combat
+  for _, fid in ipairs(C.TOAST_FEEDS) do
+    if TF:Feed(fid) then TF:Feed(fid):Clear() end
+    feeds[fid] = saved[fid]
+  end
+  TF:RefreshConfig()
+  if not ok then error(err, 0) end
+end)
+
+-- ── the documented silences (DC-13) ───────────────────────────────────────────────────────────
+
+test("coverage DC-13: docs/debug.md lists what is not traced on purpose, each with a reason and the ruling's date", function()
+  -- red under: the old heading, or a row with no date.
+  local f = assert(io.open("docs/debug.md", "rb"))
+  local text = f:read("*a"):gsub("\r", ""); f:close()
+  local body = text:match("\n### Not traced on purpose\n(.-)\n## ")
+  assertTrue(body ~= nil, "the heading")
+  local rows = 0
+  for row in ("\n" .. body):gmatch("\n(| [^\n]+)") do
+    if not row:find("What is not traced", 1, true) then
+      rows = rows + 1
+      local what, why, ruled = row:match("^| (.-) | (.-) | (%d%d%d%d%-%d%d%-%d%d) |$")
+      assertTrue(what ~= nil and #what > 5 and #why > 20 and ruled ~= nil, row)
+    end
+  end
+  assertTrue(rows >= 8, "rows found: " .. rows)
+end)

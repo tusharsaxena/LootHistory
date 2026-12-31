@@ -413,6 +413,20 @@ local PICKER_PATH = "settings.appearance.pickerSeen"
 local pickerTarget       -- the one-shot PLAYER_REGEN_ENABLED target, while a start is held
 local quietClose = false -- true while NS.HideSkinPicker takes the picker down
 
+-- The picker's [UI] lines (DC-10): held, shown, queued and closed. `pickerTold` is set from the shown or
+-- queued line to the closed one, so a second ask while it is up writes nothing.
+local pickerTold = false
+local function tracePicker(line, ...)
+  if NS.State.debug and NS.Debug then NS.Debug("UI", line, ...) end
+end
+
+local function traceShown(win, why, how)
+  if pickerTold or not (win or why == "queued") then return end
+  pickerTold = true
+  if win then tracePicker("skin picker shown (%s)", how)
+  else tracePicker("skin picker queued behind another addon's (%s)", how) end
+end
+
 local previewOpenedWindow = false -- true while the preview's own start opened the History window
 
 local function historyShown()
@@ -461,6 +475,8 @@ local function pickerClosed()
     previewOpenedWindow = false
     if historyShown() and NS.Browser and NS.Browser.Hide then NS.Browser:Hide() end
   end
+  if pickerTold then tracePicker("skin picker closed") end
+  pickerTold = false
   if quietClose then return end
   local S = NS.Schema
   if not (NS.db and S and S.Set) then return end
@@ -512,6 +528,7 @@ function NS.RunSkinVerb()
   local verb = O and type(O.SkinVerb) == "function" and O.SkinVerb
   local win, why
   if verb then win, why = verb(NS.SkinPickerSpec()) else why = "absent" end
+  traceShown(win, why, "by command")
   if win == nil and why == "absent" and NS.Print then
     NS.Print(NS.L["%s is unavailable: the LibKa0s library did not load."]:format("/lh skin"))
   end
@@ -531,13 +548,16 @@ function NS.MaybeShowSkinPicker()
     if pickerTarget then return nil end
     pickerTarget = NS.NewBusTarget and NS.NewBusTarget()
     if not pickerTarget then return nil end
+    tracePicker("skin picker held: combat")
     NS.SafeRegisterEvent(pickerTarget, "PLAYER_REGEN_ENABLED", function()
       dropPickerDeferral()
       NS.MaybeShowSkinPicker()
     end, NS.RejectedEvents)
     return nil
   end
-  return O.SkinPicker(NS.SkinPickerSpec())
+  local win, why = O.SkinPicker(NS.SkinPickerSpec())
+  traceShown(win, why, "first run")
+  return win, why
 end
 
 -- ── the one-time skin notice (LibKa0s OptionsSkinPicker minor 9, SG-L3) ────────────────────────

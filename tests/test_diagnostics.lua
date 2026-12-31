@@ -95,8 +95,8 @@ test("diagnostics: every DX-LH section writes its own lead line, in the report's
   local lines = build()
   local want = {
     "identity:", "patterns:", "lifecycle:", "capture:", "settings:", "auction:", "filters:",
-    "attribution:", "history:", "tail:", "bound repair:", "browser:", "launcher:", "pools:",
-    "farm:", "sim:",
+    "attribution:", "history:", "tail:", "bound repair:", "browser:", "ledger:", "toasts:",
+    "launcher:", "pools:", "farm:", "sim:",
   }
   local last = 0
   for _, lead in ipairs(want) do
@@ -379,6 +379,40 @@ test("diagnostics: `/lh debug diagnostics` runs before `/lh debug events` could 
   assertFalse(find(NS.DebugLog.buffer, "diagnostics begin") ~= nil, "`debug events` is not the report")
 end)
 
+-- ── the ledger and the toasts (DC-8) ──────────────────────────────────────────────────────────
+
+test("diagnostics: the ledger and toast sections say what waits, what is held and what is off (DC-8)", function()
+  -- red under: a report that says nothing of the holdings, the scans or the toasts, and a capture line
+  -- that names two of the six recorders.
+  local R, g = NS.Reconciler, NS.db.global
+  local saved = { g.holdings, R.dirty, R._deferredAt, g.history }
+  local feeds = NS.db.profile.settings.toasts.feeds
+  local main = feeds.main.enabled
+  g.holdings = { ["A-R"] = { meta = { partial = true } }, ["B-R"] = { meta = {} } }
+  R.dirty, R._deferredAt = { bags = true }, 5
+  g.history = {
+    { ts = 1, itemID = 5, source = "KILL", char = "A-R" },
+    { ts = 2, kind = "GOLD", dir = "OUT", quantity = 50, source = "REPAIR", holder = "B-R" },
+  }
+  feeds.main.enabled = false
+  local ok, err = pcall(function()
+    local lines = build()
+    assertTrue(find(lines, "ledger: on, gold on, scan waiting=yes, held=yes, bank=closed; 2 holders, 1 partial") ~= nil,
+      tostring(find(lines, "ledger: ")))
+    assertTrue((find(lines, "toasts: ") or ""):find("unlocked none, test off, waiting 0", 1, true) ~= nil,
+      tostring(find(lines, "toasts: ")))
+    assertTrue((find(lines, "toasts: ") or ""):find("main", 1, true) == nil, "a type switched off is not named")
+    assertTrue(find(lines, "history: by kind GOLD=1, ITEM=1") ~= nil, tostring(find(lines, "by kind")))
+    assertTrue(find(lines, "history: by direction IN=1, OUT=1") ~= nil, tostring(find(lines, "by direction")))
+    local row = find(lines, "tail: #2 ") or ""
+    assertTrue(row:find("GOLD OUT", 1, true) ~= nil and row:find("holder=B-R", 1, true) ~= nil, row)
+    assertTrue(R._deferredAt == 5 and R.dirty.bags == true, "the report starts nothing")
+  end)
+  g.holdings, R.dirty, R._deferredAt, g.history = saved[1], saved[2], saved[3], saved[4]
+  feeds.main.enabled = main
+  if not ok then error(err, 0) end
+end)
+
 -- ── the browser section, every branch (characterization) ──────────────────────────────────────
 --
 -- Pinned before the section, CCN 18 once lizard could see it, was split into one helper per line
@@ -402,6 +436,7 @@ local function runBrowser(B, BT, testRecords, savedViews)
     lines[#lines + 1] = fmt:format(unpack(args))
   end
   out.joined = function(_, _, lead, parts) lines[#lines + 1] = lead .. " " .. table.concat(parts, ", ") end
+  out.plain = function(_, v) return tostring(v) end
   local savedB, savedBT, savedRecords = NS.Browser, NS.BrowserTable, NS.State.testRecords
   local p = freshProfile()
   p.savedViews = savedViews
@@ -432,6 +467,20 @@ test("diagnostics: the browser section with a shown window, test records and sav
     "browser: saved view History keys groupBy",
     "browser: saved view Timeline keys 3, alpha, zeta",
   }, "\n"))
+end)
+
+test("diagnostics: the browser section names the tab, the range and the filters set, never the search text (DC-9)", function()
+  -- red under: a report that gives the matched count and no reason for it.
+  local f = { source = { VENDOR = true, MAIL = true }, text = "private", from = 1, char = { ["A-B"] = true } }
+  local B = { GetWindow = function() return fakeWindow(true) end, FiltersOn = NS.Browser.FiltersOn,
+              CurrentFilter = function() return f end, ActiveTab = function() return "History" end,
+              DateRange = function() return "30d" end }
+  local text = runBrowser(B, nil, nil, nil)
+  assertTrue(text:find("browser: tab History, range 30d, characters 1, filters search set, source=MAIL+VENDOR", 1, true) ~= nil, text)
+  assertEqual(text:find("private", 1, true), nil, text)
+  f = {}
+  text = runBrowser(B, nil, nil, nil)
+  assertTrue(text:find("browser: tab History, range 30d, characters all, filters none", 1, true) ~= nil, text)
 end)
 
 test("diagnostics: the browser section with a hidden window, a descending sort and no view", function()
