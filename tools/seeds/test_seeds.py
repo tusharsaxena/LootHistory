@@ -280,6 +280,15 @@ class TestApply(SeedCase):
         with self.assertRaises(SystemExit):
             seeds.apply_bundle(doc, rulings, self.repo.root)
 
+    def test_a_forever_apply_with_nothing_to_do_writes_nothing(self):
+        # Forever's table is one line, so the body edit_ids rebuilds would repeat it.
+        doc = dict(self.derive("forever"), flavor="forever")
+        rulings = {k: {"ruling": "reject", "reason": "x"} for k in (c["key"] for c in doc["candidates"])}
+        rulings.update({f["key"]: {"ruling": "keep", "reason": "x"} for f in doc["flags"]})
+        before = self.repo.text()
+        self.assertEqual(seeds.apply_bundle(doc, rulings, self.repo.root), [])
+        self.assertEqual(self.repo.text(), before)
+
 
 class TestBundle(SeedCase):
     def test_derive_freezes_a_replayable_bundle(self):

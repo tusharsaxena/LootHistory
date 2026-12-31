@@ -634,7 +634,10 @@ PER_LINE = 3
 def edit_ids(text: str, flavor: str, add: list[tuple[int, str]], drop: set[int]) -> tuple[str, list[str]]:
     """DECONSTRUCT_IDS.retail with `drop` taken out and `add` put in, each new entry on a new line
     after its source's last line (PER_LINE to a line, at the block's indent). Forever's one-line
-    table is a hand edit (apply refuses before it gets here)."""
+    table is a hand edit (apply refuses before it gets here), and with nothing to add or drop the text
+    comes back as it was, on either flavor."""
+    if not add and not drop:
+        return text, []
     lines = text.split("\n")
     first, last = ids_block(text)[flavor]
     changes = []
