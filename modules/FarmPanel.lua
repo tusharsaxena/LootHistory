@@ -467,6 +467,13 @@ local function footerButtons(f)
   end
 end
 
+-- The panel's chrome: the master rows times its own Farm panel scale and Farm panel opacity (settings
+-- review 2026-12-31). Its Sessions list and the Session windows keep the master rows alone.
+local function applyChrome()
+  local p = panelState()
+  NS.Browser:ApplyChrome(frame, p.scale, p.alpha)
+end
+
 local function ensureFrame()
   if frame then return frame end
   local f = CreateFrame("Frame", "LootHistoryFarmPanel", UIParent, "BackdropTemplate")
@@ -496,7 +503,7 @@ local function ensureFrame()
   end)
   NS.Browser:ApplySkin(f, nil, { noTopBar = true })
   restorePosition()
-  NS.Browser:ApplyChrome(f)
+  applyChrome()
   f:Hide()
   if type(UISpecialFrames) == "table" then table.insert(UISpecialFrames, "LootHistoryFarmPanel") end
   return f
@@ -780,17 +787,29 @@ local function reveal()
   debug("farm panel shown")
 end
 
+-- Whether the panel may show, and what says no: the General visibility setting, then its own Hide in
+-- combat. `inCombat` is the combat edge; nil reads the player's combat flag (B:VisibilityAllows).
+local function allowed(inCombat)
+  if not NS.Browser:VisibilityAllows(inCombat) then
+    return false, "visibility", "the farm panel is hidden by the General visibility setting."
+  end
+  if panelState().hideInCombat ~= true then return true end
+  if inCombat == nil then inCombat = NS.Compat.PlayerInCombat() end
+  return not inCombat, "Hide in combat", "the farm panel is hidden in combat, and comes back when the fight ends."
+end
+
 --- Show the panel. Refused silently while stood down (the verb gate already spoke), and with a line
---- while General visibility hides it -- which also marks it to come back on the next allowing edge.
+--- while General visibility or Hide in combat hides it -- which also marks it to come back on the next allowing edge.
 function FP:Show()
   if NS.IsStoodDown() then
     debug("farm panel refused: stood down")
     return
   end
-  if not NS.Browser:VisibilityAllows() then
+  local ok, why, line = allowed()
+  if not ok then
     self._hiddenByVisibility = true
-    debug("farm panel refused: visibility")
-    NS.Print("the farm panel is hidden by the General visibility setting.")
+    debug("farm panel refused: %s", why)
+    NS.Print(line)
     return
   end
   self._hiddenByVisibility = nil
@@ -900,14 +919,14 @@ function FP:SetTestMode(on)
   return self:Refresh()
 end
 
---- F9: hide a panel the visibility setting no longer allows (remembering it), and bring back one it
+--- F9: hide a panel the visibility setting or Hide in combat no longer allows (remembering it), and bring back one it
 --- hid once the setting allows it again. `inCombat` is the combat edge, as B:VisibilityAllows takes.
 function FP:ApplyVisibility(inCombat)
-  local allows = NS.Browser:VisibilityAllows(inCombat)
+  local allows, why = allowed(inCombat)
   if frame and NS.FadeShown(frame) and not allows then
     takeDown()
     self._hiddenByVisibility = true
-    debug("farm panel hidden by visibility")
+    debug("farm panel hidden by %s", why)
   elseif self._hiddenByVisibility and allows then
     self._hiddenByVisibility = nil
     reveal()
@@ -916,7 +935,7 @@ end
 
 --- The master rows moved (B:OnSettingsChanged): chrome, the lock mark, visibility.
 function FP:OnChromeChanged()
-  if frame then NS.Browser:ApplyChrome(frame) end
+  if frame then applyChrome() end
   if sessions() then NS.Browser:ApplyChrome(sessions()) end
   self:PaintLockMark()
   self:ApplyVisibility()
@@ -927,7 +946,7 @@ end
 function FP:AdoptProfile()
   if not frame then return end
   restorePosition()
-  NS.Browser:ApplyChrome(frame)
+  applyChrome()
   if sessions() then NS.Browser:ApplyChrome(sessions()) end
   self:PaintLockMark()
   self:PaintMinimizeMark()

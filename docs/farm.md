@@ -29,7 +29,7 @@ and test mode do with it.
 | `modules/FarmInsightsView.lua` | The Farm page of the History window's Insights tab (#60): its registration (its Measure, hint and Gross / Net ride the shared bar's farm rows since R8-LH3) and the pane, built the first time it shows ([Insights](#insights-48)). |
 | `modules/FarmAutoNotice.lua` | What the player sees of an automatic session (LH#61): the notice, the chat lines and their link. |
 | `modules/FarmTestData.lua` | Test mode's nine sample sessions. |
-| `settings/SchemaFarm.lua`, `settings/PanelFarm.lua` | The Farm settings page: 45 rows on 2026-12-30, General 10 (Lock the farm panel, the sessions list's price and the unrendered sessions grouping, Kills grouping, minimized and folded flags among them), Auto start 20 (automatic sessions' fifteen, LH#61, and the instance offer's five) and Activity 15 ([settings-panel.md](settings-panel.md#the-farm-page)). |
+| `settings/SchemaFarm.lua`, `settings/PanelFarm.lua` | The Farm settings page: 48 rows on 2026-12-31, General 13 (Lock the farm panel, the sessions list's price and the unrendered sessions grouping, Kills grouping, minimized and folded flags among them), Auto start 20 (automatic sessions' fifteen, LH#61, and the instance offer's five) and Activity 15 ([settings-panel.md](settings-panel.md#the-farm-page)). |
 
 ## The store and a session
 
@@ -570,6 +570,10 @@ buttons shown, each is `(W − 24 − (n−1)·BTN_GAP) / n` wide, the first at 
 12 px from the panel's right edge.
 **Details** is a toggle (F5): drawn pressed while the Details window shows, and a second press hides
 that window (the summary stays).
+
+**Its own display** (settings review 2026-12-31): Farm panel scale and Farm panel opacity multiply the master
+rows over the panel alone (`B:ApplyChrome`'s second and third arguments), and Hide in combat takes it down at the
+combat edge and brings it back after (`FP:ApplyVisibility`, after General visibility). The session keeps running.
 
 **The state color** (F6, `FarmHud.StateOf` and `STATE_TOKEN`): each state is an owner skin token,
 `lh.farm.<state>` (HB-LH), following a library role token: not started `text.highlight` (white, the badge alone),

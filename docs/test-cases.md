@@ -3516,7 +3516,7 @@ Total.
 - Farm link: heard from the first link printed, not while stood down, and again after
 - Farm link: a client that hears no addon link gets the line without one
 
-### test_farm_panel.lua (46)
+### test_farm_panel.lua (48)
 
 - FarmPanel: the header reads minimize · lock · settings · close, and it is not a companion
 - FarmPanel: minimize swaps the mark's art and tip, persists, and a title double-click flips it
@@ -3539,6 +3539,8 @@ Total.
 - FarmPanel: Start shows the panel when showPanelOnStart is on, and not when it is off
 - FarmPanel: the bare /lh farm toggles the panel
 - FarmPanel: visibility hides it at the combat edge and the next allowing edge shows it again (F9)
+- FarmPanel: its own scale and opacity multiply the master rows, and leave the other windows alone
+- FarmPanel: Hide in combat takes it down at the pull and brings it back, the clock running
 - FarmPanel: the lock mark repaints on SETTINGS_CHANGED through the Browser fan-out
 - FarmPanel: the title drag is refused while locked
 - FarmPanel: a simulation shows its strip while expanded and the title badge while minimized
@@ -4685,7 +4687,7 @@ Total.
 | test_farm_auto_rules.lua | 27 |
 | test_farm_auto.lua | 58 |
 | test_farm_auto_notice.lua | 19 |
-| test_farm_panel.lua | 46 |
+| test_farm_panel.lua | 48 |
 | test_farm_details.lua | 47 |
 | test_farm_details_fold.lua | 13 |
 | test_farm_kills.lua | 27 |
@@ -4729,4 +4731,4 @@ Total.
 | test_lizard_sighted.lua | 9 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **4036** |
+| **Total** | **4038** |

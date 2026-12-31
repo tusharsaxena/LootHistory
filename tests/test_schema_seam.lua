@@ -437,8 +437,11 @@ settings.farm.offer.party | bool | true | nil | nil | nil
 settings.farm.offer.pvp | bool | true | nil | nil | nil
 settings.farm.offer.raid | bool | true | nil | nil | nil
 settings.farm.offer.scenario | bool | true | nil | nil | nil
+settings.farm.panel.alpha | number | 1 | 0.1 | 1 | 0.05
+settings.farm.panel.hideInCombat | bool | false | nil | nil | nil
 settings.farm.panel.locked | bool | false | nil | nil | nil
 settings.farm.panel.minimized | bool | false | nil | nil | nil
+settings.farm.panel.scale | number | 1 | 0.5 | 2 | 0.05
 settings.farm.pauseOnAFK | bool | true | nil | nil | nil
 settings.farm.sessionsGroup | string | "none" | nil | nil | nil
 settings.farm.sessionsPrice | string | "ah" | nil | nil | nil

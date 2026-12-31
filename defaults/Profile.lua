@@ -216,7 +216,8 @@ NS.defaults.profile = {
                    skill = true, looks = true, currency = false, deaths = false },
       -- `panel.minimized` is a row (settings.farm.panel.minimized, the panel's minimize mark); the
       -- panel's point and the Details window's geometry are named non-setting state.
-      panel = { minimized = false, locked = false }, details = {},
+      -- Its own scale and opacity over the master rows, and Hide in combat (settings review 2026-12-31).
+      panel = { minimized = false, locked = false, scale = 1, alpha = 1, hideInCombat = false }, details = {},
       -- The session Details window folded to its title bar (MIN-LH, its minimize mark): a row.
       detailsFolded = false,
     },

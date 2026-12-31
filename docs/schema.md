@@ -99,6 +99,7 @@ db.profile = {
       hudBasis = "gross", pauseOnAFK = true, idleMinutes = 5,   -- the HUD's Gross / Net (F2)
       showPanelOnStart = true, hideZero = false,
       sessionsPrice = "ah", sessionsGroup = "none",   -- the sessions list's price and grouping (#53)
+      panel = { minimized = false, locked = false, scale = 1, alpha = 1, hideInCombat = false },  -- the panel's own rows
       killsGroup = "mob",      -- the Details window's Kills tab grouping (LH-FK)
       offer = { enabled = true, party = true, raid = true, scenario = true, pvp = true },  -- the instance offer (D37)
       activity = {...},        --   the 14 activity lines' switches (currency and deaths ship off)
@@ -473,7 +474,7 @@ The kind colors are not Feed style: `NS.ToastContent` reads `colors.<kind>` (or 
 
 ### The Farm rows
 
-The **Farm** page (#39, farm spec §9) holds 45 rows on 2026-12-30, General 10, Auto start 20 and Activity 15, built by
+The **Farm** page (#39, farm spec §9) holds 48 rows on 2026-12-31, General 13, Auto start 20 and Activity 15, built by
 `settings/SchemaFarm.lua` (`NS.SchemaFarm.Rows()`, appended by `settings/Schema.lua` after the Toasts
 rows). Every row's `onChange` calls `Farm:OnSettingChanged(leaf, v)` first (the idle ticker re-arms,
 and **Pause when AFK** off resumes an AFK pause), then sends `SettingsChanged("farm")`, which the
@@ -487,6 +488,9 @@ instance offer (`modules/FarmOffer.lua`, D37) hears to register or unregister it
 | `settings.farm.panel.locked` | General (Farm panel) | CheckBox | `false` | **Lock the farm panel** (feedback round 2, F30; #50 F67): the farm's own lock, alone over the farm panel, its Sessions list and the Session summary and details windows (`FarmPanel.IsLocked`, `FarmDetails.IsLocked`); History's lock no longer holds them. Its header's lock mark, `/lh farm lock|unlock` (`/lh lock|unlock farm`) and the Lock frame row write it. Per profile. |
 | `settings.farm.hudBasis` | General (Farm panel) | Dropdown | `"gross"` | **Show in the HUD**: `gross` or `net` (net takes costs off), feedback round F2. The Gross / Net switches on the farm panel's HUD, the sessions list and the summary write it through `Schema:Set` (`FP:SetBasis`); the HUD's two boxes, the sessions list's totals, rates and star, the summary and the finish chat line all read it. Schema v17 carried the retired `headlineBasis` into it. The retired **Headline value** (`headlineValue`, F3) has no row: the HUD shows vendor and AH value side by side, the sessions list and the summary rank by AH value, and the Farm tab's Measure starts at AH. |
 | `settings.farm.sessionsPrice` | General (Farm panel) | Dropdown | `"ah"` | **Sessions list price** (#53): `vendor` or `ah`, the price the docked sessions list values items at (its totals, rates, headers and both stars). The list's Vendor / AH switch writes it through `Schema:Set` (`FP:SetSessionsPrice`, `modules/FarmSessions.lua`). An item with no AH price counts at its vendor price (`FarmModel.Totals`, F8), so on WoW Forever with no AH addon both read the same. Money is not offered here (the Farm tab's Measure has it). Per profile; a new key with a default, so no migration. |
+| `settings.farm.panel.scale` | General (Farm panel) | Slider (0.5-2, step 0.05) | `1` | **Farm panel scale**: the farm panel's own, times Master scale (`FP:OnChromeChanged`, `B:ApplyChrome`). The Sessions list and the Session windows keep the master rows alone. |
+| `settings.farm.panel.alpha` | General (Farm panel) | Slider (10%-100%, step 5%) | `1` | **Farm panel opacity**: the farm panel's own resting opacity, times Master opacity. |
+| `settings.farm.panel.hideInCombat` | General (Farm panel) | CheckBox | `false` | **Hide in combat**: the farm panel hides at the pull and comes back when the fight ends (`FP:ApplyVisibility`); the session keeps running. General visibility is asked first. A panel the player closed stays closed. |
 | `settings.farm.sessionsGroup` | General (Farm panel) | none (`skipRender`) | `"none"` | **Sessions list groups** (#53): `none`, `zone` (subzones nested), `day` or `week`. Its control is the sessions list's Group dropdown (`FP:SetSessionsGroup`), which writes it through `Schema:Set`; a row because a control chooses it (`architecture-§5`). Which groups are folded is the window's own state, not saved. |
 | `settings.farm.killsGroup` | General (Farm panel) | none (`skipRender`) | `"mob"` | **Kills tab groups** (LH-FK): `none`, `mob`, `subzone`, `zone` or `block` (10 minutes). Its control is the session Details window's Kills tab **Group by** dropdown (`View:SetMode`, `modules/FarmKillsView.lua`), which writes it through `Schema:Set`; a row because a control chooses it (`architecture-§5`). Which groups are unfolded is the tab's own state, not saved. Per profile; a new key with a default, so no migration. |
 | `settings.farm.panel.minimized` | General (Farm panel) | none (`skipRender`) | `false` | **Farm panel minimized**: the companion panel's minimized view. Its control is the panel's own minimize mark and a title-bar double-click (`FP:ToggleMinimized`, `modules/FarmPanel.lua`), which write it through `Schema:Set`; the row's `onChange` repaints the mark and the view (`FP:OnMinimizedChanged`), so `/lh set` reaches the same repaint. A row because a control chooses it (`architecture-§5`); the panel's point beside it is named non-setting state. |

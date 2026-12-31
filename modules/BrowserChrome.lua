@@ -116,13 +116,13 @@ function B.SplitLockFrame(sv)
 end
 
 --- Apply the addon-wide scale and opacity to one of this addon's top-level frames.
---- `windowScale` is that frame's OWN per-window scale, or nil for a frame that has none.
-function B:ApplyChrome(f, windowScale)
+--- `windowScale` and `windowAlpha` are that frame's OWN scale and opacity, nil for a frame that has none.
+function B:ApplyChrome(f, windowScale, windowAlpha)
   if not f then return end
   local scale, alpha = B:MasterChrome()
   f:SetScale(scale * (windowScale or 1.0))
   -- The opacity is the window's resting alpha (FF-2): its fader's, so a fade ends at it.
-  NS.FadeRest(f, alpha)
+  NS.FadeRest(f, alpha * (windowAlpha or 1.0))
 end
 
 --- Re-read the window's smallest width, which the 12-hour clock's wider Time column raises: the resize

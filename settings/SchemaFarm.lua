@@ -93,6 +93,24 @@ local function generalRows(out)
     label = "Sessions list price",
     tooltip = "Which price the Sessions list values items at: the vendor's, or the auction house's. An "
       .. "item with no AH price counts at its vendor price. The list's Vendor / AH switch sets this too." })
+  -- The panel's own display (settings review 2026-12-31): it is the one window that stays up while you
+  -- play, so it takes a scale, an opacity and a combat rule of its own. FP:OnChromeChanged applies all three.
+  local function display(leaf, spec)
+    spec.default = PD.settings.farm.panel[leaf]
+    spec.onChange = function(v)
+      if NS.FarmPanel and NS.FarmPanel.OnChromeChanged then NS.FarmPanel:OnChromeChanged() end
+      changed("panel." .. leaf, v)
+    end
+    r(SF.PANEL_SUBGROUP, "panel." .. leaf, spec)
+  end
+  display("scale", { type = "number", widget = "Slider", min = 0.5, max = 2, step = 0.05, label = "Farm panel scale",
+    tooltip = "Scales the farm panel. Default: 1. Multiplied by Master scale on the General page > Master controls." })
+  display("alpha", { type = "number", widget = "Slider", min = 0.1, max = 1, step = 0.05, isPercent = true,
+    label = "Farm panel opacity",
+    tooltip = "Opacity of the farm panel. Default: 100%. Multiplied by Master opacity on the General page > "
+      .. "Master controls." })
+  display("hideInCombat", { type = "bool", widget = "CheckBox", label = "Hide in combat",
+    tooltip = "Hide the farm panel in combat. The session keeps running. Default: off." })
   -- The sessions list's grouping (#53): its Group dropdown writes it, so it is a row (architecture-§5),
   -- drawn on the list rather than here.
   r(SF.PANEL_SUBGROUP, "sessionsGroup", { type = "string", widget = "Dropdown", values = SF.GROUP_OPTIONS,
