@@ -399,7 +399,7 @@ local function keyText()
 end
 
 -- The lines after the holders: the Total (Show the Total line, and two holders unless Show the
--- Total only with 2 is off), the key line (a `note`), and an item's hint (D28, a `hint-action`, its key
+-- a Total only for 2 or more is off), the key line (a `note`), and an item's hint (D28, a `hint-action`, its key
 -- in `hint-key`'s color), while the binding has a key and the hint row is on; a currency's has none,
 -- since the binding opens items only. The key line's index (`keyAt`) and the hint's text (`hint`) are
 -- kept on the memo: writeBlock sizes the one and closes the block with the other (block:Hint).
