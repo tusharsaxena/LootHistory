@@ -157,13 +157,13 @@ end
 
 local function pause(self, s, reason, at)
   FarmModel.Pause(s, reason, at)
-  debug("pause #%s (%s)", tostring(s.id), reason)
+  debug("pause #%s (%s)", s.id, reason)
   self:Changed("pause")
 end
 
 local function resume(self, s, now)
   FarmModel.Resume(s, now)
-  debug("resume #%s", tostring(s.id))
+  debug("resume #%s", s.id)
   self:Changed("resume")
 end
 
@@ -700,8 +700,10 @@ end
 -- Put the closed `s` into the saved list, where it stays until the player deletes it. Answers `s`.
 local function save(mine, s, reason)
   mine.sessions[#mine.sessions + 1] = s
-  debug("finish #%s (%s): %d lines, value %d", tostring(s.id), reason, #s.log,
-    FarmModel.Value(s.totals, "ah", "gross"))
+  -- The value is worked out for the line alone, so only while logging is on (DC-2).
+  if NS.State.debug then
+    debug("finish #%s (%s): %d lines, value %d", s.id, reason, #s.log, FarmModel.Value(s.totals, "ah", "gross"))
+  end
   return s
 end
 
@@ -727,7 +729,7 @@ local function finishMine(self, mine, reason, at, keepUp)
   if not why and not FarmModel.Close(s, reason, at) then why = "nothing was gained" end
   local kept
   if why then
-    debug("discard #%s (%s): %s", tostring(s.id), reason, why)
+    debug("discard #%s (%s): %s", s.id, reason, why)
   else
     kept = save(mine, s, reason)
   end
@@ -767,7 +769,7 @@ end
 function Farm:Discard()
   local mine = self:Mine()
   if not mine.active then return end
-  debug("discard #%s: stopped", tostring(mine.active.id))
+  debug("discard #%s: stopped", mine.active.id)
   drop(self, mine)
 end
 
@@ -858,7 +860,7 @@ function Farm:Start()
   if refused() then return nil end
   local mine = self:Mine()
   if mine.active then
-    debug("refused start: session #%s is open", tostring(mine.active.id))
+    debug("refused start: session #%s is open", mine.active.id)
     say("a farm session is already running.")
     return nil
   end
@@ -1084,7 +1086,7 @@ function Farm:Rename(ref, name)
   local s = savedRef(self, ref)
   if not s then return false end
   s.name = FarmModel.SessionName(name, FarmModel.Place(s))
-  debug("rename #%s", tostring(s.id))
+  debug("rename #%s", s.id)
   self:Changed("rename")
   return true
 end
@@ -1094,7 +1096,7 @@ function Farm:Delete(ref)
   local s, i, mine = savedRef(self, ref)
   if not s then return false end
   table.remove(mine.sessions, i)
-  debug("delete #%s", tostring(s.id))
+  debug("delete #%s", s.id)
   self:Changed("delete")
   return true
 end
@@ -1117,11 +1119,11 @@ function Farm:OnLogout()
   s.wasRunning = s.runningSince ~= nil
   FarmModel.Bank(s, now)
   s.resumeOnLoad, s.lastSeen = true, now
-  debug("suspend #%s (was running: %s)", tostring(s.id), tostring(s.wasRunning))
+  debug("suspend #%s (was running: %s)", s.id, s.wasRunning)
 end
 
 local function finishStale(self, mine, s, now)
-  debug("stale #%s: last seen %ds ago", tostring(s.id), floor(now - (s.lastSeen or s.startedAt)))
+  debug("stale #%s: last seen %ds ago", s.id, floor(now - (s.lastSeen or s.startedAt)))
   local day, auto = FarmModel.DayLabel(s.startedAt), Rules.IsAuto(s)
   if finishMine(self, mine, "stale", s.lastSeen or s.startedAt) then
     say("farm session from %s was left open; it has been finished and saved.", day)
@@ -1172,7 +1174,7 @@ function Farm:Restore(now)
   s.wasRunning = nil
   mobSets[s] = FarmModel.MobSet(s)
   enqueueUnpriced(s)   -- the price queue is runtime-only: rebuild it; goLive arms the pass
-  debug("restore #%s: rule %d", tostring(s.id), rule)
+  debug("restore #%s: rule %d", s.id, rule)
   return rule
 end
 

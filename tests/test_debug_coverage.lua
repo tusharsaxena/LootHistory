@@ -20,7 +20,12 @@ local test, assertEqual, assertTrue = T.test, T.assertEqual, T.assertTrue
 local function capture(fn)
   local D = NS.DebugLog
   local lines, saved, savedAdd, savedFlag = {}, NS.Debug, D.Add, NS.State.debug
-  NS.Debug = function(tag, fmt, ...) lines[#lines + 1] = "[" .. tag .. "] " .. fmt:format(...) end
+  -- The sink stringifies every argument (the library's safeToString), so a raw nil or boolean is fine.
+  NS.Debug = function(tag, fmt, ...)
+    local args, n = { ... }, select("#", ...)
+    for i = 1, n do if type(args[i]) ~= "number" then args[i] = tostring(args[i]) end end
+    lines[#lines + 1] = "[" .. tag .. "] " .. fmt:format(unpack(args, 1, n))
+  end
   D.Add = function(_, tag, msg) lines[#lines + 1] = "[" .. tostring(tag) .. "] " .. tostring(msg) end
   NS.State.debug = true
   local ok, err = pcall(fn)
@@ -587,4 +592,262 @@ test("coverage: the farm session logs one [Farm] line per edge and none per gain
   assertEqual(count(lines, "[Farm] discard #2 (manual)"), 1, all)
   assertEqual(count(lines, "[Farm] refused: no session is open"), 1, all)
   assertEqual(count(lines, "[Farm]"), 8, "and nothing else, not one line for the gain: " .. all)
+end)
+
+-- ── the 2026-12-31 rows (docs/debug-coverage/2026-12-31/) ────────────────────────────────────
+
+local S = dofile("tests/ledger_support.lua")
+
+--- How many times addon file `file` calls string.format or table.concat during `fn`, with logging off:
+--- what a trace would build for a line nobody reads.
+local function built(file, fn)
+  local n, saved, flag = 0, {}, NS.State.debug
+  local function hook(tbl, name)
+    local real = tbl[name]
+    saved[#saved + 1] = { tbl, name, real }
+    tbl[name] = function(...)
+      local info = debug.getinfo(2, "S")
+      if info and (info.source or ""):find(file, 1, true) then n = n + 1 end
+      return real(...)
+    end
+  end
+  hook(string, "format"); hook(table, "concat")
+  NS.State.debug = false
+  local ok, err = pcall(fn)
+  NS.State.debug = flag
+  for _, h in ipairs(saved) do h[1][h[2]] = h[3] end
+  if not ok then error(err, 0) end
+  return n
+end
+
+local function inCombat(on) M.InCombatLockdown = function() return on end end
+
+test("coverage DC-1: a player's mail subject is never written; auction house mail's is", function()
+  -- red under: the old line, which wrote every subject whole.
+  local C = NS.Compat
+  local get, is = C.GetMailHeader, C.IsAuctionHouseMail
+  local function take(sender, subject, isAH)
+    C.GetMailHeader = function() return sender, subject end
+    C.IsAuctionHouseMail = function() return isAH end
+    return capture(function() NS.Attribution:StampMail(1); NS.Attribution:Consume() end)
+  end
+  local ok, err = pcall(function()
+    local own = table.concat(take("Friend", "private words", false), "\n")
+    assertTrue(own:find("[Mail] mail-take idx=1 sender=Friend -> MAIL", 1, true), own)
+    assertEqual(own:find("private words", 1, true), nil, own)
+    local ah = table.concat(take("Auction House", "Auction won: Ore", true), "\n")
+    assertTrue(ah:find("subject=Auction won: Ore -> AH", 1, true), ah)
+  end)
+  C.GetMailHeader, C.IsAuctionHouseMail = get, is
+  if not ok then error(err, 0) end
+end)
+
+test("coverage DC-2: the farm lines hand their arguments over raw, so logging off builds no text", function()
+  -- red under: tostring(...) around a debug argument, or the value total worked out before the gate.
+  local dc2 = { "Farm", "FarmAuto", "FarmAutoNotice", "FarmDetails", "FarmOffer", "FarmSessions", "Sim" }
+  for _, name in ipairs(dc2) do
+    local f = assert(io.open("modules/" .. name .. ".lua", "rb"))
+    local src = f:read("*a"); f:close()
+    local n = 0
+    for line in src:gmatch("[^\n]+") do
+      if line:match("^%s*debug%(") then
+        n = n + 1
+        assertEqual(line:find("tostring(", 1, true), nil, name .. ": " .. line)
+      end
+    end
+    assertTrue(n > 0, name .. " has no debug line to check")
+  end
+  local asked, real = 0, NS.FarmModel.Value
+  local g, F = NS.db.global, NS.Farm
+  local savedFarm = g.farm
+  NS.FarmModel.Value = function(...) asked = asked + 1; return real(...) end
+  g.farm = { nextId = 1, sessions = {} }
+  local ok, err = pcall(quietChat, function()
+    NS.State.debug = false
+    F:Start()
+    local before = asked
+    F:PauseVerb()
+    assertEqual(asked, before, "a pause works out no value")
+    F:Finish("manual", os.time())
+  end)
+  if F:Active() then F:Finish("manual", os.time()) end
+  NS.FarmModel.Value, g.farm = real, savedFarm
+  if not ok then error(err, 0) end
+end)
+
+S.case("coverage DC-3: the flush line names the rows, the refusals with their setting, and stays one line", function()
+  -- red under: `flush: N holder(s) changed` alone, which left "why did this loss write no row" open.
+  S.reset()
+  S.setBag(0, { [1] = { itemID = 501, link = "L501", count = 9 } }); M.__money = 10000
+  S.genesis()
+  local settings = NS.db.profile.settings
+  local lines = capture(function()
+    NS.db.profile.blacklist = { [502] = true }
+    settings.recordGold = false
+    S.setBag(0, { [1] = { itemID = 501, link = "L501", count = 7 }, [2] = { itemID = 502, link = "L502", count = 1 } })
+    M.__money = 5000
+    for _, p in ipairs({ "bags", "money" }) do S.R():MarkDirty(p) end
+    S.R():Flush()
+    if S.R()._holdSince then M.__now = M.__now + 60; S.R():Flush() end
+  end)
+  settings.recordGold, NS.db.profile.blacklist = true, {}
+  local all = table.concat(lines, "\n")
+  local flush = first(lines, "[Holdings] flush: 1 holder(s) changed; ")
+  assertTrue(flush, all)
+  assertEqual(count(lines, "[Holdings] flush:"), 1, all)
+  assertTrue(flush:find("OUT 501 x2 ", 1, true), flush)
+  assertTrue(flush:find("gold -5000 (recordGold off)", 1, true), flush)
+  assertTrue(flush:find("502 +1 (blacklist)", 1, true), flush)
+  local quiet = capture(function() for _ = 1, 50 do S.R():MarkDirty("bags"); S.R():Flush() end end)
+  assertEqual(count(quiet, "[Holdings]"), 0, "50 unchanged scans write nothing: " .. table.concat(quiet, "\n"))
+end)
+
+S.case("coverage DC-3: a long flush names ten rows and counts the rest, and logging off builds nothing", function()
+  -- red under: an uncut list, or a list built before the gate.
+  S.reset()
+  S.genesis()
+  local function fill(from)
+    local bag = {}
+    for i = 1, 14 do bag[i] = { itemID = from + i, link = "L" .. (from + i), count = 1 } end
+    S.setBag(0, bag)
+    S.R():MarkDirty("bags"); S.R():Flush()
+    if S.R()._holdSince then M.__now = M.__now + 60; S.R():Flush() end
+  end
+  local lines = capture(function() fill(700) end)
+  local flush = first(lines, "[Holdings] flush:")
+  assertTrue(flush and flush:find("+4 more", 1, true), table.concat(lines, "\n"))
+  assertEqual(built("modules/Reconciler.lua", function() fill(730) end), 0, "a scan that writes 28 rows, logging off")
+end)
+
+S.case("coverage DC-4: Forget this character says what it did, or why it refused", function()
+  -- red under: the silent NS.Reconciler:ForgetHolder.
+  S.reset(); S.genesis()
+  local alt = T.nameKey("Dcalt")
+  NS.Holdings:ApplyContainer(alt, "bags", { [5] = 1 }, {}, 1)
+  local lines = capture(function()
+    assertTrue(NS.Reconciler:ForgetHolder(alt))
+    NS.Reconciler:ForgetHolder(alt)
+    NS.Reconciler:ForgetHolder(S.me())
+    NS.Reconciler:ForgetHolder(NS.Constants.WARBAND_HOLDER)
+  end)
+  local all = table.concat(lines, "\n")
+  assertEqual(count(lines, "[Data] forgot " .. alt .. ": holdings yes, "), 1, all)
+  assertEqual(count(lines, "[Data] forget " .. alt .. " refused: nothing stored"), 1, all)
+  assertEqual(count(lines, "refused: current"), 1, all)
+  assertEqual(count(lines, "refused: warband"), 1, all)
+end)
+
+S.case("coverage DC-6: a scan held by combat says so once, and once when it ran", function()
+  -- red under: the silent combat hold; or a line per held event, or per pull that moved nothing.
+  S.reset()
+  S.setBag(0, { [1] = { itemID = 601, link = "L601", count = 3 } })
+  S.genesis()
+  local R = S.R()
+  NS.DebugForget("Holdings.held.combat")
+  local lines = capture(function()
+    inCombat(true)
+    for _ = 1, 5 do R:MarkDirty("bags"); R:Flush() end
+    M.__now = M.__now + 31
+    S.setBag(0, { [1] = { itemID = 601, link = "L601", count = 1 } })
+    inCombat(false)
+    R:Flush()
+  end)
+  local all = table.concat(lines, "\n")
+  assertEqual(count(lines, "[Holdings] scan held: combat"), 1, all)
+  assertEqual(count(lines, "[Holdings] held scan ran after 31 s (combat)"), 1, all)
+  local quiet = capture(function()
+    for _ = 1, 30 do
+      inCombat(true); R:MarkDirty("bags"); R:Flush()
+      inCombat(false); R:Flush()
+    end
+  end)
+  assertTrue(count(quiet, "[Holdings]") <= 2, "30 pulls that change nothing: " .. table.concat(quiet, "\n"))
+end)
+
+S.case("coverage DC-6: a scan held by a loading bank, and a login scan held by combat, each say when they end", function()
+  -- red under: either hold without its pair of lines.
+  S.reset()
+  local TAB2 = T.bagIndex("CharacterBankTab_2")
+  S.setBag(0, { [1] = { itemID = 191, link = "L191", count = 3 } })
+  S.genesis()
+  S.setBag(6, { [1] = { itemID = 7, link = "L7", count = 5 } })
+  S.setBag(TAB2, { [1] = { itemID = 8, link = "L8", count = 2 } })
+  local R = S.R()
+  local function closeBank() R:OnEvent("PLAYER_INTERACTION_MANAGER_FRAME_HIDE", NS.Compat.InteractionType("Banker")) end
+  S.show("Banker"); R:Flush(); closeBank()
+  local lines = capture(function()
+    M.__now = 200
+    M.__bags[TAB2], M.__bagSlots[TAB2] = nil, 0
+    S.show("Banker"); R:Flush(); R:Flush()
+    M.__now = 202
+    S.setBag(TAB2, { [1] = { itemID = 8, link = "L8", count = 2 } })
+    R:OnEvent("BAG_CONTAINER_UPDATE"); R:Flush()
+  end)
+  closeBank()
+  local all = table.concat(lines, "\n")
+  assertEqual(count(lines, "[Holdings] scan held: bank loading"), 1, all)
+  assertEqual(count(lines, "[Holdings] held scan ran after 2 s (bank loading)"), 1, all)
+  local started = R._sessionStarted
+  local login = capture(function()
+    inCombat(true); R:LoginScan(); R:LoginScan()
+    inCombat(false); R:LoginScan()
+  end)
+  R._sessionStarted = started
+  local text = table.concat(login, "\n")
+  assertEqual(count(login, "[Holdings] login scan held: combat"), 1, text)
+  assertEqual(count(login, "[Holdings] held login scan runs now, combat is over"), 1, text)
+end)
+
+S.case("coverage DC-6: a change held for its other half names it, and the pass that ends it says how long", function()
+  -- red under: the silent settle hold (R:DecideHold).
+  S.reset()
+  S.setBag(0, { [1] = { itemID = 801, link = "L801", count = 5 } })
+  S.genesis()
+  local R = S.R()
+  local lines = capture(function()
+    R.readable.mail = true
+    S.setBag(0, {})
+    R:MarkDirty("bags"); R:Flush(); R:Flush()
+    M.__now = M.__now + 30
+    R:Flush()
+  end)
+  R.readable.mail = nil
+  local all = table.concat(lines, "\n")
+  assertEqual(count(lines, "[Holdings] change held for its other half: 801 -5"), 1, all)
+  local flush = first(lines, "[Holdings] flush:")
+  assertTrue(flush and flush:find("; held 30.0 s", 1, true), all)
+end)
+
+test("coverage DC-6: login work and the key binding check held by combat say so once and when they end", function()
+  -- red under: NS.AfterOutOfCombat or the binding repair waiting without a word.
+  local real, after, frame = M.InCombatLockdown, NS.After, {}
+  NS.After = function(_, fn) frame[#frame + 1] = fn; return {} end
+  local ran = 0
+  local ok, err = pcall(function()
+    -- End whatever hold an earlier suite left behind, so the first line below is a new one.
+    inCombat(true); NS.AfterOutOfCombat(1, function() end); frame[1]()
+    inCombat(false); frame[1](); frame = {}
+    local lines = capture(function()
+      inCombat(true)
+      NS.AfterOutOfCombat(1, function() ran = ran + 1 end)
+      NS.AfterOutOfCombat(1, function() ran = ran + 1 end)
+      for _ = 1, 3 do local now = frame; frame = {}; for _, fn in ipairs(now) do fn() end end
+      inCombat(false)
+      local now = frame; frame = {}
+      for _, fn in ipairs(now) do fn() end
+    end)
+    local all = table.concat(lines, "\n")
+    assertEqual(ran, 2, all)
+    assertEqual(count(lines, "[State] login work held: combat"), 1, all)
+    assertEqual(count(lines, "[State] held login work runs now, combat is over"), 1, all)
+    NS.__bindingRepairDone = nil   -- once per session: an earlier suite's world entry took it
+    local keys = capture(function()
+      inCombat(true); NS.RepairBindingChords()
+      inCombat(false); M.__fireEvent("PLAYER_REGEN_ENABLED")
+    end)
+    assertEqual(count(keys, "[State] key binding check held: combat"), 1, table.concat(keys, "\n"))
+    assertEqual(count(keys, "[State] held key binding check ran: no key to move"), 1, table.concat(keys, "\n"))
+  end)
+  M.InCombatLockdown, NS.After = real, after
+  if not ok then error(err, 0) end
 end)

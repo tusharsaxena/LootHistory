@@ -82,9 +82,28 @@ end
 --- is a timer, not the PLAYER_REGEN_ENABLED handler). Every handle is NS.After's, so a stand-down
 --- cancels a held one with the rest. Returns the first handle.
 NS.COMBAT_RETRY = 2
+-- Whether the log has said a fight holds some of them: one [State] line when the first is held and one
+-- when the first of them runs (DC-6), never one per piece of work or per retry.
+local heldTold = false
+local function traceHeld(line)
+  if NS.State.debug and NS.Debug then NS.Debug("State", line) end
+end
+
 function NS.AfterOutOfCombat(delay, fn)
+  local held = false
   local function run()
-    if NS.Compat and NS.Compat.InCombatLockdown() then NS.After(NS.COMBAT_RETRY, run); return end
+    if NS.Compat and NS.Compat.InCombatLockdown() then
+      if not held then
+        if not heldTold then traceHeld("login work held: combat") end
+        held, heldTold = true, true
+      end
+      NS.After(NS.COMBAT_RETRY, run)
+      return
+    end
+    if held and heldTold then
+      heldTold = false
+      traceHeld("held login work runs now, combat is over")
+    end
     fn()
   end
   return NS.After(delay, run)
@@ -103,6 +122,7 @@ function NS.CancelDeferrals()
     live[h] = nil
     n = n + 1
   end
+  heldTold = false
   return n
 end
 

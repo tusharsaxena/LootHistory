@@ -245,15 +245,22 @@ local function repairCommand(command)
   return moved
 end
 
+-- The repair's [State] lines (DC-6): held for combat, and how many keys it moved. A check that finds
+-- every key in order says nothing, unless it had been held.
+local function traceRepair(line, ...)
+  if NS.State.debug and NS.Debug then NS.Debug("State", line, ...) end
+end
+
 --- Hold the repair for the combat edge (one target at most); answers 0, nothing moved yet.
 local function holdRepair()
   if repairTarget or not NS.NewBusTarget then return 0 end
   repairTarget = NS.NewBusTarget()
   if not repairTarget then return 0 end
+  traceRepair("key binding check held: combat")
   NS.SafeRegisterEvent(repairTarget, "PLAYER_REGEN_ENABLED", function()
     NS.DropBindingRepair()
     if NS.AddonIsOff and NS.AddonIsOff() then return end   -- stood down since: the next login repairs
-    NS.RepairBindingChords()
+    if NS.RepairBindingChords() == 0 then traceRepair("held key binding check ran: no key to move") end
   end, NS.RejectedEvents)
   return 0
 end
@@ -274,7 +281,10 @@ function NS.RepairBindingChords()
   NS.__bindingRepairDone = true
   local moved = 0
   for _, b in ipairs(NS.BINDINGS) do moved = moved + repairCommand(b.command) end
-  if moved > 0 then SaveBindings(GetCurrentBindingSet()) end
+  if moved > 0 then
+    SaveBindings(GetCurrentBindingSet())
+    traceRepair("key bindings: %d moved to the client's key order", moved)
+  end
   return moved
 end
 

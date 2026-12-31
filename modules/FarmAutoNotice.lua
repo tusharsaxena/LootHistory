@@ -248,7 +248,7 @@ toast = NS.NewToast({
 function FN:Show(s, info)
   toast:Remove(NS.TOAST_PREVIEW)
   toast:Show({ s = s, info = info, sim = simulated() }, { key = s })
-  debug("notice shown for #%s", tostring(s.id))
+  debug("notice shown for #%s", s.id)
 end
 
 --- Session `s` is over, or the player's own now: its card goes.

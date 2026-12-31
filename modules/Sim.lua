@@ -198,7 +198,7 @@ function Host.OnRealEvent(row, event, ...)
   -- a real pull locks and holds them whatever order the world watch's own combat stop runs in.
   if row and row.target == "toasts" then return false end
   if interferes(event, ...) then
-    debug("real %s: stopping, then recording it live", tostring(event))
+    debug("real %s: stopping, then recording it live", event)
     sim:Stop("world")
     return false
   end
@@ -462,7 +462,7 @@ local STOP_STEPS = {
   end,
   announce,
   function(s, reason)
-    debug("simulation stopped (%s): %d events, %d rows", tostring(reason), s.events or 0, s.lhRows or 0)
+    debug("simulation stopped (%s): %d events, %d rows", reason, s.events or 0, s.lhRows or 0)
     -- The diagnostics report's `last stop` (modules/Diagnostics.lua): the reason and what it ended.
     Host.lastStop = { reason = tostring(reason), events = s.events or 0, rows = s.lhRows or 0,
       hooks = Host.counts and Host.counts.hooks or 0 }

@@ -265,7 +265,7 @@ end
 --- The zone filter's pick (nil: All zones).
 function FP:SetSessionsZone(zone)
   FP.sessionsZone = (zone ~= nil and zone ~= ALL_ZONES) and zone or nil
-  debug("farm sessions zone -> %s", tostring(FP.sessionsZone))
+  debug("farm sessions zone -> %s", FP.sessionsZone)
   self:RefreshSessions()
 end
 

@@ -2331,6 +2331,29 @@ close fades it out. Settings → General → **Window** → **Fade windows and d
 at once. Fail: a library window that ignores the Window tab, or a Lua error.
 Result: pass (owner-marked 2026-12-16)
 
+**DIAG-35. A mail's subject stays private (DC-1).** Client: both. `/lh debug on`, then take an item from a
+mail another player sent and one from auction house mail → two `[Mail] mail-take` lines: the player's one
+ends `sender=<name> -> MAIL` with no subject, the auction house one carries `subject=<text> -> AH`.
+Fail: the words another player wrote anywhere in the console.
+Result:
+
+**DIAG-36. The scan line says what it wrote and what it refused (DC-3).** Client: both. `/lh debug on`,
+**Record gold** off, then sell an item to a vendor → one `[Holdings] flush: 1 holder(s) changed; rows: OUT
+<item id> x1 SELL; refused: gold +<copper> (recordGold off)` line. Turn the setting on again, sell another → the gold
+is named under `rows:`. Stand still for a minute → no more `[Holdings]` lines.
+Result:
+
+**DIAG-37. Forget this character leaves a line (DC-4).** Client: both. `/lh debug on`, History window →
+Holdings → right-click an old character → **Forget this character** and confirm → one `[Data] forgot
+<name>: holdings yes, <n> day cells` line. Fail: no line, or a character name you did not pick.
+Result:
+
+**DIAG-38. A wait names what it waits for (DC-6).** Client: both. `/lh debug on`, start a fight and loot or
+use an item in it, end the fight → `[Holdings] scan held: combat` once during the fight and `held scan ran after
+<n> s (combat)` once after it. Pull several more times without gaining anything → no line per pull. `/reload`
+in a fight with logging turned on at once → each `held: combat` line has its closing line after the fight.
+Result:
+
 ## Ledger and holdings
 
 The timeline ledger's Phase 1 (spec `docs/superpowers/specs/2026-10-06-timeline-ledger-design.md`).
@@ -6342,6 +6365,9 @@ FOREVER-16 changed in those words only, which SIM-24 and TM-8 read, so their pas
 
 Added by the settings review of 2026-12-31 (docs/settings/2026-12-31/), awaiting the owner, new, on both clients:
 PANEL-37, PANEL-38, FARM-91, FARM-92, TIP-33, TIP-34, GOLD-21, TOAST-44 and TOAST-45.
+
+Added by the debug coverage review of 2026-12-31 (docs/debug-coverage/2026-12-31/), awaiting the owner, new, on both
+clients: DIAG-35 to DIAG-38.
 
 ## Release load check
 

@@ -285,7 +285,7 @@ end
 
 --- Hide a shown offer, unanswered (the player left the instance, the switch went off, a stand-down).
 function FO:Hide()
-  if self._shown then debug("offer hidden unanswered (instance %s)", tostring(self._shown.id)) end
+  if self._shown then debug("offer hidden unanswered (instance %s)", self._shown.id) end
   hidePopup(self)
 end
 
@@ -295,7 +295,7 @@ function FO:Answer(data, accepted)
   self._shown = nil
   if type(data) ~= "table" then return end
   self:Record(data.id)
-  debug("offer %s (instance %s): %s", data.what, tostring(data.id), accepted and "accepted" or "declined")
+  debug("offer %s (instance %s): %s", data.what, data.id, accepted and "accepted" or "declined")
   if not accepted then return end
   local F = NS.Farm
   if data.what == "replace" and F:Active() then F:FinishVerb() end
@@ -309,12 +309,12 @@ end
 local function show(self, what, id, name)
   local f = self:Window()
   if not f then
-    debug("offer not drawn (instance %s): asks again on the next settled read", tostring(id))
+    debug("offer not drawn (instance %s): asks again on the next settled read", id)
     return false
   end
   local shape = FO.SHAPES[what]
   self._shown = { id = id, what = what, name = name }
-  debug("offer %s (instance %s, %s)", what, tostring(id), tostring(name))
+  debug("offer %s (instance %s, %s)", what, id, name)
   f.text:SetText(L[shape.text]:format(name))
   f.accept.text:SetText(L[shape.accept])
   f.cancel.text:SetText(L[shape.cancel])

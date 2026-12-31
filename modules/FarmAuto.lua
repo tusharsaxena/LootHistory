@@ -177,7 +177,7 @@ local function start(self, st)
   if not s then return end
   NS.Farm:Replay(s, held)
   s.lootZone = st.home or s.lootZone
-  debug("auto start #%s: %d loots in %d s, %d events replayed", tostring(s.id), st.n, st.sec, #held)
+  debug("auto start #%s: %d loots in %d s, %d events replayed", s.id, st.n, st.sec, #held)
   self:Announce("start", s, info)
 end
 

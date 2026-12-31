@@ -632,16 +632,21 @@ function Attribution:OnTradeAcceptUpdate(_, playerAccepted, targetAccepted)
   end
 end
 
+-- The [Mail] line. The subject is written for auction house mail alone, where the client words it and it
+-- explains the verdict: a player's subject is private words no bug report needs (debug-logging-§8, DC-1).
+local function traceMail(mailIndex, sender, subject, isAH)
+  if not (NS.State.debug and NS.Debug) then return end
+  if isAH then NS.Debug("Mail", "mail-take idx=%s sender=%s subject=%s -> AH", mailIndex, sender, subject)
+  else NS.Debug("Mail", "mail-take idx=%s sender=%s -> MAIL", mailIndex, sender) end
+end
+
 -- Taking a mail attachment. Auction-House mail (won auctions, expired/canceled returns) is
 -- attributed to AH; everything else to MAIL. The mail's sender/subject decides (locale-independent
 -- via global strings — see Compat.IsAuctionHouseMail).
 function Attribution:StampMail(mailIndex)
   local sender, subject = NS.Compat.GetMailHeader(mailIndex)
   local isAH = NS.Compat.IsAuctionHouseMail(sender, subject)
-  if NS.State.debug and NS.Debug then
-    NS.Debug("Mail", "mail-take idx=%s sender=%s subject=%s -> %s",
-      tostring(mailIndex), tostring(sender), tostring(subject), isAH and "AH" or "MAIL")
-  end
+  traceMail(mailIndex, sender, subject, isAH)
   local source = isAH and Constants.SourceType.AH or Constants.SourceType.MAIL
   self:Stamp(source, nil, Constants.Confidence.CERTAIN, isAH and "mail-ah" or "mail-take")
 end

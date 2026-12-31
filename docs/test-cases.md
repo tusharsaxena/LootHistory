@@ -3297,7 +3297,7 @@ Total.
 - probe: a reputation or appearance event is kept with its arguments (P13)
 - probe: P.EVENTS ends with the five P13 events and the gain feed's four, and docs/forever-probes.md names every probe event
 
-### test_debug_coverage.lua (25)
+### test_debug_coverage.lua (34)
 
 - coverage: each latch edge is the library's one [Lifecycle] line plus the host's one [State] line
 - coverage: a stand-up with logging off holds its dependency line, and `debug on` writes it after [Init]
@@ -3324,6 +3324,15 @@ Total.
 - coverage: test mode's start, combat stop and refusal are one [Table] line each
 - coverage: a refused simulation start is one [Sim] line with logging on, and none with it off
 - coverage: the farm session logs one [Farm] line per edge and none per gain
+- coverage DC-1: a player's mail subject is never written; auction house mail's is
+- coverage DC-2: the farm lines hand their arguments over raw, so logging off builds no text
+- coverage DC-3: the flush line names the rows, the refusals with their setting, and stays one line
+- coverage DC-3: a long flush names ten rows and counts the rest, and logging off builds nothing
+- coverage DC-4: Forget this character says what it did, or why it refused
+- coverage DC-6: a scan held by combat says so once, and once when it ran
+- coverage DC-6: a scan held by a loading bank, and a login scan held by combat, each say when they end
+- coverage DC-6: a change held for its other half names it, and the pass that ends it says how long
+- coverage DC-6: login work and the key binding check held by combat say so once and when they end
 
 ### test_dispatch.lua (11)
 
@@ -4697,7 +4706,7 @@ Total.
 | test_perf.lua | 7 |
 | test_diagnostics.lua | 25 |
 | test_probe.lua | 20 |
-| test_debug_coverage.lua | 25 |
+| test_debug_coverage.lua | 34 |
 | test_dispatch.lua | 11 |
 | test_farm.lua | 40 |
 | test_farm_offer.lua | 32 |
@@ -4748,4 +4757,4 @@ Total.
 | test_lizard_sighted.lua | 9 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **4051** |
+| **Total** | **4060** |
