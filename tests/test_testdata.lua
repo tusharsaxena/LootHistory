@@ -819,10 +819,11 @@ test("TestData: When you earn gold has hours from each part of the sample's thre
 end)
 
 test("Test mode: the gold pages draw the sample, and the broker and the saved record never do", function()
-  withStores(function()
+  -- Mid-month on a frozen clock: Gold Insights opens on This month, and on the 1st that has one day to list.
+  withUtcClock(daysFromCivil(2026, 10, 15) * 86400 + 15 * 3600, function() withStores(function()
     local g, B = NS.db.global, NS.Browser
     local saved = { g.goldDaily, g.goldSince, g.goldSession, g.goldZero }
-    g.goldDaily, g.goldSince, g.goldSession, g.goldZero = {}, NS.Ledger.DayKey(os.time()), nil, nil
+    g.goldDaily, g.goldSince, g.goldSession, g.goldZero = {}, NS.Ledger.DayKey(T.mocks.time()), nil, nil
     local real = NS.Util.DeepCopy(g.goldDaily)
     local texts, object = {}, NS.GoldBroker.object
     NS.GoldBroker.object = setmetatable({}, { __newindex = function(_, _, v) texts[#texts + 1] = v end })
@@ -846,5 +847,5 @@ test("Test mode: the gold pages draw the sample, and the broker and the saved re
     NS.GoldBroker.object = object
     g.goldDaily, g.goldSince, g.goldSession, g.goldZero = saved[1], saved[2], saved[3], saved[4]
     if not ok then error(err, 0) end
-  end)
+  end) end)
 end)
