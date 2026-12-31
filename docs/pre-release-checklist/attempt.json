@@ -816,6 +816,22 @@
       "answer": "yes, as recommended",
       "date": "2026-12-31",
       "applied": false
+    },
+    {
+      "id": "LH-112",
+      "asked_by": "audit",
+      "apply_in": "fixes",
+      "kind": "code",
+      "question": "Write the missing summary file for the LibKa0s v1.152.0 update record too (05_EXECUTION_PLAN.md row E10, audit-review-history, a MUST graded Low)?",
+      "evidence": "docs/revendor/2026-12-31-v1.152.0/01_DELTA.md:1",
+      "before": "The v1.152.0 record under docs/revendor/ has no 05_SUMMARY.md. It was written after you approved the same fix for three older records (LH-109).",
+      "after": "It has one, marked as added later. No existing file changes.",
+      "recommendation": "Yes. Docs only, done together with the three you already approved.",
+      "changes_files": true,
+      "blocks_release": false,
+      "answer": null,
+      "date": null,
+      "applied": false
     }
   ],
   "version": {
