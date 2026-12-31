@@ -1022,6 +1022,6 @@ test("Schema: the Farm Activity rows are §6's fourteen, then Hide lines that re
     .. "Experience gained | Skill-ups | New appearances | Currencies gained | Deaths | Hide lines that read 0")
   local looks = S:FindRow("settings.farm.activity.looks")
   assertEqual(table.concat(looks.clients or {}, ","), "retail", "New appearances is Retail's only")
-  assertEqual(S:FindRow("settings.farm.activity.deaths").tooltip, "Your own deaths.")
+  assertEqual(S:FindRow("settings.farm.activity.deaths").tooltip, "Shows how many times you died. Default: off.")
   assertTrue(S:FindRow("settings.farm.activity.mobs").tooltip:find("no reliable kill count", 1, true) ~= nil)
 end)

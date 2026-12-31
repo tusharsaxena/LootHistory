@@ -58,11 +58,11 @@ local function generalRows(out)
     out[#out + 1] = row("General", leaf, spec)
   end
   r(SF.SESSION_SUBGROUP, "pauseOnAFK", { type = "bool", widget = "CheckBox", label = "Pause when AFK",
-    tooltip = "Stops the clock while you are flagged AFK and starts it again when the flag clears." })
+    tooltip = "Stops the clock while you are flagged AFK and starts it again when the flag clears. Default: on." })
   r(SF.SESSION_SUBGROUP, "idleMinutes", { type = "number", widget = "Slider", min = 0, max = 30, step = 1,
     label = "Pause after idle (minutes, 0 = off)",
     tooltip = "Stops the clock after this many minutes without a gain, and takes those minutes off the "
-      .. "clock. Your next gain or Resume starts it again." })
+      .. "clock. Your next gain or Resume starts it again. Default: 5 minutes." })
   r(SF.PANEL_SUBGROUP, "showPanelOnStart", { type = "bool", widget = "CheckBox", label = "Show the panel when a session starts",
     tooltip = "Opens the farm panel when you start a session. Sessions that start by themselves follow Open "
       .. "the farm panel too on the Auto start tab. Default: on." })
@@ -71,8 +71,8 @@ local function generalRows(out)
   -- controls Lock frame row (lock all), whose box redraws when this moves.
   r(SF.PANEL_SUBGROUP, "panel.locked", { type = "bool", widget = "CheckBox", default = PD.settings.farm.panel.locked,
     label = "Lock the farm panel",
-    tooltip = "Keep the farm panel and the Session windows where they are. Lock frame (the General "
-      .. "page > Master controls) locks every part of the addon at once.",
+    tooltip = "Stop the farm panel and the Session windows being dragged or resized. Lock frame on the General "
+      .. "page > Master controls locks every part of the addon at once. Default: off.",
     onChange = function(v)
       if NS.FarmPanel and NS.FarmPanel.PaintLockMark then NS.FarmPanel:PaintLockMark() end
       if NS.SyncResizeGrips then NS.SyncResizeGrips() end   -- the Details grip hides while locked (R8B-GRIP)
@@ -82,17 +82,18 @@ local function generalRows(out)
   -- The HUD's Gross / Net switch (feedback round F2): the panel's switch writes this row through
   -- Schema:Set, and the HUD, the Sessions list and the summary all read it. The retired Headline
   -- value (F3) has no row: the HUD shows vendor and AH value side by side, the lists rank by AH value.
-  r(SF.PANEL_SUBGROUP, "hudBasis", { type = "string", widget = "Dropdown", values = SF.BASIS_OPTIONS, label = "Show in the HUD",
+  r(SF.PANEL_SUBGROUP, "hudBasis", { type = "string", widget = "Dropdown", values = SF.BASIS_OPTIONS, label = "Gross or net values",
     tooltip = "Whether the farm panel's Vendor value and Auction value boxes, the Sessions list and the "
       .. "summary take costs off (Net) or not (Gross). The panel's Gross / Net switch sets this too. Net "
-      .. "needs Track holdings and losses and Record gold (the General page > Capture)." })
+      .. "needs Track holdings and losses and Record gold (the General page > Capture). Default: Gross." })
   -- The sessions list's price (#53): its Vendor / AH switch writes this row through Schema:Set, and
   -- its totals, rates, headers and stars read it. With no AH source loaded, an item's AH value is its
   -- vendor price (FarmModel.Totals, F8), so AH never reads lower than Vendor.
   r(SF.PANEL_SUBGROUP, "sessionsPrice", { type = "string", widget = "Dropdown", values = SF.PRICE_OPTIONS,
     label = "Sessions list price",
     tooltip = "Which price the Sessions list values items at: the vendor's, or the auction house's. An "
-      .. "item with no AH price counts at its vendor price. The list's Vendor / AH switch sets this too." })
+      .. "item with no AH price counts at its vendor price. The list's Vendor / AH switch sets this too. "
+      .. "Default: AH." })
   -- The panel's own display (settings review 2026-12-31): it is the one window that stays up while you
   -- play, so it takes a scale, an opacity and a combat rule of its own. FP:OnChromeChanged applies all three.
   local function display(leaf, spec)
@@ -198,9 +199,9 @@ SF.AUTO = {
       "on", SF.NEEDS_KINDS, kindsOff },
   } },
   { SF.ENDING_SUBGROUP, {
-    { "auto.endIdle", "End after idle (minutes)", "Ends an automatic session after this many minutes without a "
+    { "auto.endIdle", "End after idle (minutes, 0 = never)", "Ends an automatic session after this many minutes without a "
       .. "gain, dated from the last one. 0 never ends it.", "15 minutes", SF.NEEDS_AUTO, autoOff, { 0, 60 } },
-    { "auto.shortest", "Shortest automatic session kept (minutes)", "An automatic session in the open world "
+    { "auto.shortest", "Minimum session kept (minutes, 0 = all)", "An automatic session in the open world "
       .. "with less time on its clock is not saved. 0 keeps them all. One you finish yourself is always kept.",
       "5 minutes", SF.NEEDS_AUTO, autoOff, { 0, 30 } },
     { "auto.split", "New session in each zone", "Three loots in a row in another zone end an automatic "
@@ -209,7 +210,7 @@ SF.AUTO = {
   { SF.NOTICE_SUBGROUP, {
     { "auto.notice", "Show a notice", "Shows a small notice when a session starts by itself, with Stop and "
       .. "Open panel on it.", "on", SF.NEEDS_AUTO, autoOff },
-    { "auto.noticeSec", "Seconds on screen", "How long the notice stays. It waits while your mouse is over it.",
+    { "auto.noticeSec", "Notice duration (seconds)", "How long the notice stays. It waits while your mouse is over it.",
       "8 seconds", SF.NEEDS_AUTO .. " Needs Show a notice.", noticeOff, { 3, 30 } },
     { "auto.chat", "Say it in chat", "Prints a chat line when an automatic session starts, ends or moves to a "
       .. "new zone.", "on", SF.NEEDS_AUTO, autoOff },
@@ -263,20 +264,21 @@ SF.ACTIVITY = {
   { "skill", "Skill-ups", "Shows the profession skill-ups you gained." },
   { "looks", "New appearances", "Shows the appearances you collected for the first time.", true },
   { "currency", "Currencies gained", "Shows how much currency you gained, every currency together." },
-  { "deaths", "Deaths", "Your own deaths." },
+  { "deaths", "Deaths", "Shows how many times you died." },
 }
 
 local function activityRows(out)
   local defaults = PD.settings.farm.activity
   for _, a in ipairs(SF.ACTIVITY) do
     out[#out + 1] = row("Activity", "activity." .. a[1], { type = "bool", widget = "CheckBox",
-      default = defaults[a[1]], label = a[2], tooltip = a[3],
+      default = defaults[a[1]], label = a[2],
+      tooltip = a[3] .. " Default: " .. (defaults[a[1]] and "on." or "off."),
       clients = a[4] and C.FEATURE_CLIENTS.appearances or nil })
   end
   out[#out + 1] = row("Activity", "hideZero", { type = "bool", widget = "CheckBox",
     default = farmDefault("hideZero"), label = "Hide lines that read 0",
     tooltip = "The panel and the summary leave out an activity line while it reads 0. The Details window "
-      .. "still lists it." })
+      .. "still lists it. Default: off." })
 end
 
 --- Every Farm row, General, Auto start, then Activity. A fresh array (settings/Schema.lua appends it once, at its

@@ -240,7 +240,7 @@ None of this touches a session the player started or took over.
   loot. A loot back in the session's own zone, or in a third zone, starts the count over, so farming along a
   zone border stays one session. Travel alone never does, nor does a zone the client has not read or an instance. The
   registrations stay up from one session to the next, and **Open the farm panel too** is not asked again.
-- **Shortest kept.** An open-world one under **Shortest automatic session kept** (5) active minutes is
+- **Shortest kept.** An open-world one under **Minimum session kept** (5) active minutes is
   dropped, whatever ended it, with a debug line and nothing in chat. An instance's is kept if anything was gained.
 - **Finish by hand** keeps it however short, as the player's (`owned`).
 
@@ -261,7 +261,7 @@ started shows none of this. The words are `FarmAutoRules.StartedText` (*Automati
 
 `FarmAuto:Announce` is the one seam; `modules/FarmAutoNotice.lua` is behind it. Each output has its own switch.
 
-- **The notice** (**Show a notice**, **Seconds on screen**): one 380 x 76 card on `LibKa0s-Toast-1.0`
+- **The notice** (**Show a notice**, **Notice duration (seconds)**): one 380 x 76 card on `LibKa0s-Toast-1.0`
   (`core/ToastSetup.lua`) at a start, never at a split or an end. *Farm session started*, the zone or the
   instance, then `3 loots in 2 minutes` or the instance's kind (*Dungeon*). Hovering holds it. **Open panel** shows the farm
   panel, **Stop** is `FarmAuto:Stop`, and the library's close mark and right-click take only the card. It
@@ -531,8 +531,8 @@ The companion panel opens on a **HUD** (`modules/FarmHud.lua`): the zone, a stat
 Net** switch, two boxes, **Vendor value** and **Auction value**, each the session total large and its
 per-hour rate small, and four chips, Elapsed and Mobs, then Items and XP. Money looted counts in both boxes
 (Vendor value is money plus items at their vendor price, Auction value money plus items at their AH
-price), and Net takes the costs off both. The switch is the `settings.farm.hudBasis` row (Show in the
-HUD on the Farm page, `gross` by default), written through `Schema:Set`; the HUD, the sessions list's
+price), and Net takes the costs off both. The switch is the `settings.farm.hudBasis` row (Gross or net
+values on the Farm page, `gross` by default), written through `Schema:Set`; the HUD, the sessions list's
 totals, rates and best-per-zone star, the summary and the finish chat line follow it. The old
 headline, its rate badge and the **Headline value** setting are retired (F3): schema v17 moved a
 stored Headline basis to `hudBasis` and dropped the stored value, the sessions list and the summary

@@ -9,7 +9,7 @@ local NS = T.NS
 local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
 
 -- The pages this suite reads. Master controls, the skin and the composed blocks are the library's rows.
-local PAGES = { General = true, Tooltip = true, Toasts = true }
+local PAGES = { General = true, Tooltip = true, Toasts = true, Farm = true, Gold = true }
 -- Rows whose default no number, word or list entry names, with the words they use.
 local SAID = {
   ["settings.excludedSources"] = "every source ticked",
@@ -134,6 +134,14 @@ test("Settings words: the Toasts page's renamed rows on every feed, and the tail
   -- Each feed says its own default, not the first feed's.
   assertTrue(tip("grow"):find("Default: Up.", 1, true) ~= nil)
   assertTrue(NS.Schema:FindRow("settings.toasts.feeds.progress.grow").tooltip:find("Default: Down.", 1, true) ~= nil)
+end)
+
+test("Settings words: the Farm page's renamed rows", function()
+  -- red under: the old labels back.
+  labels{ ["settings.farm.hudBasis"] = "Gross or net values",
+    ["settings.farm.auto.endIdle"] = "End after idle (minutes, 0 = never)",
+    ["settings.farm.auto.shortest"] = "Minimum session kept (minutes, 0 = all)",
+    ["settings.farm.auto.noticeSec"] = "Notice duration (seconds)" }
 end)
 
 test("Settings words: the page Defaults buttons say what they restore", function()

@@ -690,7 +690,7 @@ end
 
 -- Why the automatic session `s` is not kept (LH#61), its clock banked, or nil: nothing was gained in it,
 -- unless finished by hand (its log alone would keep it, F6: walking out of an instance writes a pause
--- line), or it is under Shortest automatic session kept.
+-- line), or it is under Minimum session kept.
 local function unkept(s, reason)
   if reason ~= "manual" and Rules.IsAuto(s) and s.lastGainAt == nil then return "nothing was gained" end
   if not Rules.Keeps(s, reason, AUTO_OPTS.shortest) then return "under the shortest kept" end

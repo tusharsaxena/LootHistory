@@ -517,7 +517,7 @@ test("Farm page: the strip is General, Auto start, then Activity, each drawing i
   assertEqual(#ctx.__tabLayout.buttons, 3, "three tabs")
   assertEqual(table.concat(NS.SchemaFarm.TABS, ","), "General,Auto start,Activity")
   assertEqual(ctx.activeTab, "General", "General first")
-  assertTrue(findByLabel(created, "Show in the HUD") ~= nil, "General draws Show in the HUD")
+  assertTrue(findByLabel(created, "Gross or net values") ~= nil, "General draws Gross or net values")
   assertTrue(findByLabel(created, "Headline value") == nil, "and no retired Headline value (F3)")
   assertTrue(findByLabel(created, "Sessions kept per character (0 = all)") == nil, "and no cap")
   assertTrue(findByLabel(created, "Mobs looted") == nil, "but no activity line")
@@ -525,7 +525,7 @@ test("Farm page: the strip is General, Auto start, then Activity, each drawing i
   local auto = clickTab(panel, ctx, 2)
   assertEqual(ctx.activeTab, "Auto start")
   for _, label in ipairs({ "Start farm sessions automatically", "Loots before starting", "Dungeons",
-                           "End after idle (minutes)", "Seconds on screen", "Open the farm panel too" }) do
+                           "End after idle (minutes, 0 = never)", "Notice duration (seconds)", "Open the farm panel too" }) do
     assertTrue(findByLabel(auto, label) ~= nil, "Auto start draws " .. label)
   end
   local act = clickTab(panel, ctx, 3)

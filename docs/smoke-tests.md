@@ -4174,7 +4174,7 @@ instance, or a Start session button left up that does nothing. Result: owner rep
 
 **FARM-24. The Instances switches.** Client: both. On Farm → General two headings show, each once:
 **Session** (Pause when AFK | Pause after idle) and **Farm panel** (Show
-the panel when a session starts | Lock the farm panel, then Show in the HUD). The five offer rows are on
+the panel when a session starts | Lock the farm panel, then Gross or net values). The five offer rows are on
 Farm → **Auto start**, under **Instances**. With **Start farm sessions automatically** off, untick
 **Offer a farm session in instances** → the four kind rows gray out and their tooltips end *Needs Offer a
 farm session in instances or Start in instances without asking.*;
@@ -4206,7 +4206,7 @@ drawn over another. Result: owner reported pass (2026-12-25)
 
 **FARM-27. Gross / Net (F2, F3).** Client: both. With a repair or a vendor buy in the session, click
 **Net** on the HUD → it reads pressed, both boxes fall by the Costs total, and Settings › Farm ›
-General › **Show in the HUD** reads Net; set it back to Gross there → the HUD switch follows. Open the
+General › **Gross or net values** reads Net; set it back to Gross there → the HUD switch follows. Open the
 Sessions list → its totals and rates follow the same choice. The page has no **Headline value** row.
 After the update a profile that had **Headline** on Net opens on Net. Fail: one box moving and not the
 other, the setting and the switch disagreeing, or Headline value still on the page. Result: owner reported pass (2026-12-25)
@@ -4730,7 +4730,7 @@ Result: owner reported pass (2026-12-25)
 **Out in the world**, **Instances**, **Ending** and **Notice**, two rows to a line, *Start farm sessions
 automatically* beside *Kills* at the top. On a new profile it is ticked. Untick it →
 every row is gray except it, **Offer a farm session in instances** and the offer's four kinds. Tick it again →
-the rows light up at once. Untick **Show a notice** → *Seconds on screen* alone grays. Untick both **Start
+the rows light up at once. Untick **Show a notice** → *Notice duration (seconds)* alone grays. Untick both **Start
 in instances without asking** and **Offer a farm session in instances** → the four kinds gray out; tick
 either → they light up. Hover each row → it says its default, then what it needs. The page's **Defaults**
 puts every row back. Fail: a row gray with its parent on or live with it off, a tooltip without its
@@ -4760,8 +4760,8 @@ the dungeon → the panel reads *Paused: left the instance*. Return within 5 min
 and stay out 6 minutes → it ends, dated from when you left. Fail: a new session on return.
 Result: pass (owner-marked 2026-12-29)
 
-**FARM-79. It ends when you stop (LH#61).** Client: both. Set **End after idle** to 1 and **Shortest
-automatic session kept** to 0. Let a session start, then stand still → within about 90 seconds it ends,
+**FARM-79. It ends when you stop (LH#61).** Client: both. Set **End after idle** to 1 and **Minimum
+session kept** to 0. Let a session start, then stand still → within about 90 seconds it ends,
 and its length stops at your last loot. Put both settings back. Fail: the idle minute is in the total.
 Result: pass (owner-marked 2026-12-29)
 
@@ -4838,6 +4838,13 @@ the Sessions list and the History window do not. **Farm panel opacity** to 50% �
 combat** and pull something → the panel goes and comes back after the fight, the clock having run on. Close the panel,
 fight again → it stays closed. Set all three back. **Fail:** another window changed, the clock stopped, a closed panel
 came back, or a Lua error in combat. Result:
+
+**FARM-92. The Farm page's words (settings review 2026-12-31).** Client: both. `/lh config` → Farm. Hover every control
+on **General**, **Auto start** and **Activity**. **Expected:** each tooltip says what the control does, then *Default:
+<value>.*, then what it needs. General has **Gross or net values**; Auto start has **End after idle (minutes, 0 =
+never)**, **Minimum session kept (minutes, 0 = all)** and **Notice duration (seconds)**, each on one line. Set **Gross
+or net values** to Net → the panel's switch follows. **Fail:** a label cut or on two lines, a tooltip with no default or
+a wrong one, or a value that moved on update. Result:
 
 ## Simulator
 
@@ -6334,7 +6341,7 @@ Bat) and the farm sample holds nine sessions (was eight): SIM-5, SIM-20, FARM-67
 FOREVER-16 changed in those words only, which SIM-24 and TM-8 read, so their passes stand.
 
 Added by the settings review of 2026-12-31 (docs/settings/2026-12-31/), awaiting the owner, new, on both clients:
-PANEL-37, PANEL-38, FARM-91, TIP-33, TIP-34, GOLD-21, TOAST-44 and TOAST-45.
+PANEL-37, PANEL-38, FARM-91, FARM-92, TIP-33, TIP-34, GOLD-21, TOAST-44 and TOAST-45.
 
 ## Release load check
 

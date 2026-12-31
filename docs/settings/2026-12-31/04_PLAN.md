@@ -73,9 +73,9 @@ Every other tab keeps the counts of `01_INVENTORY.md`. Only Farm > Activity stay
 | D-9 | SR-22 and SR-23 | fix | settings/SchemaToasts.lua | test_settings_words | TOAST-45 | done | |
 | D-10 | SR-24 and SR-25 | fix | settings/SchemaToasts.lua | test_settings_words | TOAST-45 | done | |
 | D-11 | SR-26 to SR-29 | fix | settings/SchemaToasts.lua, modules/ToastLayout.lua | test_settings_words | TOAST-45 | done | |
-| D-12 | SR-30 and SR-31 | fix | | | | open | |
-| D-13 | SR-32 to SR-34 | fix | | | | open | |
-| D-14 | SL-1, SR-35 and SR-36 | fix | | | | open | |
+| D-12 | SR-30 and SR-31 | fix | settings/SchemaFarm.lua | test_settings_words | FARM-92 | done | |
+| D-13 | SR-32 to SR-34 | fix | settings/SchemaFarm.lua | test_settings_words | FARM-92 | done | |
+| D-14 | SL-1, SR-35 and SR-36 | fix | settings/SchemaFarm.lua, docs/settings-panel.md | test_settings_words | FARM-92 | done | |
 | D-15 | SC-1 | build | core/Util.lua, core/Constants.lua, settings/SchemaGeneral.lua, defaults/Profile.lua, modules/BrowserTable.lua, modules/BrowserChrome.lua, the farm, Timeline and Insights texts, modules/Export.lua | tests/test_formats.lua, tests/test_profiles.lua | PANEL-37 | done | |
 | D-16 | SC-2 | build | modules/FarmPanel.lua, modules/BrowserChrome.lua, settings/SchemaFarm.lua, defaults/Profile.lua | tests/test_farm_panel.lua | FARM-91 | done | |
 | D-17 | SC-3 | build | modules/HoldingsTip.lua, settings/SchemaTooltip.lua, defaults/Profile.lua | tests/test_holdings_tip.lua | TIP-33 | done | |
