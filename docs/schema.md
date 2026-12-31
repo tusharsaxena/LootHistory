@@ -100,12 +100,12 @@ db.profile = {
       hudBasis = "gross", pauseOnAFK = true, idleMinutes = 5,   -- the HUD's Gross / Net (F2)
       showPanelOnStart = true, hideZero = false,
       sessionsPrice = "ah", sessionsGroup = "none",   -- the sessions list's price and grouping (#53)
-      panel = { minimized = false, locked = false, scale = 1, alpha = 1, hideInCombat = false },  -- the panel's own rows
+      panel = { minimized = false, locked = false, scale = 1, alpha = 1, hideInCombat = false },  -- the panel's own five
+                               --   rows, plus its geometry (named non-setting state)
       killsGroup = "mob",      -- the Details window's Kills tab grouping (LH-FK)
       offer = { enabled = true, party = true, raid = true, scenario = true, pvp = true },  -- the instance offer (D37)
       activity = {...},        --   the 14 activity lines' switches (currency and deaths ship off)
-      panel = { minimized = false, locked = false }, details = {},  -- the panel's two rows, plus its and the
-                               --   Details window's geometry (named non-setting state)
+      details = {},            -- the Details window's geometry (named non-setting state)
       detailsFolded = false,   -- the Details window folded to its title bar (MIN-LH, a row)
     },
     window           = {},     -- persisted position/size (named non-setting state, see below)
@@ -789,11 +789,11 @@ The reset surfaces write these tables. Since profiles arrived, the global reset 
 | **Profiles → Reset Profile** | AceDBOptions' own button on the Profiles page | ✓ | ✓ | ✓ | ✓ | — | — | — |
 | **Position only** | **Reset position** (Master controls) | — | — | — | ✓ (`Browser:ResetWindow`) | — | — | — |
 | **Single** | `/lh reset <path>` (`Sl:CliReset`) | one row | — | — | — | — | if named | if named |
-| **Tooltip page** | the Tooltip page's **Defaults** (`O.RestoreDefaults("Tooltip")`) | the 16 Tooltip rows | — | — | — | — | — | — |
+| **Tooltip page** | the Tooltip page's **Defaults** (`O.RestoreDefaults("Tooltip")`) | the 17 Tooltip rows | — | — | — | — | — | — |
 | **Tooltip layout** | **Reset tooltip layout…** on the Tooltip page's Containers tab → confirm (`KA0S_LOOTHISTORY_RESET_TIP_LAYOUT`) | `segments`, `hidden`, `icons`, `iconColors`, `iconSize`, `layout`, one bulk bracket | — | — | — | — | — | — |
 | **Toasts page** | the Toasts page's **Defaults** (`O.RestoreDefaults("Toasts")`) | the Toasts rows of all three feeds and `settings.toasts.hideAlerts` | — | — | — | — | — | — |
 | **Farm page** | the Farm page's **Defaults** (`O.RestoreDefaults("Farm")`) | the Farm rows | — | — | — | — | — | — |
-| **One feed** | **Reset feed…** in the band beside the feed picker (F32) → confirm (`KA0S_LOOTHISTORY_RESET_FEED`) | that feed's rows (103 on 2026-12-16), one bulk bracket | — | — | — | — | — | — |
+| **One feed** | **Reset feed…** in the band beside the feed picker (F32) → confirm (`KA0S_LOOTHISTORY_RESET_FEED`) | that feed's rows (104 on 2026-12-31), one bulk bracket | — | — | — | — | — | — |
 | **Purge** | `/lh purge` · **Purge history…** → confirm | — | — | — | — | ✓ | — | — |
 
 **The global reset is `db:ResetProfile()`, never a walk of the schema** (`options-ui-§12`). `Sl:CliResetAll` (`settings/Slash.lua`) calls the library's `O.RestoreAllDefaults`, over an Options descriptor that supplies `resetProfile` (`settings/OptionsSetup.lua`): the session-only rows (the debug console and test mode, whose storage is their own `set()`) are restored row by row, then `S.ResetProfile` (`settings/Schema.lua`) runs `db:ResetProfile()` inside the Schema runtime's `ResetCounted`, and every panel re-renders. AceDB empties the active profile in place and merges `defaults/Profile.lua` back, so every setting, the three id lists, the AH cascade, the saved views and the window geometry come back as a fresh profile has them, and `OnProfileReset` reaches the adopt path (`NS.OnProfileEvent`, `core/LootHistory.lua`), which re-applies them all. No other profile and not the profile list is touched. The veto the row walk honors is named once, `S.VetoedFromResetAll` (`settings/Schema.lua`): every stored row (the profile reset takes it) and anything on the Profiles page.

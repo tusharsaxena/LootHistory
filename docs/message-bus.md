@@ -100,14 +100,18 @@ A seventeenth, `"profile"`, comes from the same module but not from a row: `S:Ad
 
 ### What does NOT broadcast
 
-Two schema rows deliberately skip the bus and drive their side effect directly in `onChange`:
+These General > Interface rows skip the bus and drive their side effect directly in `onChange`:
 
 - `settings.windowScale` → `NS.Browser:SetScale(v)`.
 - `settings.rowHeight` → `NS.BrowserTable:Bind()`.
+- `settings.timelineMaxLines` → `NS.Timeline:RefreshIfShown()` and `NS.GoldTab.RefreshPage()`.
+- `settings.windowFolded` → `NS.Browser:ApplyFold()`.
+
+The Skin tab's rows do the same through `core/SkinSetup.lua`'s apply functions; nothing skin-related keys off `SettingsChanged`.
 
 `minimap.shown` is off the bus too, and for a stronger reason: it has no `onChange` at all. It is the one **stored** row that carries its own `set` (`settings/Schema.lua`), because the row says SHOWN while its one stored key, LibDBIcon's `minimap.hide`, says HIDDEN (no `shown` key is ever stored), and that `set` both records the inversion and calls `NS.Launcher:SetShown` (launcher-§3).
 
-None of the three emits `SettingsChanged`, because nothing else needs to react — they are one-consumer, view-only knobs. (Likewise `retentionDays` fires `HistoryChanged` via `PruneOld`, not `SettingsChanged`.) Keeping these off the bus means flipping the minimap button or the window scale never cascades into a Collector upvalue refresh or a table rebuild.
+None of these emits `SettingsChanged`, because nothing else needs to react — they are view-only knobs whose readers are named above. (Likewise `retentionDays` fires `HistoryChanged` via `PruneOld`, not `SettingsChanged`.) Keeping these off the bus means flipping the minimap button or the window scale never cascades into a Collector upvalue refresh or a table rebuild.
 
 ## The private-bus-target invariant
 
