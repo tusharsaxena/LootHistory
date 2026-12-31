@@ -29,8 +29,8 @@
       "recommendation": "Yes. It is small and closes the only finding that blocks the release. If you want the probe to record while the addon is off, answer no and accept it as a documented deviation instead.",
       "changes_files": true,
       "blocks_release": true,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2026-12-31",
       "applied": false
     },
     {
@@ -45,8 +45,8 @@
       "recommendation": "Yes. It is a few lines, in the same list LH-106 changes.",
       "changes_files": true,
       "blocks_release": false,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2026-12-31",
       "applied": false
     },
     {
@@ -61,8 +61,8 @@
       "recommendation": "Yes. The release's own complexity check refuses the tag until both are at 15 or less.",
       "changes_files": true,
       "blocks_release": false,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2026-12-31",
       "applied": false
     },
     {
@@ -77,8 +77,8 @@
       "recommendation": "Yes. Tests only.",
       "changes_files": true,
       "blocks_release": false,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2026-12-31",
       "applied": false
     },
     {
@@ -93,8 +93,8 @@
       "recommendation": "Yes. Docs only.",
       "changes_files": true,
       "blocks_release": false,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2026-12-31",
       "applied": false
     },
     {
@@ -109,8 +109,8 @@
       "recommendation": "Yes. All 19 are under the 1500-line limit, so tracking them is enough for now.",
       "changes_files": true,
       "blocks_release": false,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2026-12-31",
       "applied": false
     },
     {
@@ -125,8 +125,8 @@
       "recommendation": "Not in this release. It is a recommendation, not a requirement, and nothing depends on it.",
       "changes_files": true,
       "blocks_release": false,
-      "answer": null,
-      "date": null,
+      "answer": "not now",
+      "date": "2026-12-31",
       "applied": false
     },
     {
@@ -141,8 +141,8 @@
       "recommendation": "Not in this release. Change them when those lines are next edited.",
       "changes_files": true,
       "blocks_release": false,
-      "answer": null,
-      "date": null,
+      "answer": "not now",
+      "date": "2026-12-31",
       "applied": false
     },
     {
@@ -157,8 +157,8 @@
       "recommendation": "Yes. Words only, plus one grayed row.",
       "changes_files": true,
       "blocks_release": false,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2026-12-31",
       "applied": false
     },
     {
@@ -173,8 +173,8 @@
       "recommendation": "Yes.",
       "changes_files": true,
       "blocks_release": false,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2026-12-31",
       "applied": false
     },
     {
@@ -189,8 +189,8 @@
       "recommendation": "Yes. Two labels change, nothing stored does.",
       "changes_files": true,
       "blocks_release": false,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2026-12-31",
       "applied": false
     },
     {
@@ -205,8 +205,8 @@
       "recommendation": "Yes.",
       "changes_files": true,
       "blocks_release": false,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2026-12-31",
       "applied": false
     },
     {
@@ -221,8 +221,8 @@
       "recommendation": "Yes.",
       "changes_files": true,
       "blocks_release": false,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2026-12-31",
       "applied": false
     },
     {
@@ -237,8 +237,8 @@
       "recommendation": "Yes.",
       "changes_files": true,
       "blocks_release": false,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2026-12-31",
       "applied": false
     },
     {
@@ -253,8 +253,8 @@
       "recommendation": "Yes. The alert box is the one a player can misread today.",
       "changes_files": true,
       "blocks_release": false,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2026-12-31",
       "applied": false
     },
     {
@@ -269,8 +269,8 @@
       "recommendation": "Yes.",
       "changes_files": true,
       "blocks_release": false,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2026-12-31",
       "applied": false
     },
     {
@@ -285,8 +285,8 @@
       "recommendation": "Yes.",
       "changes_files": true,
       "blocks_release": false,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2026-12-31",
       "applied": false
     },
     {
@@ -301,8 +301,8 @@
       "recommendation": "Yes.",
       "changes_files": true,
       "blocks_release": false,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2026-12-31",
       "applied": false
     },
     {
@@ -317,8 +317,8 @@
       "recommendation": "Yes.",
       "changes_files": true,
       "blocks_release": false,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2026-12-31",
       "applied": false
     },
     {
@@ -333,8 +333,8 @@
       "recommendation": "Yes.",
       "changes_files": true,
       "blocks_release": false,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2026-12-31",
       "applied": false
     },
     {
@@ -349,8 +349,8 @@
       "recommendation": "Yes. Nothing else on the tab changes.",
       "changes_files": true,
       "blocks_release": false,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2026-12-31",
       "applied": false
     },
     {
@@ -365,8 +365,8 @@
       "recommendation": "Yes to both. Splitting it would put lines the panel shows together under two headings.",
       "changes_files": true,
       "blocks_release": false,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2026-12-31",
       "applied": false
     },
     {
@@ -381,8 +381,8 @@
       "recommendation": "Build. You approved the same two rows for Bank Ledger.",
       "changes_files": true,
       "blocks_release": false,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2026-12-31",
       "applied": false
     },
     {
@@ -397,8 +397,8 @@
       "recommendation": "Build. It is the one display that stays up while you play.",
       "changes_files": true,
       "blocks_release": false,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2026-12-31",
       "applied": false
     },
     {
@@ -413,8 +413,8 @@
       "recommendation": "Build. It is small and nothing changes until it is set.",
       "changes_files": true,
       "blocks_release": false,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2026-12-31",
       "applied": false
     },
     {
@@ -429,8 +429,8 @@
       "recommendation": "Build.",
       "changes_files": true,
       "blocks_release": false,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2026-12-31",
       "applied": false
     },
     {
@@ -445,8 +445,8 @@
       "recommendation": "Build. Drop Watcher and Character Ledger already have it.",
       "changes_files": true,
       "blocks_release": false,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2026-12-31",
       "applied": false
     },
     {
@@ -461,8 +461,8 @@
       "recommendation": "Later. Sorting, grouping, saved views and the smallest window width depend on the full list, so it needs its own design. You put the same question off for Bank Ledger.",
       "changes_files": true,
       "blocks_release": false,
-      "answer": null,
-      "date": null,
+      "answer": "leave",
+      "date": "2026-12-31",
       "applied": false
     },
     {
@@ -477,8 +477,8 @@
       "recommendation": "Yes. Name any row you want as a setting instead.",
       "changes_files": true,
       "blocks_release": false,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2026-12-31",
       "applied": false
     },
     {
@@ -493,8 +493,8 @@
       "recommendation": "Yes. It is a small fix in a developer tool, and nothing a player gets changes.",
       "changes_files": true,
       "blocks_release": false,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2026-12-31",
       "applied": false
     },
     {
@@ -509,8 +509,8 @@
       "recommendation": "Yes. No bug report needs what a friend typed.",
       "changes_files": true,
       "blocks_release": true,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2026-12-31",
       "applied": false
     },
     {
@@ -525,8 +525,8 @@
       "recommendation": "Yes. The cost is tiny, but the rule allows none.",
       "changes_files": true,
       "blocks_release": true,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2026-12-31",
       "applied": false
     },
     {
@@ -541,8 +541,8 @@
       "recommendation": "Yes. \"My sale is not in the history\" is the likeliest report, and the log cannot answer it today.",
       "changes_files": true,
       "blocks_release": true,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2026-12-31",
       "applied": false
     },
     {
@@ -557,8 +557,8 @@
       "recommendation": "Yes. It is the only delete of player data that leaves no line.",
       "changes_files": true,
       "blocks_release": true,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2026-12-31",
       "applied": false
     },
     {
@@ -573,8 +573,8 @@
       "recommendation": "Yes. The History, Insights and farm insights pages already do this.",
       "changes_files": true,
       "blocks_release": true,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2026-12-31",
       "applied": false
     },
     {
@@ -589,8 +589,8 @@
       "recommendation": "Yes. Late rows are easy to take for missing ones.",
       "changes_files": true,
       "blocks_release": false,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2026-12-31",
       "applied": false
     },
     {
@@ -605,8 +605,8 @@
       "recommendation": "Yes. The line exists but does not say what changed.",
       "changes_files": true,
       "blocks_release": false,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2026-12-31",
       "applied": false
     },
     {
@@ -621,8 +621,8 @@
       "recommendation": "Yes. A pasted report is often all there is.",
       "changes_files": true,
       "blocks_release": false,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2026-12-31",
       "applied": false
     },
     {
@@ -637,8 +637,8 @@
       "recommendation": "Yes. \"Rows are missing\" is often a filter left on.",
       "changes_files": true,
       "blocks_release": false,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2026-12-31",
       "applied": false
     },
     {
@@ -653,8 +653,8 @@
       "recommendation": "Yes. It explains sample rows nobody asked for.",
       "changes_files": true,
       "blocks_release": false,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2026-12-31",
       "applied": false
     },
     {
@@ -669,8 +669,8 @@
       "recommendation": "Yes. It answers \"my toast did not show\" without a second log.",
       "changes_files": true,
       "blocks_release": false,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2026-12-31",
       "applied": false
     },
     {
@@ -685,8 +685,8 @@
       "recommendation": "Yes. A resize alone can push the useful lines out of view.",
       "changes_files": true,
       "blocks_release": false,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2026-12-31",
       "applied": false
     },
     {
@@ -701,8 +701,8 @@
       "recommendation": "Yes. These lines would flood the log and answer little.",
       "changes_files": true,
       "blocks_release": false,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2026-12-31",
       "applied": false
     },
     {
@@ -717,8 +717,8 @@
       "recommendation": "No. A long real history shows both states, and smoke rows HIST-73 and HIST-79 check them there.",
       "changes_files": true,
       "blocks_release": false,
-      "answer": null,
-      "date": null,
+      "answer": "no",
+      "date": "2026-12-31",
       "applied": false
     },
     {
@@ -733,8 +733,8 @@
       "recommendation": "No. The simulator's own combat checks read the same flag, the rule has tests, and test mode shows such a row.",
       "changes_files": true,
       "blocks_release": false,
-      "answer": null,
-      "date": null,
+      "answer": "no",
+      "date": "2026-12-31",
       "applied": false
     },
     {
@@ -749,8 +749,8 @@
       "recommendation": "Yes, delete it.",
       "changes_files": true,
       "blocks_release": false,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2026-12-31",
       "applied": false
     },
     {
@@ -765,8 +765,8 @@
       "recommendation": "Yes. The standard asks for every player-facing command to be named, and it blocks the README check.",
       "changes_files": true,
       "blocks_release": false,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2026-12-31",
       "applied": false
     },
     {
@@ -781,8 +781,8 @@
       "recommendation": "Yes. The command is hard to find otherwise, and it blocks the README check.",
       "changes_files": true,
       "blocks_release": false,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2026-12-31",
       "applied": false
     },
     {
@@ -797,8 +797,8 @@
       "recommendation": "Yes. It blocks the README check until it is named or you rule it out.",
       "changes_files": true,
       "blocks_release": false,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2026-12-31",
       "applied": false
     },
     {
@@ -813,8 +813,8 @@
       "recommendation": "Yes. A player who dislikes the fade has to know that it can be turned off.",
       "changes_files": true,
       "blocks_release": false,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2026-12-31",
       "applied": false
     }
   ],
