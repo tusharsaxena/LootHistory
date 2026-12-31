@@ -233,11 +233,9 @@ end
 -- these exact functions, so a test that pins their behavior pins the shipped behavior. Read-only
 -- from outside the module — nothing here mutates browser state.
 B._stockView    = STOCK_VIEW
-B._stockViewFor = stockView
 B._savedViewOrStock = savedViewOrStock
 B._setToFilter  = setToFilter
 B._asSet        = asSet
-B._defaultDirSet = defaultDirSet
 B._applyQualityFloor = applyQualityFloor
 
 -- ── The footer's two lines ──────────────────────────────────────────────────────────────────────

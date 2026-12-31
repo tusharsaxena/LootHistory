@@ -196,7 +196,6 @@ B._SUGGEST_MAX = SUGGEST_MAX
 -- Published for the headless suite (tests/test_browser.lua), beside the pure helpers
 -- modules/BrowserViews.lua publishes.
 B._dateOptions  = DATE_OPTIONS
-B._minTimeOptions = MINTIME_OPTIONS
 B._groupOptions = GROUP_OPTIONS
 B._groupOptionsFor = groupOptionsFor
 

@@ -125,7 +125,6 @@ function Progress:OnXP(unit, eventLevel)
   xpEvent(self, unit, eventLevel)
   if t0 then Perf.Note("xpEvent", debugprofilestop() - t0) end
 end
-Progress._xpEvent = xpEvent   -- the unbracketed body
 
 --- The XP baseline from a plain read now; a secret or absent read leaves it unseeded.
 local function seedXP()

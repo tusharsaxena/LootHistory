@@ -94,7 +94,6 @@ end
 local function available(c)
   return c ~= CONT.TABS or C.FEATURE.warbandBank == true
 end
-TT._available = available   -- tests only
 
 --- The editor's rows (#45, F53): the stored order (`order`, else TT.Order()) less the containers this
 --- client lacks, so WoW Forever draws no Warband bank row.
@@ -387,7 +386,6 @@ local function cancelSegments(ctx)
   ctx._segList = nil
   if list then list:Cancel() end
 end
-TT._cancelSegments = cancelSegments   -- tests only
 
 -- A frame's tooltip, its lines read on enter so a reused slot shows its current container. Through
 -- the Compat body placement (beside the frame, never a corner or the cursor), hidden on leave only
@@ -757,7 +755,6 @@ local function drawSegments(ctx)
   ctx.refreshers[#ctx.refreshers + 1] = function() paintSegments(ctx) end
   paintSegments(ctx)
 end
-TT._drawSegments = drawSegments   -- tests only
 
 -- ── the host-drawn blocks ────────────────────────────────────────────────────────────────────
 
