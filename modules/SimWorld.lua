@@ -141,9 +141,10 @@ if NS.Constants.FEATURE.warbandBank then
 end
 for k, v in pairs(FIXTURES[CLIENT]) do World.FIXTURE[k] = v end
 
---- The creature the loot scenario kills and `/lh sim loot` loots, per client. Illustrative: nothing
---- resolves it live, it only rides into the rows' details (npcID) and the step's label.
-World.KILL_NPC = ({ retail = { id = 219000, name = "Rookery Bat" }, forever = { id = 38, name = "Defias Thug" } })[CLIENT]
+--- The creature the loot scenario kills and `/lh sim loot` loots, per client; Retail's is the farm sample's
+--- (FarmTestData.MOBS), at home around the fixture's Silvermoon City. Nothing resolves it live, it only
+--- rides into the rows' details (npcID) and the step's label.
+World.KILL_NPC = ({ retail = { id = 15274, name = "Mana Wyrm" }, forever = { id = 38, name = "Defias Thug" } })[CLIENT]
 
 -- Park-Miller: exact in a double, so a seed answers the same sequence on every client.
 local function newRng(seed)

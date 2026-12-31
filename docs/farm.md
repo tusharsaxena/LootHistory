@@ -28,7 +28,7 @@ and test mode do with it.
 | `modules/FarmInsights.lua` | Pure: Insights: Farm's numbers over the sessions its filter passes (tiles, trend, by zone, top items, money). No client call, no bus. |
 | `modules/FarmInsightsView.lua` | The Farm page of the History window's Insights tab (#60): its registration (its Measure, hint and Gross / Net ride the shared bar's farm rows since R8-LH3) and the pane, built the first time it shows ([Insights](#insights-48)). |
 | `modules/FarmAutoNotice.lua` | What the player sees of an automatic session (LH#61): the notice, the chat lines and their link. |
-| `modules/FarmTestData.lua` | Test mode's eight sample sessions. |
+| `modules/FarmTestData.lua` | Test mode's nine sample sessions. |
 | `settings/SchemaFarm.lua`, `settings/PanelFarm.lua` | The Farm settings page: 45 rows on 2026-12-30, General 10 (Lock the farm panel, the sessions list's price and the unrendered sessions grouping, Kills grouping, minimized and folded flags among them), Auto start 20 (automatic sessions' fifteen, LH#61, and the instance offer's five) and Activity 15 ([settings-panel.md](settings-panel.md#the-farm-page)). |
 
 ## The store and a session
@@ -791,7 +791,7 @@ sim session tallying exactly the gains the feed sent.
 **Test mode's farm part** (`FarmPanel:SetTestMode`; on its own with `/lh farm test` or `/lh test farm`,
 which print `farm test on|off`, or with every part from `/lh test` and the Test mode box) owns the farm
 samples since #51 (F77); before it, the history part published the sample sessions, so `/lh farm test`
-alone left the lists real. It publishes `NS.State.testFarm = NS.FarmTestData.Build(time())`: eight
+alone left the lists real. It publishes `NS.State.testFarm = NS.FarmTestData.Build(time())`: nine
 finished sessions over the History sample's characters, over six days, in the client's own zones
 (Retail Eversong Woods three times, Isle of Quel'Danas three times and Tirisfal Glades once; WoW
 Forever Westfall, Elwynn Forest and Duskwood the same), six filed under a subzone (`subSec` and
@@ -802,11 +802,14 @@ so two builds for one time are equal. The seventh (TS-5, its own seed) is today'
 second zone with no subzone, so the list's **By day** group holds two and **By zone** lists a session
 straight under its zone. The eighth (R8-LH3, `FTD.STUB`, its own seed) is a 0:00 stub of 45 seconds
 yesterday, in the third zone: it has no rate (so no star and no trend point), the farm tabs' **Min.
-time** hides it, and Date and By day have another day to tell apart. The Kills tab's edge states show too (TS-6): the oldest session carries no
+time** hides it, and Date and By day have another day to tell apart. The ninth (test-sim 2026-12-31 TS-1,
+`FTD.CLEARED`, its own seed) ended 95 days ago, past the shipped **Keep history for**, in the third zone:
+its log and kills are cleared the way the retention clears them (`FarmModel.TrimDetail`), so the Log and
+Kills tabs read *Cleared with old history* while its other tabs and totals stay. The Kills tab's edge states show too (TS-6): the oldest of the first six carries no
 kills (the tab's *This session was saved before kills were recorded.*), the newest an **Unknown
 creature** record, and in each the last looted corpse takes money only. Two sessions started by
 themselves (LH#61, LH-27): the second by loot, ended idle, and the fourth on entering an instance, ended on
-leaving it; the other six are the player's. The
+leaving it; the other seven are the player's. The
 Farm tab (its Insights view too, #48), the panel's docked sessions list and the Session summary and
 Details windows read it through `ActiveStore()` and their `"test"` references. The docked list shows every sample session in
 test mode, since none belongs to the player's character, and the Farm tab reopens over every character
@@ -834,8 +837,13 @@ samples with it.
 The `farm` scenario ends with a session that starts and ends by itself (LH#61, LH-27). A simulation blocks
 automatic starts and nothing can move the client's clock, so *Farm: automatic start* drives
 `modules/FarmAuto.lua` itself: three kills, each a loot window through `FA:Note` and its item through
-`FA:Feed`, dated two minutes ago, a minute ago and now. *Farm: automatic end* asks `Farm:IdleTick` as of 15
-minutes after the last loot. No loot line plays, so neither step writes a history row. `FA:SimMode` lends
+`FA:Feed`, dated two minutes ago, a minute ago and now. *Farm: on to Eversong Woods* (WoW Forever: Elwynn
+Forest; test-sim 2026-12-31 TS-2) then moves the world into the next zone, counts two loots there through
+`FarmAutoRules.CountAway` at times a minute apart, and plays a third as a real kill window and loot line: the
+first session ends (*You looted in a new zone*) and a second starts (*Automatically, 3 loots in a new
+zone*). *Farm: automatic end* asks `Farm:IdleTick` as of 15 minutes after the last loot. The third loot in the
+new zone writes the one history row these steps add. Entering or leaving an instance has no step: a
+simulation stops itself in one. `FA:SimMode` lends
 the watcher the simulator's own choices for it (`FA.simOpts`: the shipped ones, switched on, with none too
 short to keep). `Farm.AutoOpts` answers from them, so the player's Auto start settings and quiet place are
 neither read nor written, and the real notice shows, tagged SIM. The stop drops the choices, the session and

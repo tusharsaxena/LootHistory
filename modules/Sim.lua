@@ -332,7 +332,7 @@ end
 -- ── the host verb: /lh sim loot [n] ────────────────────────────────────────────────────────────
 
 -- n ad hoc self-loot lines now, from a kill: one loot window over a Creature GUID (the creature
--- the loot scenario kills, World.KILL_NPC: Retail's Rookery Bat, WoW Forever's Defias Thug), n CHAT_MSG_LOOT lines with their bag bursts cycling through the
+-- the loot scenario kills, World.KILL_NPC: Retail's Mana Wyrm, WoW Forever's Defias Thug), n CHAT_MSG_LOOT lines with their bag bursts cycling through the
 -- fixture's items, then the window closes. Played through the drivers (modules/SimDrivers.lua),
 -- so the engine decides the source exactly as it does for a timeline step.
 local LOOT_NPC, LOOT_DEFAULT, LOOT_MAX = Host.World.KILL_NPC.id, 3, 10

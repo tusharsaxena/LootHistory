@@ -93,13 +93,15 @@ local function scenarioFixture(name)
   return f
 end
 
--- The situation the key runs in, and the bosses and chest it meets. Illustrative ids: nothing
--- resolves them live, they only ride into the rows' details (npcID, encounterID, mapID).
+-- The situation the key runs in, and the bosses and chest it meets: a dungeon of Midnight Season 2's
+-- Mythic+ pool (test-sim 2026-12-31 TS-3; each id's source in docs/test-sim/2026-12-31/05_EVIDENCE.md).
+-- `mapID` is the instance's and `uiMapID` the zone map's. Nothing resolves them live, they only ride into
+-- the rows' details (npcID, encounterID, mapID); the chest's id is made up and is shown nowhere.
 local KEY = {
-  mapID = 2649, level = 10, zone = "Priory of the Sacred Flame", subzone = "Nave", chest = 455000,
+  mapID = 2825, uiMapID = 2514, level = 10, zone = "Den of Nalorakk", subzone = "The Foraging", chest = 455000,
   bosses = {
-    { encounter = 2847, npc = 207946, name = "Captain Dailcry" },
-    { encounter = 2835, npc = 207939, name = "Baron Braunpyke" },
+    { encounter = 3207, npc = 248710, name = "The Hoardmonger" },
+    { encounter = 3208, npc = 244100, name = "Sentinel of Winter" },
   },
 }
 -- The open world the scenarios leave a dungeon for: the fixture's own situation (Silvermoon City on
@@ -167,6 +169,8 @@ end
 -- during a simulation they open and close a session in the simulated store (NS.SimStores.farm).
 function OPS.farmStart() if NS.Farm:Start() then return 1 end return 0 end
 function OPS.farmFinish() NS.Farm:FinishVerb(); return 1 end
+function OPS.farmPause() NS.Farm:PauseVerb(); return 1 end
+function OPS.farmResume() NS.Farm:ResumeVerb(); return 1 end
 --- An automatic farm session starts (LH#61, LH-27): one corpse of each of `mobs` ({ npcID, name }) looted
 --- of 2 of `key`, AUTO_GAP seconds apart and the last now. A simulation blocks automatic starts and the
 --- client's clock cannot be moved, so this feeds the watcher itself (FA:Note, FA:Feed) at those times, on
@@ -185,7 +189,19 @@ function OPS.farmAutoStart(key, mobs)
   end
   return #mobs
 end
---- That session ends as idle: the idle ticker asked as of End after idle past its last loot. Nothing when
+--- The player goes on into the zone `fields` and loots one of `mob` there (test-sim 2026-12-31 TS-2). The third
+--- loot in a row in another zone starts a new session, and three a second apart are more than one step can
+--- play, so the two before it are counted at their own times, AUTO_GAP apart, by the rule itself; this one is a
+--- real kill window and loot line. Nothing when no automatic session is open.
+function OPS.farmNewZone(fields, key, mob)
+  local s, Rules, now = NS.Farm:Active(), NS.FarmAutoRules, time()
+  if not (s and Rules.IsAuto(s)) then return 0 end
+  local n = D.Zone(fields)
+  for i = NS.Constants.FARM.SPLIT_LOOTS - 1, 1, -1 do Rules.CountAway(s, fields.zone, now - i * AUTO_GAP, true) end
+  n = n + D.Target(mob[1], mob[2]) + OPS.killWindow({ mob[1] }, { { "item", key, { 2 } } })
+  return n + D.Loot(key, 2) + D.LootClosed()
+end
+--- The open automatic session ends as idle: the idle ticker asked as of End after idle past its last loot. Nothing when
 --- the player ended it or took it over meanwhile.
 function OPS.farmAutoEnd()
   local F = NS.Farm
@@ -388,7 +404,7 @@ end
 
 STEPS.key = {
   step("zone", L["Enter: %s"]:format(KEY.zone), { L["ZONE_CHANGED_NEW_AREA into a party instance"] },
-    { { "zone", { party = true, zone = KEY.zone, subzone = KEY.subzone, mapID = KEY.mapID } } }),
+    { { "zone", { party = true, zone = KEY.zone, subzone = KEY.subzone, mapID = KEY.uiMapID } } }),
   step("keyStart", L["Key: start +%d"]:format(KEY.level), { L["CHALLENGE_MODE_START"] },
     { { "keyStart", KEY.mapID, KEY.level } }),
   step("pull", L["Pull: %s"]:format(B1.name),
@@ -565,11 +581,18 @@ end
 -- experience line alone (not looted). A Fishing cast (7620) whose two loot lines arrive with no window
 -- (WoW Forever's usual shape, Retail's autoloot one) is one catch; a cast over the bobber's window is
 -- another. The catches play before the kill, so no kill window's spare slot or short-lived stamp is
--- still fresh to claim the windowless catch's lines. The last two steps are a session that starts and
--- ends by itself (LH#61), a second one beside the first. Records through the Collector, not the ledger, so it plays with gains and
--- losses off too.
+-- still fresh to claim the windowless catch's lines. The last three steps are sessions that start and
+-- end by themselves (LH#61): one from three loots, the next from a third loot in another zone (test-sim
+-- 2026-12-31 TS-2), then its idle end. Entering an instance has no step: a simulation never reaches the
+-- settled read behind it (modules/FarmOffer.lua). Records through the Collector, not the ledger, so it
+-- plays with gains and losses off too.
 local MOB = NS.FarmTestData.MOBS
 local FISHING_SPELL, BOBBER = 7620, 35591
+-- The zone next to the fixture's city, each client's own (its uiMapID the client's).
+local NEXT_ZONE = ({
+  retail = { zone = "Eversong Woods", subzone = "Fairbreeze Village", mapID = 2395 },
+  forever = { zone = "Elwynn Forest", subzone = "Goldshire", mapID = 1429 },
+})[Host.SIM_CLIENT]
 STEPS.farm = {
   step("farm", L["Farm: start"], { L["The farm verbs' start: a session opens in the simulated store"] },
     { { "farmStart" } }),
@@ -593,12 +616,19 @@ STEPS.farm = {
   step("xp", L["Experience: %s"]:format(MOB[3][2]),
     { L["CHAT_MSG_COMBAT_XP_GAIN with no loot window: a kill not looted"] },
     { { "target", nil }, { "xpLine", MOB[3][2], 95 } }),
+  -- The panel's paused state (test-sim 2026-12-31 TS-4): test mode's running sample never pauses.
+  step("farm", L["Farm: pause"], { L["The farm verbs' pause: the panel's clock stands still"] }, { { "farmPause" } }),
+  step("farm", L["Farm: resume"], { L["The farm verbs' resume: the clock runs on"] }, { { "farmResume" } }),
   step("farm", L["Farm: finish"], { L["The farm verbs' finish: the session joins the simulated store's lists"] },
     { { "farmFinish" } }),
   step("farm", L["Farm: automatic start"],
     { L["Three kills looted 60 seconds apart, handed to the automatic session watcher"],
       L["On the simulator's own choices: your Auto start settings are not read"] },
     { { "farmAutoStart", "herb", MOB } }),
+  step("farm", L["Farm: on to %s"]:format(NEXT_ZONE.zone),
+    { L["ZONE_CHANGED_NEW_AREA; two loots there, counted as the watcher counts them"],
+      L["The third: LOOT_OPENED and its CHAT_MSG_LOOT line start a new session"] },
+    { { "farmNewZone", NEXT_ZONE, "herb", MOB[1] } }),
   step("farm", L["Farm: automatic end"], { L["The idle check, 15 minutes after the last loot"] },
     { { "farmAutoEnd" } }),
 }

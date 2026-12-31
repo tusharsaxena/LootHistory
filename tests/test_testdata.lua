@@ -595,13 +595,14 @@ test("Test mode: the History sample's items are the client's own names and item 
     assertTrue(notItem or names[r.itemName], "a row names an item off the sample: " .. tostring(r.itemName))
     if r.itemLevel then lo, hi = math.min(lo, r.itemLevel), math.max(hi, r.itemLevel) end
   end
-  -- red under: one Retail list and Midnight's item levels (560 and up) on WoW Forever.
+  -- red under: one Retail list and Retail's item levels on WoW Forever, or The War Within's 560 and up on
+  -- Retail (test-sim 2026-12-31 TS-3).
   if CLIENT == "forever" then
     assertTrue(names["Arcane Crystal"] and not names["Everlight Crystal"], "WoW Forever's own item names")
     assertTrue(lo >= 21 and hi <= 80, ("WoW Forever's item levels, 21..80: %d..%d"):format(lo, hi))
   else
     assertTrue(names["Everlight Crystal"] and not names["Arcane Crystal"], "Retail's own item names")
-    assertTrue(lo >= 561 and hi <= 660, ("Retail's item levels, 561..660: %d..%d"):format(lo, hi))
+    assertTrue(lo >= 231 and hi <= 330, ("Midnight Season 2's item levels, 231..330: %d..%d"):format(lo, hi))
   end
 end)
 
@@ -661,6 +662,26 @@ test("Test mode and sim: Retail's season content is Midnight's, WoW Forever's un
   end
   assertEqual(NS.ToastSample.ForKind(NS.Constants.GainKind.SKILL).sampleExpansion, MIDNIGHT.expansion)
 end)
+
+-- test-sim 2026-12-31 TS-3: the key scenario's dungeon, one of the current Mythic+ season's. Map, encounters
+-- and subzones read from the wago.tools DB2 at 12.1.7.71586, the two bosses' creature ids from Deadly Boss
+-- Mods (docs/test-sim/2026-12-31/05_EVIDENCE.md).
+test("Sim: the key scenario runs a dungeon of the current Mythic+ season", function()
+  local names, zone, encounters, targets = {}, nil, {}, {}
+  for _, st in ipairs(NS.SimHost.SCENARIOS.defs.key.steps) do
+    names[#names + 1] = st.label
+    for _, call in ipairs(st.calls) do
+      if call[1] == "zone" and call[2].party then zone = call[2] end
+      if call[1] == "encounterStart" then encounters[#encounters + 1] = call[2] .. " " .. call[3] end
+      if call[1] == "target" then targets[#targets + 1] = call[2] .. " " .. call[3] end
+    end
+  end
+  -- red under: Priory of the Sacred Flame (map 2649), The War Within's.
+  assertEqual(zone.zone .. " / " .. zone.subzone .. " / " .. zone.mapID, "Den of Nalorakk / The Foraging / 2514")
+  assertEqual(table.concat(encounters, ", "), "3207 The Hoardmonger, 3208 Sentinel of Winter")
+  assertEqual(table.concat(targets, ", "), "248710 The Hoardmonger, 244100 Sentinel of Winter")
+  assertEqual(names[1], "Enter: Den of Nalorakk")
+end, T.RETAIL_ONLY)
 
 test("Sim: the stranger the social scenario trades with is a shared sample character", function()
   local target

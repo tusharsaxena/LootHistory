@@ -3,7 +3,7 @@ NS.FarmTestData = NS.FarmTestData or {}
 local FTD = NS.FarmTestData
 
 -- modules/FarmTestData.lua — test mode's farm part (#39, farm spec §12.3; #51 F77): `FTD.Build(now)`
--- answers a session-only store in db.global.farm's shape, eight finished sessions over the History
+-- answers a session-only store in db.global.farm's shape, nine finished sessions over the History
 -- sample's characters (BrowserTable.TestSample.charKey), which the farm part (FarmPanel:SetTestMode)
 -- puts in NS.State.testFarm. The Farm tab, the panel's docked sessions list, the Session summary and
 -- the Details window read it through Farm:ActiveStore() and their "test" references; no write path
@@ -20,7 +20,8 @@ local FTD = NS.FarmTestData
 -- mode, with its edge states (TS-6), and each its Fish caught (TS-4). The three newest of the six
 -- reproduce the mockup's
 -- "Saved sessions" rows (mockups.html, #39): today 1:12 for 1,466g (1,221g/h), two days back 0:48
--- for 792g (990g/h), three days back 2:05 for 1,750g (840g/h). Each carries 40 log lines.
+-- for 792g (990g/h), three days back 2:05 for 1,750g (840g/h). Each carries 40 log lines, but the ninth, whose
+-- log and kills the retention has cleared (FTD.CLEARED).
 --
 -- Deterministic: the History sample's PRNG under a fixed seed, never math.random, so two builds for
 -- one `now` are equal. Read at call time only; it binds nothing at load.
@@ -75,8 +76,15 @@ local EXTRA_SEED = 0x0FA4E5EE
 FTD.STUB = { cls = "PRIEST", days = 1, hour = 12, min = 5, zone = P.c, sub = P.c1,
   active = 45, paused = 0, gold = 1, fish = 0 }
 local STUB_SEED = 0x0FA4E5EF
---- How many sessions FTD.Build makes: the six, the seventh, then the stub.
-FTD.COUNT = #FTD.SESSIONS + 2
+-- The ninth (test-sim 2026-12-31 TS-1): older than the shipped Keep history for (90 days), so its log and
+-- kills are cleared (FarmModel.TrimDetail) and the Log and Kills tabs say so, while its other tabs and its
+-- totals stay. A character with no other session, at a place whose best it does not beat. Its own seed, so
+-- the eight stay byte-identical.
+FTD.CLEARED = { cls = "HUNTER", days = 95, hour = 20, min = 30, zone = P.c, sub = P.c1,
+  active = 2700, paused = 0, gold = 300, fish = 2, cleared = true }
+local CLEARED_SEED = 0x0FA4E5F0
+--- How many sessions FTD.Build makes: the six, the seventh, the stub, then the cleared one.
+FTD.COUNT = #FTD.SESSIONS + 3
 
 local function sample() return NS.BrowserTable.TestSample end
 
@@ -278,6 +286,7 @@ local function session(rng, now, spec, id)
   s.name = FM.Place(s)
   s.zone, s.subzone = spec.zone2 or spec.zone, spec.zone2 and "" or (spec.sub or "")
   s.totals = FM.Totals(s)
+  if spec.cleared then FM.TrimDetail(s) end
   s.runningSince, s.mobRing, s.mobPos, s.lastSeen, s.subTrail = nil, nil, nil, nil, nil
   return s
 end
@@ -296,30 +305,24 @@ function FTD.Running(now)
   return s
 end
 
+-- Add one session of `spec`, drawn from `rng`, to its character's list in `store`.
+local function add(store, rng, now, spec)
+  local key = sample().charKey(spec.cls)
+  local mine = store[key] or { sessions = {}, nextId = 1 }
+  store[key] = mine
+  mine.sessions[#mine.sessions + 1] = session(rng, now, spec, mine.nextId)
+  mine.nextId = mine.nextId + 1
+end
+
 --- The sample farm store for `now`: { [charKey] = { sessions (oldest first), nextId } }.
 function FTD.Build(now)
   local rng = sample().rng(SEED)
   local store = {}
   for i = #FTD.SESSIONS, 1, -1 do   -- oldest first, so each character's list is in finish order
-    local spec = FTD.SESSIONS[i]
-    local key = sample().charKey(spec.cls)
-    local mine = store[key]
-    if not mine then
-      mine = { sessions = {}, nextId = 1 }
-      store[key] = mine
-    end
-    mine.sessions[#mine.sessions + 1] = session(rng, now, spec, mine.nextId)
-    mine.nextId = mine.nextId + 1
+    add(store, rng, now, FTD.SESSIONS[i])
   end
-  local key = sample().charKey(FTD.EXTRA.cls)
-  local mine = store[key] or { sessions = {}, nextId = 1 }
-  store[key] = mine
-  mine.sessions[#mine.sessions + 1] = session(sample().rng(EXTRA_SEED), now, FTD.EXTRA, mine.nextId)
-  mine.nextId = mine.nextId + 1
-  key = sample().charKey(FTD.STUB.cls)
-  mine = store[key] or { sessions = {}, nextId = 1 }
-  store[key] = mine
-  mine.sessions[#mine.sessions + 1] = session(sample().rng(STUB_SEED), now, FTD.STUB, mine.nextId)
-  mine.nextId = mine.nextId + 1
+  add(store, sample().rng(EXTRA_SEED), now, FTD.EXTRA)
+  add(store, sample().rng(STUB_SEED), now, FTD.STUB)
+  add(store, sample().rng(CLEARED_SEED), now, FTD.CLEARED)
   return store
 end

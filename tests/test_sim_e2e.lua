@@ -114,6 +114,7 @@ end
 EXPECT.farm = {
   "IN GOLD x450 KILL @me",
   "IN ITEM:236761 x5 KILL @me",
+  "IN ITEM:236761 x2 KILL @me",   -- the loot in the next zone that starts a new session (test-sim 2026-12-31 TS-2)
   "IN ITEM:237359 x1 KILL @me",
   "IN ITEM:6291 x1 FISHING @me",   -- the windowless catch's two lines
   "IN ITEM:6291 x2 FISHING @me",   -- the windowed catch
@@ -298,7 +299,7 @@ local CHECKS = {
   key = function(rows)
     for _, line in ipairs({ "IN ITEM:273796 x1 KILL @me", "IN ITEM:237359 x2 KILL @me" }) do
       local d = find(rows, line).sourceDetail
-      assertTrue(d and (d.encounterID == 2847 or d.encounterID == 2835) and d.difficulty == 8,
+      assertTrue(d and (d.encounterID == 3207 or d.encounterID == 3208) and d.difficulty == 8,
         "key: " .. line .. " carries its encounter")
     end
     for _, line in ipairs({ "IN ITEM:236761 x3 MPLUS @me", "IN CURRENCY:3444 x15 MPLUS @me" }) do
@@ -314,12 +315,21 @@ local CHECKS = {
     local FK, mobs = NS.FarmKills, NS.FarmTestData.MOBS
     local mine = NS.SimStores.farm[NS.Util.PlayerKey()]
     assertTrue(mine ~= nil and mine.active == nil, "farm: the session finished")
-    assertEqual(#mine.sessions, 2, "farm: the one started by hand, then the automatic one")
-    local s, auto = mine.sessions[1], mine.sessions[2]
+    assertEqual(#mine.sessions, 3, "farm: the one started by hand, the automatic one, then the next zone's")
+    local s, auto, split = mine.sessions[1], mine.sessions[2], mine.sessions[3]
     assertEqual(s.auto, nil, "farm: the first is the player's")
     -- The automatic one (LH#61, LH-27). red under: no automatic steps, or the player's settings read.
     assertEqual(auto.auto, "loot"); assertEqual(auto.autoN, 3); assertEqual(auto.autoSec, 120)
-    assertEqual(auto.endReason, "idle"); assertEqual(auto.endMin, 15); assertEqual(auto.activeSec, 120)
+    assertEqual(auto.activeSec, 120)
+    -- The third loot in a row in another zone (test-sim 2026-12-31 TS-2). red under: no step for it, so
+    -- the automatic session itself ends as idle and none reads "in a new zone".
+    assertEqual(auto.endReason, "zone", "farm: the next zone ended the automatic one")
+    assertEqual(split.auto, "loot"); assertEqual(split.autoFrom, "zone")
+    assertEqual(NS.FarmAutoRules.StartedText(split), "Automatically, 3 loots in a new zone")
+    assertEqual(split.primaryZone, T.forever and "Elwynn Forest" or "Eversong Woods")
+    assertEqual(split.endReason, "idle"); assertEqual(split.endMin, 15)
+    assertEqual(split.items[World.ITEMS.herb.id].qty, 2, "farm: its own loot alone")
+    assertEqual(#split.kills, 1); assertEqual(FK.Unpack(split.kills[1]).name, mobs[1][2], "farm: its kill by name")
     assertEqual(auto.items[World.ITEMS.herb.id].qty, 6, "farm: all three loots in it")
     assertEqual(auto.activity.mobs, 3); assertEqual(#auto.kills, 3)
     for i, line in ipairs(auto.kills) do assertEqual(FK.Unpack(line).name, mobs[i][2], "farm: each kill by name") end

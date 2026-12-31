@@ -185,7 +185,7 @@ test("FarmTab: the test sample reproduces the mockup's rows, one star per zone a
   world(function()
     local store = NS.FarmTestData.Build(T0)
     local rows = FT.Rows(store, "test", {}, "ah")
-    assertEqual(#rows, NS.FarmTestData.COUNT, "eight sample sessions (the seventh: TS-5; the stub: R8-LH3)")
+    assertEqual(#rows, NS.FarmTestData.COUNT, "nine sample sessions (the seventh: TS-5; the stub: R8-LH3; the cleared one: test-sim 2026-12-31 TS-1)")
     table.sort(rows, function(a, b) return a.s.startedAt > b.s.startedAt end)
     -- The seventh (FarmTestData.EXTRA) falls today before the first, so it is the second newest: drop
     -- it, and the mockup's three rows are the three newest again.
@@ -195,6 +195,10 @@ test("FarmTab: the test sample reproduces the mockup's rows, one star per zone a
     local stub = table.remove(rows, 2)
     assertEqual(stub.s.activeSec, NS.FarmTestData.STUB.active, "the 0:00 stub, yesterday")
     assertFalse(stub.best or stub.overall, "the stub has no rate, so no star")
+    -- The cleared one (FarmTestData.CLEARED) is the oldest, with no log left: drop it as well.
+    local cleared = table.remove(rows)
+    assertTrue(cleared.s.trimmed, "the oldest, past the retention")
+    assertFalse(cleared.best or cleared.overall, "slower than its place's best, so no star")
     -- The zone names are the client's own (test-sim TS-3): read off the sample's specs, not pinned here.
     local S = NS.FarmTestData.SESSIONS
     local function place(i) return S[i].zone .. " - " .. S[i].sub end

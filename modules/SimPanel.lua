@@ -10,7 +10,7 @@ local _, NS = ...
 -- passes it; this file fills it in place at load, the way modules/SimScenario.lua fills the
 -- scenarios; the library reads each field when it draws, so nothing is captured early):
 --   title      `Loot History - SIM`
---   stepLabel  the step's own label (`Kill: Rookery Bat`, `Merchant: sell 3`), which the library
+--   stepLabel  the step's own label (`Kill: Mana Wyrm`, `Merchant: sell 3`), which the library
 --              also prints in its `Simulation step 2 of 7: ...` line
 --   stepTip    what the step injects, and once it has run, the rows it recorded
 --   startTip, stopTip   what Start and Stop do

@@ -720,6 +720,38 @@
       "answer": null,
       "date": null,
       "applied": false
+    },
+    {
+      "id": "SIM:2026-12-26:TS-1",
+      "asked_by": "sim",
+      "apply_in": "sim",
+      "kind": "sim",
+      "question": "Add /lh test history large, a sample of about 6,000 rows, so test mode can show Insights' reading line and the export's Preparing button?",
+      "evidence": "docs/test-sim/2026-12-31/03_FIX_LIST.md:27",
+      "before": "Both states appear only on a history of more than 4,000 rows; test mode's sample has a few hundred.",
+      "after": "A new command word fills test mode with a large sample that shows both.",
+      "recommendation": "No. A long real history shows both states, and smoke rows HIST-73 and HIST-79 check them there.",
+      "changes_files": true,
+      "blocks_release": false,
+      "answer": null,
+      "date": null,
+      "applied": false
+    },
+    {
+      "id": "SIM:2026-12-14:D-3",
+      "asked_by": "sim",
+      "apply_in": "sim",
+      "kind": "sim",
+      "question": "Let the simulator pretend you are in combat, so a simulated kill's reputation reads as Kill instead of Other?",
+      "evidence": "docs/test-sim/2026-12-31/03_FIX_LIST.md:28",
+      "before": "The combat flag stays the player's own during a simulation, so a simulated reputation change after a kill reads as Other.",
+      "after": "The simulated world answers the flag, and one step shows a kill's reputation.",
+      "recommendation": "No. The simulator's own combat checks read the same flag, the rule has tests, and test mode shows such a row.",
+      "changes_files": true,
+      "blocks_release": false,
+      "answer": null,
+      "date": null,
+      "applied": false
     }
   ],
   "version": {
