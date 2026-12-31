@@ -119,7 +119,9 @@ local CEIL = {
   -- testStart fell at LH-62 (2026-12-29): the farm sessions list it was the first to open is built by
   -- farmSessionsFirstOpen just before it, 30 frames and about 503,000 bytes less. 9,733,673 bytes, 3,321 api and 391
   -- frames measured on Retail (394 frames after 22:00, the extra day); ceiling = measured + 2%.
-  testStart                  = { bytes = 9928400, api = 3388, frames = 399, widgets = 0, rows = 20, refresh = 2, queries = 2, stats = 1, storage = 2 },
+  -- api moved 3388 -> 3470 at LH-113 (2026-12-31): TS-1 (ebe7fe20) gave test mode a ninth sample farm session
+  -- (FTD.CLEARED), whose rows ask 20 calls more, 3,381 -> 3,401 measured on Retail; ceiling = measured + 2%.
+  testStart                  = { bytes = 9928400, api = 3470, frames = 399, widgets = 0, rows = 20, refresh = 2, queries = 2, stats = 1, storage = 2 },
   testEnd                    = { bytes = 321500, api = 831, frames = 0, widgets = 0, rows = 20, refresh = 1, queries = 0, stats = 1, storage = 1 },
   settingsGeneralHistory     = { bytes = 139300, api = 4, frames = 0, widgets = 7, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
   reportDiagnostics          = { bytes = 245300, api = 121, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0, lines = 111 },
