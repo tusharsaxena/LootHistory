@@ -452,8 +452,8 @@ terminal state it sits in. Vendored code (`libs/`, `tests/_kit/`) is outside the
 kit's `tests/_kit/test_layout_cap.lua`.
 
 Nothing is over the cap today. The largest authored file is `modules/FarmDetails.lua` at 1451 lines (the summary's
-meta lines went word for word to `modules/FarmDetailsMeta.lua` in LH-26), then `modules/Browser.lua` at 1430, `tests/test_libka0s_releases.lua` at 1424, `tests/test_browser.lua` at 1344
-and `tests/test_toast_feed.lua` and `modules/Farm.lua` at 1342; `core/Compat.lua` is 1126 (`git ls-files '*.lua' | grep -v '^libs/' | grep -v '^tests/_kit/' | xargs wc -l`, 2026-12-31).
+meta lines went word for word to `modules/FarmDetailsMeta.lua` in LH-26), then `modules/Browser.lua` at 1431, `tests/test_libka0s_releases.lua` at 1407, `tests/test_toast_feed.lua` at 1366,
+`tests/test_browser.lua` at 1344 and `modules/Farm.lua` at 1341; `core/Compat.lua` is 1126 (`git ls-files '*.lua' | grep -v '^libs/' | grep -v '^tests/_kit/' | xargs wc -l`, 2026-12-31).
 On 2026-12-28 (LH-01) `modules/Browser.lua`, at 1500 of 1500, shed its Master controls chrome, lock all,
 `/lh history` verb and General visibility rule word for word to `modules/BrowserChrome.lua` (180); on the same day (LH-08) the footer's two lines went to `modules/BrowserViews.lua`.
 On 2026-12-10 (SF AT-2) `tests/test_toast_content.lua` (1464), `tests/test_browser.lua` (1437) and

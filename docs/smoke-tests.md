@@ -291,8 +291,8 @@ not white-wrapped, and a white description. Result: pass (owner-marked 2026-10-1
 
 **PANEL-3. General header and strip.** Open **General** → header `Ka0s Loot History ▸ General`, a
 gold divider under it, a **Defaults** button top-right whose tooltip ends *Key bindings are not
-changed.*, and eight tabs: Master controls, Capture, Filters, AH price, Interface, History,
-Skin, Keybindings, opening on Master controls; the selected tab cannot be clicked. Click each: no section
+changed.*, and nine tabs: Master controls, Capture, Filters, AH price, Interface, History,
+Window, Skin, Keybindings, opening on Master controls; the selected tab cannot be clicked. Click each: no section
 heading appears, except the subsection headings Capture's **Loot** and **Ledger**, AH price's
 **Price sources** (above the table; the Enable AH pricing switch above it has none), and
 Interface's **History window** and **Simulator**, and Skin's **Skin source**, **Look**, **Font and
@@ -302,7 +302,8 @@ Skin, Keybindings last. (Procedure amended by LH-KB, 2026-10-24: the Keybindings
 Defaults tooltip; the 2026-10-10 pass covered six tabs. Amended again by LH-LY, 2026-10-24, item
 020: Filters third, AH price relabeled, the headings. Amended again by LH-01, 2026-10-25, skinning
 leg 1: the Appearance tab; the 2026-10-24 pass covered seven tabs. Amended again by LH-01, 2026-10-28,
-LibKa0s#63: the tab is labeled **Skin** and draws Font and texture and Scope.) Result: pass (owner-marked 2026-10-30)
+LibKa0s#63: the tab is labeled **Skin** and draws Font and texture and Scope. Amended again on
+2026-12-31: the Window tab, which PANEL-29 covers; the 2026-10-30 pass covered eight tabs.) Result: pass (owner-marked 2026-10-30)
 
 **PANEL-4. Strip wraps without overlap.** Narrow the Settings window until the strip wraps to a
 second row → the first control row still starts below the strip, and rows sit at the same height
@@ -321,13 +322,14 @@ Timeline history for, then the storage readout | **Purge history…**. (Label am
 2026-10-10 pass saw *Master alpha*. Procedure rewritten by LH-LY, 2026-10-24, item 020: the
 2026-10-10 pass saw the old layout.) Result: pass (owner, 2026-10-24)
 
-**PANEL-6. The pooled strip survives re-dressing.** `/lh config` → General; cycle all seven tabs three
+**PANEL-6. The pooled strip survives re-dressing.** `/lh config` → General; cycle all nine tabs three
 times ending on Master controls, then cycle the Filters sub-strip three times → on every pass each
 tab shows its own label, the pressed tab is the selected one, and the band height does not move;
 the AH price rows are intact after the third pass. Fail: a label carried over from the previous
 tab, a highlight on the wrong button, a body under the wrong tab, or a band that changes height.
 (The headless case measures a mock that answers 0 for every height.) (Procedure amended by LH-KB,
-2026-10-24: seven tabs with Keybindings; the 2026-10-10 pass covered six.) Result: pass (owner, 2026-10-24)
+2026-10-24: seven tabs with Keybindings; the 2026-10-10 pass covered six. Amended again on 2026-12-31: nine
+tabs with Skin and Window; the 2026-10-24 pass covered seven.) Result: pass (owner, 2026-10-24)
 
 **PANEL-7. Master scale and opacity.** Drag **Master scale** → the History window and the export window
 both resize, and **Window scale** (Interface) still multiplies on top; drag **Master opacity** (*Master alpha*
