@@ -786,7 +786,8 @@ local function render(ctx)
 end
 TT._render = render   -- tests only
 
-TT.DEFAULTS_TOOLTIP = "Restores every setting on the Tooltip page to its default. Other pages are not changed."
+TT.DEFAULTS_TOOLTIP = "Restore every Tooltip setting on this profile to its default: the block's lines, its look "
+  .. "and the containers. Other pages are not changed."
 
 --- The page builder (settings/Panel.lua P:Register, between General and Toasts).
 function TT.Build(mainCategory)

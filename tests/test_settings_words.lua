@@ -9,12 +9,14 @@ local NS = T.NS
 local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
 
 -- The pages this suite reads. Master controls, the skin and the composed blocks are the library's rows.
-local PAGES = { General = true, Tooltip = true }
+local PAGES = { General = true, Tooltip = true, Toasts = true }
 -- Rows whose default no number, word or list entry names, with the words they use.
 local SAID = {
   ["settings.excludedSources"] = "every source ticked",
-  ["settings.qualityThreshold"] = "Common",   -- the list says "Common and above", in its color
 }
+for _, fid in ipairs({ "main", "progress", "extra" }) do
+  SAID["settings.toasts.feeds." .. fid .. ".hideSources"] = "none ticked"
+end
 
 local UNIT = { px = "px", seconds = "seconds", minutes = "minutes" }
 
@@ -25,7 +27,9 @@ local function said(row)
   if SAID[row.path] then return SAID[row.path] end
   if row.type == "bool" then return v and "on" or "off" end
   local values = type(row.values) == "table" and row.values or {}
-  for _, o in ipairs(values) do if type(o) == "table" and o.value == v then return o.text end end
+  for _, o in ipairs(values) do if type(o) == "table" and o.value == v then
+    return (o.text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub(" and above$", ""))   -- "Poor", never "Poor and above"
+  end end
   if type(v) == "string" then return v == "" and "None" or v end
   if type(v) ~= "number" then return nil end
   if row.isPercent then return ("%d%%"):format(v * 100 + 0.5) end
@@ -110,5 +114,33 @@ test("Settings words: the Tooltip page's renamed rows, and the whole page gray w
     assertEqual(#live, 13, "every row the page draws itself has a parent")
     for i, l in ipairs(live) do assertEqual(l, on, "row " .. i) end
     assertEqual(reason, not on and ST.NEEDS_LEDGER or nil, "the container rows give the same reason")
+  end
+end)
+
+test("Settings words: the Toasts page's renamed rows on every feed, and the tails that name them", function()
+  -- red under: an old label back on one feed, or a tail naming a switch by its old label.
+  local want = { grow = "Growth direction", gap = "Toast spacing (px)", bgType = "Background type",
+    bgTexture = "Background texture", fontSize2 = "Secondary font size", iconZoom = "Icon crop (%)",
+    iconAlpha = "Icon opacity", enterTime = "Enter duration (seconds)", hold = "Hold duration (seconds)",
+    fade = "Exit duration (seconds)", timerBar = "Show the countdown bar", barTrack = "Show the background track",
+    shown = "Maximum toasts", ilvl = "Show item level", counts = "Show how many you hold", source = "Show the source" }
+  for _, fid in ipairs({ "main", "progress", "extra" }) do
+    for leaf, label in pairs(want) do labels{ ["settings.toasts.feeds." .. fid .. "." .. leaf] = label } end
+  end
+  labels{ ["settings.toasts.hideAlerts"] = "Hide loot and money alerts" }
+  local function tip(leaf) return NS.Schema:FindRow("settings.toasts.feeds.main." .. leaf).tooltip end
+  assertEqual(tip("barHeight"), "How thick the bar is. Default: 1 px. Needs Show the countdown bar.")
+  assertTrue(tip("barTrackColor"):find("Needs Show the background track.", 1, true) ~= nil)
+  -- Each feed says its own default, not the first feed's.
+  assertTrue(tip("grow"):find("Default: Up.", 1, true) ~= nil)
+  assertTrue(NS.Schema:FindRow("settings.toasts.feeds.progress.grow").tooltip:find("Default: Down.", 1, true) ~= nil)
+end)
+
+test("Settings words: the page Defaults buttons say what they restore", function()
+  -- red under: one page's button worded apart from the others (options-ui-§33).
+  for name, page in pairs({ Tooltip = NS.TooltipPage, Toasts = NS.ToastsPage, Farm = NS.FarmPage, Gold = NS.GoldPage }) do
+    local open = "Restore every " .. name .. " setting on this profile to its default: "
+    assertEqual(page.DEFAULTS_TOOLTIP:sub(1, #open), open, name)
+    assertTrue(page.DEFAULTS_TOOLTIP:find(" Other pages are not changed.", 1, true) ~= nil, name)
   end
 end)

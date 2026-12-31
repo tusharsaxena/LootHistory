@@ -1646,12 +1646,14 @@ Total.
 - Formats: the open History window follows both, with its Time column and its narrowest width
 - Formats: a pick sends one settings message, `format`, and no farm or gold reason
 
-### test_settings_words.lua (4)
+### test_settings_words.lua (6)
 
 - Settings words: every row says its default once, before its tails
 - Settings words: no label passes 40 characters
 - Settings words: General's renamed rows, and Record gold gray while the ledger is off
 - Settings words: the Tooltip page's renamed rows, and the whole page gray while the ledger is off
+- Settings words: the Toasts page's renamed rows on every feed, and the tails that name them
+- Settings words: the page Defaults buttons say what they restore
 
 ### test_export.lua (51)
 
@@ -3834,7 +3836,7 @@ Total.
 - Toasts: with Show tooltip on hover off a hover shows nothing
 - Toasts: onLeave hides the tooltip only while the toast row still owns it
 - Toasts: a live toast's hover shows its tooltip; a leave, a drop and a stand-down hide it
-- ToastSample: a default Loot feed's Shown at once keeps the upgrade sample (final review of F13)
+- ToastSample: a default Loot feed's Maximum toasts keeps the upgrade sample (final review of F13)
 - Slash: a target works in either order, and the bare verbs keep their meaning (F29)
 - Slash: /lh test tooltip and /lh tooltip test show the placeholder alone, and combat ends it (F29)
 - Slash: /lh toast with no word names the singular verb in its usage (review of F29)
@@ -3852,8 +3854,8 @@ Total.
 - Toasts: a test toast freed unseen is let go, so the next press's close restores the cap (F41)
 - Toasts: the test lift waits for the last test toast, a live gain's close leaves it
 - Toasts: the preview shows one sample per kind (F41)
-- Toasts: test mode shows every kind at once above Shown at once; a live gain keeps the cap; off restores it
-- Toasts: the unlock preview shows every kind at once above Shown at once; the lock restores it
+- Toasts: test mode shows every kind at once above Maximum toasts; a live gain keeps the cap; off restores it
+- Toasts: the unlock preview shows every kind at once above Maximum toasts; the lock restores it
 - Toasts: Disable drops the test lift
 - Toasts: a Test push is a copy, never the shared sample
 - Toasts: a Test push carries the sample's own values, so it draws what the preview does (F37)
@@ -4628,7 +4630,7 @@ Total.
 | test_fade.lua | 12 |
 | test_browsertable_testmode.lua | 10 |
 | test_formats.lua | 7 |
-| test_settings_words.lua | 4 |
+| test_settings_words.lua | 6 |
 | test_export.lua | 51 |
 | test_export_step.lua | 6 |
 | test_debuglog.lua | 21 |
@@ -4745,4 +4747,4 @@ Total.
 | test_lizard_sighted.lua | 9 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **4048** |
+| **Total** | **4050** |

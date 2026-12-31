@@ -1275,7 +1275,7 @@ test("Toasts: a live toast's hover shows its tooltip; a leave, a drop and a stan
   end)
 end)
 
-test("ToastSample: a default Loot feed's Shown at once keeps the upgrade sample (final review of F13)", function()
+test("ToastSample: a default Loot feed's Maximum toasts keeps the upgrade sample (final review of F13)", function()
   local list = NS.ToastSample.ForFeed("main")
   assertEqual(list[#list][2].sample, "upgrade", "the last presented, so never the one the cap drops")
   local shown = NS.defaults.profile.settings.toasts.feeds.main.shown

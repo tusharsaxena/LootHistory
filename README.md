@@ -6,7 +6,7 @@
 <br>
 [![License](https://img.shields.io/badge/License-MIT-orange)](LICENSE)
 [![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)](https://github.com/tusharsaxena/WowAddonStandards)
-[![Tests](https://img.shields.io/badge/Tests-4048%2F4048_passing-green)](docs/automated-tests/RESULTS.md)
+[![Tests](https://img.shields.io/badge/Tests-4050%2F4050_passing-green)](docs/automated-tests/RESULTS.md)
 
 ![Loot History: Every item you loot, and where it came from](https://media.forgecdn.net/attachments/2505/236/loothistory-showcase-webp.webp)
 
@@ -103,7 +103,7 @@ The Gold tab has three pages: **Summary** lists each character's gold and what i
 
 As you play, a toast card slides onto the screen for each thing you gain: items, money, currencies, reputation, new appearances, experience and skill-ups. It shows the count, source, value and item level, with a green *+13* when an item beats what you wear by that many levels. Mounts, legendaries, upgrades and new looks glow and can play a sound. Toasts show everything you gain, even what the history leaves out, and have their own **Minimum toast quality** and sources to hide. Hover a card to hold the feed still, click it to search History for the item, shift-click to link it, ctrl-click to try it on and right-click to dismiss it.
 
-A new profile has two feeds, **Loot** near the bottom right and **Progress** (reputation, experience and skill-ups) near the top, and you can turn on a third. The **Toasts** settings page sets up one feed at a time: its place, its slots, its look and motion, and what it shows. `/lh toast unlock`, `lock` and `test` act on every feed at once. **Loot and money alert toasts**, off by default, hides the game's own loot and money pop-ups. **Apply preset…** on the **Presets** tab, or `/lh toast preset expert`, replaces your feeds with one of four presets, from **Simple** to **Expert**.
+A new profile has two feeds, **Loot** near the bottom right and **Progress** (reputation, experience and skill-ups) near the top, and you can turn on a third. The **Toasts** settings page sets up one feed at a time: its place, its slots, its look and motion, and what it shows. `/lh toast unlock`, `lock` and `test` act on every feed at once. **Hide loot and money alerts**, off by default, hides the game's own loot and money pop-ups. **Apply preset…** on the **Presets** tab, or `/lh toast preset expert`, replaces your feeds with one of four presets, from **Simple** to **Expert**.
 
 ### Farm mode
 

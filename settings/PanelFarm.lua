@@ -12,7 +12,8 @@ local O = NS.Options
 -- The page Defaults is page-wide (options-ui-§13): every Farm row back to its default, in one bulk
 -- bracket.
 
-FPg.DEFAULTS_TOOLTIP = "Restores every setting on the Farm page to its default."
+FPg.DEFAULTS_TOOLTIP = "Restore every Farm setting on this profile to its default: the session, the farm panel, "
+  .. "automatic sessions, the instance offer and the activity lines. Other pages are not changed."
 
 --- The page builder (settings/Panel.lua P:Register, after Toasts and before Profiles).
 function FPg.Build(mainCategory)

@@ -3341,7 +3341,7 @@ after the card faded → a new card. Set **Merge repeats within (seconds, 0 = of
 Fail: two cards inside the window, or the entry animation replayed on a merge. Result: owner reported pass (2026-12-25)
 
 **TOAST-6. The nine slots and the nudge.** Client: both. On General, step **Screen slot** through all
-nine → the feed moves to each, Grow follows (down at the top and middle, up at the bottom) and the
+nine → the feed moves to each, Growth direction follows (down at the top and middle, up at the bottom) and the
 nudge resets to 0. Move **X offset (px)** and **Y offset (px)** to each end (±600) → the feed moves that far and
 stays on screen. Set **Text alignment** and **Icon side** to Right → each line and the icon flip.
 Fail: a slot that puts the feed off screen, or a nudge that does not move it. Result: owner reported pass (2026-12-25)
@@ -3349,7 +3349,7 @@ Fail: a slot that puts the feed off screen, or a nudge that does not move it. Re
 **TOAST-7. Unlock, drag and lock.** Client: both. Press **Unlock** in the header (the band's one row: Feed, New feed, Test feed, Unlock, Reset feed…; F32) → the feed shows a drag
 handle naming it, as wide as its toasts, on the side the feed grows away from (growing up: below the
 cards; growing down: above), and sample cards while it is empty, one per kind and all of them even
-with **Shown at once** at 1 (#43, the owner's follow-up to F41); a Test mode strip, if up, sits
+with **Maximum toasts** at 1 (#43, the owner's follow-up to F41); a Test mode strip, if up, sits
 outside the handle (F10). Right-click the handle → Settings > Toasts opens with that feed picked.
 Drag the feed across the screen, to the far side and right next to another feed, and press **Lock**
 → the handle and samples go and the feed stays exactly where it was dropped, no snap back (F11);
@@ -3383,7 +3383,7 @@ bank marks with counts, the source tag on the right, the item level badge on gea
 step **Prices** through None, Vendor, AH, Vendor + AH and Highest (AH needs a pricing addon); turn
 **Items** off → **Prices** stays on the tab, grayed (its tooltip says *Needs Items.*). Loot a
 currency near its cap → its count reads `have / max` in the skin's warning color from 70% and its bad color from 90%. Turn
-**Counts**, **Source tag** and **Item level badge** off → each part goes. Fail: a price on None, or a
+**Show how many you hold**, **Show the source** and **Show item level** off → each part goes. Fail: a price on None, or a
 part that stays after its switch goes off. Result: owner reported pass (2026-12-25)
 
 **TOAST-12. Upgrades, highlights and sounds.** Client: both. Loot a piece of your armor type above
@@ -3405,17 +3405,17 @@ repaint at once. Fail: an override not drawn, a skin switch not repainting, or R
 Result: owner reported pass (2026-12-25)
 
 **TOAST-14. Motion.** Client: both. Step **Enter** through None, Fade and the four slides, with
-**Enter time (seconds)**, **Hold (seconds)** and **Exit time (seconds)** changed → each card enters,
+**Enter duration (seconds)**, **Hold duration (seconds)** and **Exit duration (seconds)** changed → each card enters,
 holds and fades as set; **Slide up** rises into place and **Slide down** drops into place, whichever
-way the feed grows (F14). Step **Exit** through None, Fade and the four slides with **Exit time (seconds)** changed → each card leaves as set (Slide up leaves upward, Slide to the right toward the right), a right-click dismiss leaves the same way, and None removes it at once with Exit time hidden (F31). With **Countdown** height 1 every card's bar is the same thickness, none thicker than another; height 2 (the default before #50) draws a bar twice as thick (F38, F39: the height is in UI units, snapped to whole pixels). On a fresh profile **Countdown timer bar** is already on → a bar runs down
-each card's hold, 1 px tall, and the cards touch (#50 F74: **Height (px)** defaults to 1; **Gap
-between toasts (px)** defaults to 0 since the owner's 2026-12-07 call, 1 from #50 F73); turn it off → the bar goes. Set **Gap between toasts (px)** to 0 and to 24 → the
+way the feed grows (F14). Step **Exit** through None, Fade and the four slides with **Exit duration (seconds)** changed → each card leaves as set (Slide up leaves upward, Slide to the right toward the right), a right-click dismiss leaves the same way, and None removes it at once with Exit duration hidden (F31). With **Countdown** height 1 every card's bar is the same thickness, none thicker than another; height 2 (the default before #50) draws a bar twice as thick (F38, F39: the height is in UI units, snapped to whole pixels). On a fresh profile **Show the countdown bar** is already on → a bar runs down
+each card's hold, 1 px tall, and the cards touch (#50 F74: **Height (px)** defaults to 1; **Toast
+spacing (px)** defaults to 0 since the owner's 2026-12-07 call, 1 from #50 F73); turn it off → the bar goes. Set **Toast spacing (px)** to 0 and to 24 → the
 cards touch, then spread (F15). Turn **Slide rows smoothly when
 they move** off → cards jump to their new place. Fail: a setting with no effect. Result: owner reported pass (2026-12-25)
 
 **TOAST-15. Hiding Blizzard's alerts.** Client: both. With the Loot feed on, take a reward the game
 shows its own loot pop-up for (a dungeon's end reward, a bonus roll, a world quest's money) → the
-pop-up shows (the hiding is off by default). Tick **Loot and money alert toasts** on General → the
+pop-up shows (the hiding is off by default). Tick **Hide loot and money alerts** on General → the
 next such reward shows no Blizzard pop-up, only the feed. Untick it → Blizzard's pop-up is back. Tick it
 again, then `/lh disable` → Blizzard's pop-up is back while disabled; `/lh enable` → hidden again. On
 WoW Forever, record `/lh probe` FOREVER-T1 first. Fail: a pop-up hidden with the box off or the
@@ -3428,16 +3428,16 @@ experience, a skill-up and, newest, an upgrade (item level badge and upgrade lin
 stack or reputation loss card. Each draws every part its
 layout places, from its own sample values (round 2's F37): the item cards their counts, *Kill* source and
 vendor price; the reputation gain its *Honored* standing; the
-experience card its level. With **Shown at once** at 1 and every kind on, a feed still shows all seven
+experience card its level. With **Maximum toasts** at 1 and every kind on, a feed still shows all seven
 samples at once (#43, the owner's follow-up to F41); loot one thing → one live card beside them, a
 second waits (live gains keep the cap). Untick it, or
 pull a dummy → the samples and the strip go, and loot shows one card at a time again. Fail: samples on a
-disabled feed, a sample missing under a low Shown at once, live cards past the cap, or samples left after
+disabled feed, a sample missing under a low Maximum toasts, live cards past the cap, or samples left after
 test mode ends. Result: owner reported pass (2026-12-25)
 
 **TOAST-17. The feed acts.** Client: both. Pick the Third feed in the Feed bar with it off and press
 **Test feed** → one sample card per kind shows, then fades, each drawn as test mode draws it (F37). With
-**Shown at once** at 1 and every kind on, press **Test feed** → all seven cards show at once (#43, F41);
+**Maximum toasts** at 1 and every kind on, press **Test feed** → all seven cards show at once (#43, F41);
 press it again while they are up → still seven, one per kind, never fourteen; press it once more and
 loot three things while the cards are up → one live card beside them, the other two waiting (live gains
 keep the cap); once they have all faded, loot two things → only one card shows (the cap is back). Press **New feed** → the next feed that is off
@@ -3479,7 +3479,7 @@ holdings block under it. Move away → the tooltip hides and the card fades as n
 card → the currency's tooltip; a reputation card → the faction's name with its standing and progress;
 a gold, XP or skill-up card → no tooltip. Right-click a hovered item card to dismiss it → the
 tooltip goes with the card. On that feed's Behavior tab, the **On screen** heading follows **Highlights and sounds**
-once, over Shown at once | Merge repeats within, Show in combat | Click-through in combat and Pin a row
+once, over Maximum toasts | Merge repeats within, Show in combat | Click-through in combat and Pin a row
 while hovered | Show tooltip on hover. Turn **Show tooltip on hover** off there → a hover shows nothing
 and Pin still holds. With **Click-through in combat** on, in combat a
 hover shows nothing. Fail: a hover that lets the card fade with Pin on, a tooltip at the cursor, one
@@ -3487,15 +3487,15 @@ left on screen after the card is gone, another addon's tooltip hidden by leaving
 On screen rows drawn under Highlights and sounds. Result: pass (owner-marked 2026-12-10)
 **TOAST-24. The Countdown tab (F25; #43 F48).** Client: both. Settings > Toasts, pick the Loot feed, open the
 new **Countdown** tab (between Motion and Behavior; Motion no longer has the switch). With
-**Countdown timer bar** on and test mode up: untick **Use the skin's texture** and **Use the skin's
+**Show the countdown bar** on and test mode up: untick **Use the skin's texture** and **Use the skin's
 color**, pick a texture, a color and 50% **Bar opacity** → the bar takes each; tick **Use class
 color** → your class color, still half see-through. Tick **Use the skin's color** back (class color
 off) with **Bar opacity** still at 50% → the skin's bar color goes half see-through too; at 100% it is
 solid again (F48: the opacity applies in every color mode). Set **Height (px)** to 1 and to 12 → thin, then thick, the toast's size
 unchanged. **Edge** Top → the bar runs along the top; **Side** From the right → it is anchored right;
-**Direction** Fills → it grows from empty instead of shrinking. Tick **Background track** → a dim
+**Direction** Fills → it grows from empty instead of shrinking. Tick **Show the background track** → a dim
 strip spans the full width behind the bar; untick its **Use the skin's color** and pick a color →
-the track takes it. Untick **Countdown timer bar** → the bar and track go, and the Shape rows gray.
+the track takes it. Untick **Show the countdown bar** → the bar and track go, and the Shape rows gray.
 Fail: a setting with no effect, a Bar opacity ignored under the skin's or the class color, a toast that
 changes size, or a track left without the bar. Result: owner reported pass (2026-12-25)
 
@@ -3549,10 +3549,10 @@ that leaves the live toast unchanged, Appearance offered on WoW Forever, or a Lu
 
 **TOAST-26. The Style tab's Icon group (#43, F47).** Client: both. Settings > Toasts, pick the Loot feed,
 open **Style**, test mode up so an item, a money and an XP toast show. The **Icon** subsection sits after
-Text and before Size: **Show icon**, **Icon size (px)**, **Zoom (%)**, **Opacity**, then the border block and
+Text and before Size: **Show icon**, **Icon size (px)**, **Icon crop (%)**, **Icon opacity**, then the border block and
 **Use the quality color**; Size no longer has Icon size. With nothing changed every icon looks as it did
-before this round (the 7% crop, opaque, the skin's edge). Set **Zoom (%)** to 0% → each icon shows its own
-edge art; 30% → a tight crop. Set **Opacity** to 50% → every icon is half see-through, the text not.
+before this round (the 7% crop, opaque, the skin's edge). Set **Icon crop (%)** to 0% → each icon shows its own
+edge art; 30% → a tight crop. Set **Icon opacity** to 50% → every icon is half see-through, the text not.
 Untick **Use the skin's border** → the style and thickness pickers and **Use the quality color** come live; pick **Solid**, 3 px →
 a 3 px black edge on every icon; set 1 px → a 1 px black edge on an epic item too, never purple while
 Use the quality color is off; untick **Use the skin's color** and pick red → red edges; tick **Use
@@ -3560,7 +3560,7 @@ class color** → your class color. Tick **Use the quality color** → an item's
 takes its quality's color (bring up an appearance toast, on both clients), money's and XP's stay red
 or the class color. Tick **Use the skin's border** again
 → the skin's edge is back and the pickers and Use the quality color gray. Untick **Show icon** → no icon on any toast, the text
-starting where the icon was, and Icon size, Zoom (%), Opacity and Use the quality color gray; set **Icon side** Right and **Text
+starting where the icon was, and Icon size, Icon crop (%), Icon opacity and Use the quality color gray; set **Icon side** Right and **Text
 alignment** Right on General → still no icon, the text reaching the right edge. Switch the skin with
 Use the skin's color on and the border off the skin → the icon edges take the new skin's icon border
 color. Press **Reset style to skin** → the icon follows the skin again. Fail: an icon that ignores a
@@ -3794,10 +3794,10 @@ chest are back. Fail: the sword or the plate chest in the edge state, a question
 state, or a Lua error. Result: pass (owner-marked 2026-12-16)
 
 **TOAST-42. The toast icon crop starts at 8% (IR-R-LootHistory).** Client: both, run on each. On a
-fresh profile, `/lh config` → Toasts → **Style** → **Zoom (%)** reads 8% and the slider stops at 8%; its
+fresh profile, `/lh config` → Toasts → **Style** → **Icon crop (%)** reads 8% and the slider stops at 8%; its
 tooltip says it never goes below 8%. `/lh toast test` → no gray rim around any item icon or container
-count icon. Set Zoom to 20% → the icons zoom in; drag the slider all the way left → 8%, not 0. A
-profile that had Zoom at 7% or lower reads 8% on the slider and draws at 8%. Fail: a slider that goes
+count icon. Set Icon crop to 20% → the icons zoom in; drag the slider all the way left → 8%, not 0. A
+profile that had Icon crop at 7% or lower reads 8% on the slider and draws at 8%. Fail: a slider that goes
 below 8%, a gray rim on an icon, or a Lua error.
 Result: owner reported pass (2026-12-25)
 
@@ -3814,6 +3814,17 @@ Result: owner reported pass (2026-12-25)
 simulate a legendary → no sound. Turn Effects up → it plays. Back on Master with Effects at 0 → it plays. On **Farm** →
 Auto start tick **Play a sound**, set its **Sound channel** to Effects and let a session start by itself → the same.
 Set it all back. **Fail:** a sound with its slider at 0, or none with it up. Result:
+
+**TOAST-45. The Toasts page's words (settings review 2026-12-31).** Client: both. `/lh config` → Toasts, the **Loot**
+feed. Hover every control on **General**, **Style**, **Motion**, **Countdown** and **Behavior**, then pick **Progress**
+and hover **Growth direction** and **Screen slot**. **Expected:** each tooltip says what the control does, then *Default:
+<value>.*, then what it needs, and Progress says its own defaults (*Down*, *Top*). A color swatch says no default. The
+new names are **Growth direction**, **Toast spacing (px)**, **Hide loot and money alerts**, **Background type**,
+**Secondary font size**, **Icon crop (%)**, **Icon opacity**, **Enter**, **Hold** and **Exit duration (seconds)**, **Show
+the countdown bar**, **Show the background track**, **Maximum toasts**, **Show item level**, **Show how many you hold**
+and **Show the source**. Then hover the header's **Defaults** on Tooltip, Toasts, Farm and Gold → each reads *Restore
+every <page> setting on this profile to its default:* and what that is. **Fail:** a label cut or on two lines, a tooltip
+with no default or a wrong one, or a tail naming an old label. Result:
 
 ## Toast presets
 
@@ -3908,7 +3919,7 @@ your screen in test mode. Nothing is saved until Apply; leaving this tab or clos
 feeds back.* and What it sets names the Wallet. Press **Apply preset…** → the same confirm as PRESET-7;
 **Cancel** → the preview stays up. Press it again and **Apply** → `[LH] Toast preset applied: Expert.`,
 the sample toasts go (test mode off), every feed is locked, and the status line is back to *Pick a
-preset…*; `/reload` → Expert is kept. Set Loot's **Shown at once** to another number → the dropdown goes
+preset…*; `/reload` → Expert is kept. Set Loot's **Maximum toasts** to another number → the dropdown goes
 blank and What it sets reads *Pick a preset to see what it sets.*; **Apply preset…** with it blank →
 `[LH] Pick a toast preset first.` and no confirm. `/lh disable` → the tab grays its controls under the
 disabled notice, and a pick or a press prints the disabled line; `/lh enable`. Fail: a Presets row still
@@ -6323,7 +6334,7 @@ Bat) and the farm sample holds nine sessions (was eight): SIM-5, SIM-20, FARM-67
 FOREVER-16 changed in those words only, which SIM-24 and TM-8 read, so their passes stand.
 
 Added by the settings review of 2026-12-31 (docs/settings/2026-12-31/), awaiting the owner, new, on both clients:
-PANEL-37, PANEL-38, FARM-91, TIP-33, TIP-34, GOLD-21 and TOAST-44.
+PANEL-37, PANEL-38, FARM-91, TIP-33, TIP-34, GOLD-21, TOAST-44 and TOAST-45.
 
 ## Release load check
 

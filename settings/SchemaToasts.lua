@@ -28,7 +28,7 @@ local PD = NS.defaults.profile
 -- color swatch is ever disabled (anti-pattern #74).
 
 local PAGE = "Toasts"
--- The library's icon crop, the Zoom slider's floor (Core's ICON_CROP, 0.08; skinning-§11, R11).
+-- The library's icon crop, the Icon crop slider's floor (Core's ICON_CROP, 0.08; skinning-§11, R11).
 local CoreLib = LibStub and LibStub("LibKa0s-Core-1.0", true)
 local ICON_CROP = CoreLib and tonumber(CoreLib.ICON_CROP) or 0.08
 ST.PAGE = PAGE
@@ -108,12 +108,41 @@ end
 
 -- ── the per-feed builder ─────────────────────────────────────────────────────────────────────
 
+-- The unit a label names in its last parenthesis ("Width (px)"), after its number in a sentence.
+local UNITS = { px = " px", seconds = " seconds" }
+
+--- `row`'s default as the panel shows it: on or off, the list's own label, a percent, or the number with
+--- the label's unit. nil for a color (its swatch shows it) and a table.
+local function defaultWord(row)
+  local v = row.default
+  if type(v) == "boolean" then return v and "on" or "off" end
+  if type(row.values) == "table" then
+    for _, o in ipairs(row.values) do
+      -- "Poor and above", in the quality's color, is said as "Poor".
+      if o.value == v then return (o.text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub(" and above$", "")) end
+    end
+  end
+  if type(v) == "string" then return v == "" and "None" or v end
+  if type(v) ~= "number" then return nil end
+  if row.isPercent then return ("%d%%"):format(v * 100 + 0.5) end
+  return ("%g"):format(v) .. (UNITS[row.label:match("%((%a+)[^()]*%)$") or ""] or "")
+end
+
+--- `spec` with its tooltip finished (options-ui-§32): what the row does, "Default: <value>.", then `needs`,
+--- the row's own tail. The default is read off the row, since each feed ships with its own.
+local function described(spec)
+  local word = spec.said or defaultWord(spec)
+  spec.tooltip = spec.tooltip .. (word and " Default: " .. word .. "." or "") .. (spec.needs and " " .. spec.needs or "")
+  spec.needs, spec.said = nil, nil
+  return spec
+end
+
 --- One hand-written row of feed `fid`: `spec` carries the leaf and the row's own fields.
 local function row(fid, group, subgroup, leaf, spec)
   spec.path = prefix(fid) .. leaf
   spec.default = default(fid, leaf)
   spec.group, spec.subgroup = group, subgroup
-  return finish(spec, fid)
+  return finish(described(spec), fid)
 end
 
 local function add(out, rows, fid)
@@ -137,22 +166,23 @@ local function generalRows(out, fid)
       end
       changed()
     end })
-  local nudge = "How far the feed sits from its slot. Dragging the unlocked feed writes this."
   r("Placement", "x", { type = "number", min = -C.TOAST_NUDGE_MAX, max = C.TOAST_NUDGE_MAX, step = 1,
-    label = "X offset (px)", tooltip = nudge })
+    label = "X offset (px)",
+    tooltip = "Horizontal offset from the slot, in pixels. Dragging the unlocked feed writes this." })
   r("Placement", "y", { type = "number", min = -C.TOAST_NUDGE_MAX, max = C.TOAST_NUDGE_MAX, step = 1,
-    label = "Y offset (px)", tooltip = nudge })
-  r("Placement", "grow", { type = "string", values = C.TOAST_GROW_OPTIONS, label = "Grow",
+    label = "Y offset (px)",
+    tooltip = "Vertical offset from the slot, in pixels. Dragging the unlocked feed writes this." })
+  r("Placement", "grow", { type = "string", values = C.TOAST_GROW_OPTIONS, label = "Growth direction",
     tooltip = "Which way older toasts move as new ones arrive. The newest is always nearest the slot." })
   r("Placement", "align", { type = "string", values = C.TOAST_SIDE_OPTIONS, label = "Text alignment",
-    tooltip = "Left is the default. Right flips each line." })
+    tooltip = "The side each line of text sits on. Right flips each line." })
   r("Placement", "iconSide", { type = "string", values = C.TOAST_SIDE_OPTIONS, label = "Icon side",
-    tooltip = "Left is the default." })
+    tooltip = "The side of the toast the icon sits on." })
   -- F28: the toast's width and the gap between toasts are placement, on General.
   r("Placement", "width", { type = "number", min = 200, max = 600, step = 1, label = "Width (px)",
-    tooltip = "How wide each toast is." })
-  r("Placement", "gap", { type = "number", min = 0, max = 24, step = 1, label = "Gap between toasts (px)",
-    tooltip = "The space between one toast and the next." })
+    tooltip = "Width of each toast, in pixels." })
+  r("Placement", "gap", { type = "number", min = 0, max = 24, step = 1, label = "Toast spacing (px)",
+    tooltip = "Gap between the toasts, in pixels." })
 end
 
 -- The kind toggles, in the settings order (C.TOAST_KIND_KEYS' leaves), with their labels.
@@ -179,7 +209,7 @@ local APPEARANCE_TIP = C.FEATURE.appearances
 local HIGHLIGHTS = {
   { "mount", "Mounts", "Glow on a mount you loot." },
   { "legendary", "Legendaries", "Glow on a legendary item." },
-  { "upgrade", "Upgrades", "An item above what you wear in its slot, of an armor type you wear." },
+  { "upgrade", "Upgrades", "Glow on an item above what you wear in its slot, of an armor type you wear." },
   { "appearance", "New appearances", APPEARANCE_TIP, true },
 }
 
@@ -201,14 +231,14 @@ local function contentRows(out, fid)
   -- Dependent on a boolean, so disabledIf, never shownWhen (options-ui-§22).
   r("Details", "price", { type = "string", values = C.TOAST_PRICE_OPTIONS, solo = true, label = "Prices",
     tooltip = "The value line on item toasts. AH needs a pricing addon, and Enable AH pricing with a price "
-      .. "source ticked (the General page > AH price). Highest is the larger of the two. Needs Items.",
+      .. "source ticked (the General page > AH price). Highest is the larger of the two.", needs = "Needs Items.",
     disabledIf = off(P .. "kinds.item") })
-  r("Details", "ilvl", { type = "bool", label = "Item level badge",
+  r("Details", "ilvl", { type = "bool", label = "Show item level",
     tooltip = "Draw the item level over the icon of gear." })
-  r("Details", "counts", { type = "bool", label = "Counts",
+  r("Details", "counts", { type = "bool", label = "Show how many you hold",
     tooltip = "How many you now hold in your bags and bank"
       .. (C.FEATURE.warbandBank and ", and the warband bank" or "") .. "." })
-  r("Details", "source", { type = "bool", label = "Source tag",
+  r("Details", "source", { type = "bool", label = "Show the source",
     tooltip = "Where the gain came from: a kill, a quest, a vendor." })
   r("Details", "minQuality", { type = "number", values = C.QUALITY_OPTIONS, label = "Minimum toast quality",
     tooltip = "Items below this never toast here. Recording is not changed." })
@@ -216,8 +246,10 @@ local function contentRows(out, fid)
   -- picker as settings.excludedSources: type = "table" draws nothing on the generic path. LAST of
   -- its subsection, so the hook lands it where the row would sit.
   local hide = row(fid, "Behavior", "Details", "hideSources", { type = "table", widget = "MultiCheck",
-    wide = true, invert = false, values = C.SOURCE_OPTIONS, label = "Hide sources",
-    tooltip = "Gains from a ticked source never toast on this feed. Recording is not changed." })
+    wide = true, invert = false, values = C.SOURCE_OPTIONS, label = "Hide sources", said = "none ticked",
+    tooltip = "Gains from a ticked source never toast on this feed. Recording is not changed.",
+    -- Each box's own tooltip (settings/Panel.lua makeMultiCheck).
+    boxTooltip = "Gains from this source never toast on this feed. Recording is not changed. Default: off." })
   hide.default = {}
   out[#out + 1] = hide
   local snd = sounds()
@@ -226,12 +258,12 @@ local function contentRows(out, fid)
     r("Highlights and sounds", "hl." .. h[1], { type = "bool", label = h[2], tooltip = h[3], clients = clients })
     r("Highlights and sounds", "hl." .. h[1] .. "Sound", { type = "string", dialogControl = "Ka0sMedia_Sound",
       values = snd, label = "Sound", clients = clients,
-      tooltip = "Played when this highlight shows, at most once a second per feed. None plays nothing. Needs "
-        .. h[2] .. ".",
+      tooltip = "Played when this highlight shows, at most once a second per feed. None plays nothing.",
+      needs = "Needs " .. h[2] .. ".",
       disabledIf = off(P .. "hl." .. h[1]) })
   end
   r("Highlights and sounds", "soundChannel", { type = "string", values = C.SOUND_CHANNELS, solo = true,
-    label = "Sound channel", tooltip = "The game's volume slider the sound follows. Default: Master." })
+    label = "Sound channel", tooltip = "The game's volume slider the sound follows." })
 end
 
 --- The leaf -> shipped default map the composers take, for the leaves named.
@@ -252,7 +284,7 @@ local function backgroundRows(out, fid)
   end
   add(out, O.ColorPair(spec{ key = "bgColor", label = "Background color",
     defaults = defaultsOf(fid, { "bgColor", "useClassColorBgColor", "bgColorFromSkin" }),
-    extra = { { path = P .. "bgType", type = "string", values = C.TOAST_BG_TYPE_OPTIONS, label = "Type",
+    extra = { described{ path = P .. "bgType", type = "string", values = C.TOAST_BG_TYPE_OPTIONS, label = "Background type",
       default = default(fid, "bgType"), disabledIf = P .. "bgColorFromSkin",
       tooltip = "How the background is filled. Not read while Use the skin's color is on." } } }), fid)
   -- The gradient's second stop: a swatch of its own, so its own class companion (options-ui-§17).
@@ -263,8 +295,8 @@ local function backgroundRows(out, fid)
   for _, r in ipairs(second) do r.shownWhen = gradient end
   add(out, second, fid)
   out[#out + 1] = row(fid, "Style", "Background", "bgTexture", { type = "string",
-    dialogControl = "Ka0sMedia_Background", values = O.LSMValues("background"), label = "Texture",
-    tooltip = "The background texture.", shownWhen = { path = P .. "bgType", equals = "texture" } })
+    dialogControl = "Ka0sMedia_Background", values = O.LSMValues("background"), label = "Background texture",
+    tooltip = "The picture the background is filled with.", shownWhen = { path = P .. "bgType", equals = "texture" } })
 end
 
 --- The layouts row's validate: kind -> a table (ToastLayout.Normalize cleans the inside on read).
@@ -277,7 +309,7 @@ function ST.ValidLayouts(v)
 end
 
 -- The Icon subsection (#43, F47), shared by every toast icon on the feed: Show icon, then Use the item's
--- icon (#57), Size, Zoom and Opacity, grayed while it is off (options-ui-§22), then the canonical border block (options-ui-§16) on
+-- icon (#57), Size, Icon crop and Icon opacity, grayed while it is off (options-ui-§22), then the canonical border block (options-ui-§16) on
 -- the `icon…` leaves (`keys`), following the skin's icon border family (`fromSkin = "icon"`: the style
 -- companion governs the thickness too), with Use the quality color after it. The block itself stays
 -- live under Show icon off, as the Countdown tab's bar block does under its switch.
@@ -285,7 +317,7 @@ local function iconRows(out, fid)
   local P = prefix(fid)
   local function needsIcon(leaf, s)
     s.disabledIf = off(P .. "iconShow")
-    s.tooltip = s.tooltip .. " Needs Show icon."
+    s.needs = "Needs Show icon."
     out[#out + 1] = row(fid, "Style", "Icon", leaf, s)
   end
   out[#out + 1] = row(fid, "Style", "Icon", "iconShow", { type = "bool", label = "Show icon",
@@ -294,14 +326,14 @@ local function iconRows(out, fid)
     tooltip = "Item and appearance toasts show the item's own icon. Off, an item shows a bag and an appearance "
       .. "its kind's icon." })
   needsIcon("iconSize", { type = "number", min = 16, max = 64, step = 1, label = "Icon size (px)",
-    tooltip = "The icon's edge." })
+    tooltip = "Width and height of the icon, in pixels." })
   -- skinning-§11, R11: the slider's floor is the library's crop (8%), below which game icon art never
   -- draws (the Feed floors a stored lower value at draw time, Core.IconFloor), so the slider shows it.
   needsIcon("iconZoom", { type = "number", min = ICON_CROP, max = 0.3, step = 0.01, isPercent = true,
-    label = "Zoom (%)", tooltip = "How much of the icon's edge is cropped away, on every side. Never below 8%, "
+    label = "Icon crop (%)", tooltip = "How much of the icon's edge is cropped away, on every side. Never below 8%, "
       .. "so the game art's own edge never shows." })
   needsIcon("iconAlpha", { type = "number", min = 0, max = 1, step = 0.05, isPercent = true,
-    label = "Opacity", tooltip = "How opaque the icon is." })
+    label = "Icon opacity", tooltip = "How opaque the icon is." })
   -- `needs` (OptionsCompose 22, LibKa0s v1.130.0; options-ui-§21): every composed border row ends with
   -- " Needs Show icon.", like the rows above; the extra row writes its own fuller tail.
   add(out, O.BorderGroup{ prefix = P, fromSkin = "icon", page = PAGE, group = "Style", subgroup = "Icon",
@@ -313,14 +345,14 @@ local function iconRows(out, fid)
       borderColor = default(fid, "iconBorderColor"), useClassColorBorder = default(fid, "useClassColorIconBorder"),
       borderStyleFromSkin = default(fid, "iconBorderStyleFromSkin"),
       borderColorFromSkin = default(fid, "iconBorderColorFromSkin") },
-    extra = { { path = P .. "iconBorderByQuality", type = "bool", label = "Use the quality color",
+    extra = { described{ path = P .. "iconBorderByQuality", type = "bool", label = "Use the quality color",
       default = default(fid, "iconBorderByQuality"),
       -- Read only on the icon's own edge (options-ui-§22): grayed while the icon or the skin's border is.
       disabledIf = function()
         return off(P .. "iconShow")() or NS.Schema:Get(P .. "iconBorderStyleFromSkin") ~= false
       end,
       tooltip = "Item, currency and appearance toasts edge their icon in their quality's color; it wins over the "
-        .. "class color. Needs Show icon on and Use the skin's border off." } } }, fid)
+        .. "class color.", needs = "Needs Show icon on and Use the skin's border off." } } }, fid)
 end
 
 local function styleRows(out, fid)
@@ -329,21 +361,21 @@ local function styleRows(out, fid)
   add(out, O.BorderGroup{ prefix = P, fromSkin = "bar", page = PAGE, group = "Style", subgroup = "Border",
     defaults = defaultsOf(fid, { "borderStyle", "borderSize", "borderColor", "useClassColorBorder",
       "borderStyleFromSkin", "borderColorFromSkin" }),
-    extra = { { path = P .. "borderByQuality", type = "bool", label = "Use the quality color",
+    extra = { described{ path = P .. "borderByQuality", type = "bool", label = "Use the quality color",
       default = default(fid, "borderByQuality"),
       tooltip = "Item and currency toasts take their quality's color; it wins over the class color." } } }, fid)
   add(out, O.FontGroup{ prefix = P, fromSkin = true, flagsFromSkin = true, page = PAGE, group = "Style",
     subgroup = "Text",
     defaults = defaultsOf(fid, { "font", "fontSize", "fontColor", "useClassColorFont", "fontFlags", "fontShadow",
       "fontFromSkin", "fontColorFromSkin", "fontShadowFromSkin" }),
-    extra = { { path = P .. "fontSize2", type = "number", min = 8, max = 24, step = 1, label = "Secondary size",
+    extra = { described{ path = P .. "fontSize2", type = "number", min = 8, max = 24, step = 1, label = "Secondary font size",
       default = default(fid, "fontSize2"), tooltip = "Height of every line under the title, in points." } } }, fid)
   local function r(sub, leaf, s) out[#out + 1] = row(fid, "Style", sub, leaf, s) end
   iconRows(out, fid)
   r("Size", "rowHeight", { type = "number", min = 24, max = 96, step = 1, label = "Row height (px)",
-    tooltip = "The least height; a toast with more lines is taller." })
+    tooltip = "The least height of a toast, in pixels. One with more lines is taller." })
   r("Size", "padding", { type = "number", min = 0, max = 16, step = 1, label = "Padding (px)",
-    tooltip = "Space inside each toast." })
+    tooltip = "Space inside each toast's edge, in pixels." })
   for _, k in ipairs({ { "xp", "Experience" }, { "rep", "Reputation" }, { "skill", "Skill-ups" } }) do
     r("Kind colors", "colors." .. k[1], { type = "color", hasAlpha = true, startsLine = true, label = k[2],
       tooltip = "The color of " .. k[2]:lower() .. " toasts' title. Not read while Use the skin's color is on." })
@@ -358,13 +390,13 @@ local function motionRows(out, fid)
   local entering = { path = P .. "enter", equals = { "fade", "right", "left", "up", "down" } }
   r("enter", { type = "string", values = C.TOAST_ENTER_OPTIONS, label = "Enter",
     tooltip = "How a new toast arrives." })
-  r("enterTime", { type = "number", min = 0, max = 1, step = 0.05, label = "Enter time (seconds)",
+  r("enterTime", { type = "number", min = 0, max = 1, step = 0.05, label = "Enter duration (seconds)",
     tooltip = "How long the arrival takes.", shownWhen = entering })
-  r("hold", { type = "number", min = 1, max = 30, step = 0.5, label = "Hold (seconds)",
+  r("hold", { type = "number", min = 1, max = 30, step = 0.5, label = "Hold duration (seconds)",
     tooltip = "How long a toast stays before it fades. A repeat starts it again." })
   r("exit", { type = "string", values = C.TOAST_EXIT_OPTIONS, label = "Exit",
     tooltip = "How a toast leaves when its hold ends, or when it is dismissed." })
-  r("fade", { type = "number", min = 0, max = 5, step = 0.1, label = "Exit time (seconds)",
+  r("fade", { type = "number", min = 0, max = 5, step = 0.1, label = "Exit duration (seconds)",
     tooltip = "How long the exit takes.", shownWhen = { path = P .. "exit", equals = { "fade", "right", "left", "up", "down" } } })
   r("pulse", { type = "bool", label = "Pulse when a count rises",
     tooltip = "A toast that takes a repeat pulses once." })
@@ -378,12 +410,12 @@ end
 -- (options-ui-§22); no swatch is ever disabled (anti-pattern #74).
 local function countdownRows(out, fid)
   local P = prefix(fid)
-  out[#out + 1] = row(fid, "Countdown", nil, "timerBar", { type = "bool", label = "Countdown timer bar",
+  out[#out + 1] = row(fid, "Countdown", nil, "timerBar", { type = "bool", label = "Show the countdown bar",
     tooltip = "A bar on each toast that runs down until it fades." })
   -- `needs` (OptionsCompose 22; options-ui-§21): the bar block draws nothing without the bar, so each
   -- composed row ends with its tail, like the shape rows below.
   add(out, O.BarGroup{ prefix = P, page = PAGE, group = "Countdown", subgroup = "Bar", hasAlpha = true,
-    needs = "Countdown timer bar",
+    needs = "Show the countdown bar",
     defaults = defaultsOf(fid, { "barTexture", "barAlpha", "barColor", "useClassColorBar", "barTextureFromSkin",
       "barColorFromSkin" }) }, fid)
   -- A predicate on the bar being OFF: a string disabledIf grays while its path is on (OptionsWidgets).
@@ -391,7 +423,7 @@ local function countdownRows(out, fid)
   local function barOff() return NS.Schema:Get(bar) == false end
   local function r(sub, leaf, s)
     s.disabledIf = barOff
-    s.tooltip = s.tooltip .. " Needs Countdown timer bar."
+    s.needs = "Needs Show the countdown bar."
     out[#out + 1] = row(fid, "Countdown", sub, leaf, s)
   end
   r("Shape", "barHeight", { type = "number", min = 1, max = 12, step = 1, label = "Height (px)",
@@ -402,10 +434,10 @@ local function countdownRows(out, fid)
     tooltip = "Whether the bar shrinks or grows while the toast holds." })
   r("Shape", "barFrom", { type = "string", values = C.TOAST_BAR_FROM_OPTIONS, label = "Side",
     tooltip = "The side the bar is anchored to." })
-  r("Track", "barTrack", { type = "bool", label = "Background track",
+  r("Track", "barTrack", { type = "bool", label = "Show the background track",
     tooltip = "A dim strip behind the bar across the full width, so the time left reads against the whole." })
   add(out, O.ColorPair{ prefix = P, page = PAGE, group = "Countdown", subgroup = "Track", key = "barTrackColor",
-    label = "Track color", hasAlpha = true, needs = "Background track",
+    label = "Track color", hasAlpha = true, needs = "Show the background track",
     defaults = defaultsOf(fid, { "barTrackColor", "useClassColorBarTrackColor", "barTrackColorFromSkin" }) }, fid)
 end
 
@@ -415,12 +447,12 @@ end
 ST.ON_SCREEN_SUBGROUP = "On screen"
 local function behaviorRows(out, fid)
   local function r(leaf, s) out[#out + 1] = row(fid, "Behavior", ST.ON_SCREEN_SUBGROUP, leaf, s) end
-  r("shown", { type = "number", min = 1, max = C.TOAST_SHOWN_MAX, step = 1, label = "Shown at once",
+  r("shown", { type = "number", min = 1, max = C.TOAST_SHOWN_MAX, step = 1, label = "Maximum toasts",
     tooltip = "The most toasts on screen; a new one past it drops the oldest." })
   r("merge", { type = "number", min = 0, max = 10, step = 0.5, label = "Merge repeats within (seconds, 0 = off)",
     tooltip = "How long after a gain a repeat of it adds to its toast instead of showing a new one." })
   r("showInCombat", { type = "bool", label = "Show in combat",
-    tooltip = "Off: gains in combat wait and show when it ends." })
+    tooltip = "Show toasts while you are in combat. While it is off, they wait and show when combat ends." })
   r("clickThrough", { type = "bool", label = "Click-through in combat",
     tooltip = "Toasts take no clicks while you are in combat." })
   r("pin", { type = "bool", label = "Pin a row while hovered",
@@ -454,9 +486,9 @@ end
 -- so (toast spec §15.2).
 ST.ALERTS_SUBGROUP = "Hide Blizzard alerts (all feeds)"
 local function alertRow()
-  return { path = "settings.toasts.hideAlerts", default = PD.settings.toasts.hideAlerts, type = "bool",
+  return described{ path = "settings.toasts.hideAlerts", default = PD.settings.toasts.hideAlerts, type = "bool",
     widget = "CheckBox", page = PAGE, group = "General", subgroup = ST.ALERTS_SUBGROUP,
-    label = "Loot and money alert toasts",
+    label = "Hide loot and money alerts",
     tooltip = "Hide the game's own loot and money pop-ups while a toast feed is enabled. Turned off, with "
       .. "every feed off, or with the addon disabled, they come back.",
     onChange = changed }

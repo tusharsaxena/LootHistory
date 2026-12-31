@@ -259,7 +259,7 @@ C.PROFESSION_SKILL_LINES = { [129] = 1, [164] = 1, [165] = 1, [171] = 1, [182] =
 C.TOAST_FEED_LABEL = { main = "Loot", progress = "Progress", extra = "Third feed" }
 C.TOAST_SLOTS = { "TOPLEFT", "TOP", "TOPRIGHT", "LEFT", "CENTER", "RIGHT", "BOTTOMLEFT", "BOTTOM", "BOTTOMRIGHT" }
 C.TOAST_NUDGE_MAX = 600     -- = LibKa0s-Feed-1.0 NUDGE_MAX; the nudge sliders' range, either way
-C.TOAST_SHOWN_MAX = 10      -- = Feed SHOWN_MAX; the "Shown at once" slider's top
+C.TOAST_SHOWN_MAX = 10      -- = Feed SHOWN_MAX; the "Maximum toasts" slider's top
 C.TOAST_COUNT_SETTLE = 0.5  -- motion.settle: one more content call this long after the paint (client-quirks-§3)
 C.TOAST_SOUND_GAP = 1       -- s: at most one highlight sound per feed in this long (toast spec §8.3)
 -- The highlight glow's fixed look (plan 2026-12-07 H1, owner: "thinner and softer"; not a setting):

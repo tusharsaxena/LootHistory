@@ -8,7 +8,8 @@ local O = NS.Options
 -- one tab. The gold broker's right click opens it (modules/GoldBroker.lua). Record gold stays on General
 -- > Capture, beside the ledger switch it depends on.
 
-GP.DEFAULTS_TOOLTIP = "Restores every setting on the Gold page to its default."
+GP.DEFAULTS_TOOLTIP = "Restore every Gold setting on this profile to its default: the gold broker and the gold "
+  .. "tooltip. Other pages are not changed."
 
 --- The page builder (settings/Panel.lua P:Register, after Farm and before Profiles).
 function GP.Build(mainCategory)

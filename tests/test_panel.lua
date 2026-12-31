@@ -470,7 +470,8 @@ test("Tooltip page: Defaults restores every Tooltip row and no other page's", fu
   assertEqual(NS.db.profile.settings.farm.hudBasis, "net", "the Farm page is not this page's")
   NS.Schema:Set("settings.farm.hudBasis", farm)
   assertEqual(NS.TooltipPage.DEFAULTS_TOOLTIP,
-    "Restores every setting on the Tooltip page to its default. Other pages are not changed.")
+    "Restore every Tooltip setting on this profile to its default: the block's lines, its look and the containers. "
+      .. "Other pages are not changed.")
   tooltipPanel():Hide()
 end)
 
@@ -544,7 +545,8 @@ test("Farm page: Defaults restores every Farm row", function()
   NS.FarmPage.ctx.panel.defaultsOnClick()
   assertEqual(f.hudBasis, "gross", "a General row back to its default")
   assertEqual(f.activity.deaths, false, "an Activity row too")
-  assertEqual(NS.FarmPage.DEFAULTS_TOOLTIP, "Restores every setting on the Farm page to its default.")
+  assertEqual(NS.FarmPage.DEFAULTS_TOOLTIP, "Restore every Farm setting on this profile to its default: the session, the "
+    .. "farm panel, automatic sessions, the instance offer and the activity lines. Other pages are not changed.")
   farmPanel():Hide()
 end)
 

@@ -68,11 +68,11 @@ Every other tab keeps the counts of `01_INVENTORY.md`. Only Farm > Activity stay
 | D-4 | SR-10 | fix | settings/SchemaGeneral.lua | test_settings_words | PANEL-38 | done | |
 | D-5 | SR-11 to SR-14 | fix | settings/SchemaTooltip.lua, settings/PanelTooltip.lua | test_settings_words | TIP-34 | done | |
 | D-6 | SR-15 | fix | settings/SchemaTooltip.lua | test_settings_words | TIP-34 | done | |
-| D-7 | SR-16 to SR-19 | fix | | | | open | |
-| D-8 | SR-20 and SR-21 | fix | | | | open | |
-| D-9 | SR-22 and SR-23 | fix | | | | open | |
-| D-10 | SR-24 and SR-25 | fix | | | | open | |
-| D-11 | SR-26 to SR-29 | fix | | | | open | |
+| D-7 | SR-16 to SR-19 | fix | settings/SchemaToasts.lua, settings/PanelToasts.lua, settings/PanelTooltip.lua, settings/PanelFarm.lua, settings/PanelGold.lua | test_settings_words | TOAST-45 | done | |
+| D-8 | SR-20 and SR-21 | fix | settings/SchemaToasts.lua | test_settings_words | TOAST-45 | done | |
+| D-9 | SR-22 and SR-23 | fix | settings/SchemaToasts.lua | test_settings_words | TOAST-45 | done | |
+| D-10 | SR-24 and SR-25 | fix | settings/SchemaToasts.lua | test_settings_words | TOAST-45 | done | |
+| D-11 | SR-26 to SR-29 | fix | settings/SchemaToasts.lua, modules/ToastLayout.lua | test_settings_words | TOAST-45 | done | |
 | D-12 | SR-30 and SR-31 | fix | | | | open | |
 | D-13 | SR-32 to SR-34 | fix | | | | open | |
 | D-14 | SL-1, SR-35 and SR-36 | fix | | | | open | |

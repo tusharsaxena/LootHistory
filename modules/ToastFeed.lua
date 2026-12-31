@@ -24,7 +24,7 @@ local Perf = NS.Perf
 --   * unlock and drag (session state, NS.State.toastUnlocked), the drag's nudge written through
 --     the Schema seam, the sample preview while an unlocked feed is empty;
 --   * test mode (the samples on each enabled feed), the per-feed Test act (one toast per kind, lifting
---     the Shown at once cap while they are up, #43's F41; test mode's and the unlock's samples lift it
+--     the Maximum toasts cap while they are up, #43's F41; test mode's and the unlock's samples lift it
 --     too); no feed carries a strip: each sample toast draws TEST in its own title and a gain pushed
 --     while a simulation runs SIM (TC.ApplyModeTag; LibKa0s#135 RV130-SF-1, preview-mode v2.129.0);
 --   * the settings listener (`__ev`): the config snapshot dropped and every feed Refresh()ed.
@@ -273,7 +273,7 @@ local function previewWanted(fid)
 end
 
 --- The samples shown, or cleared, as `previewWanted` says (preview-mode: the same present and paint
---- path as a live toast). Shown at once is lifted by the samples shown (M.LiftPreview), so every
+--- path as a live toast). Maximum toasts is lifted by the samples shown (M.LiftPreview), so every
 --- kind shows at once, as the Test act's do, and a live gain still meets the stored cap.
 function Toasts.SyncPreview(_, fid)
   local feed = feeds[fid]
@@ -312,7 +312,7 @@ local function countOf(t)
   return n
 end
 
---- Feed `fid`'s Shown at once lifted by the test toasts still up (none: the lift cleared), and the Feed
+--- Feed `fid`'s Maximum toasts lifted by the test toasts still up (none: the lift cleared), and the Feed
 --- re-reading it, so a live gain meets the stored cap all along. A later press re-counts first.
 local function restoreShown(fid)
   local n = countOf(testUp[fid])
@@ -350,7 +350,7 @@ end
 --- The per-feed Test act (#43, F41): one toast of every kind this feed shows, pushed on a test key of
 --- its own (ToastSample.TestKey: no live gain merges in, the normal lifecycle, not sticky), even while
 --- the feed is off, as a copy carrying the sample's own values (ToastSample.Copy, F37). The feed's
---- Shown at once is lifted by how many are up (M.LiftShown), so every kind shows at once and a live
+--- Maximum toasts is lifted by how many are up (M.LiftShown), so every kind shows at once and a live
 --- gain still meets the stored cap; each close lowers it (Toasts._Closed). Refused in combat. Answers
 --- how many.
 function Toasts.Test(_, fid)

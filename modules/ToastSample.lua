@@ -10,7 +10,7 @@ local C = NS.Constants
 --
 -- The unlocked preview and test mode show these payloads as they are; the per-feed Test act pushes a
 -- copy of each (TS.Copy: every field, the sample's own values with the gain's), so a pushed sample is
--- never a shared table, on a test key of its own (TS.TestKey), and lifts the feed's Shown at once cap
+-- never a shared table, on a test key of its own (TS.TestKey), and lifts the feed's Maximum toasts cap
 -- while they are up (#43, F41; modules/ToastFeed.lua).
 
 local L = NS.L
