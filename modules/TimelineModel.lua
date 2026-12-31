@@ -331,6 +331,12 @@ local function whoIsShown(p, w, key)
   return TM.RankHolders(w.latest, all), picked
 end
 
+-- The Total's own line, over the points of every line in `lists`; under the Account pick it is named Account.
+local function totalSeries(lists, account)
+  return { holder = TM.TOTAL, label = account and NS.L["Account"] or "Total", color = tok("chart.total"),
+    thickness = C().TOTAL_W, points = TM.TotalSeries(lists) }
+end
+
 -- The days' half slot: a daily point stands in the middle of its day's room, with the strip's column under it,
 -- so the first and the last day keep theirs on the plot.
 local HALF_DAY = DAY / 2
@@ -348,8 +354,7 @@ function TM.Build(p)
     if not only or only[h] then series[#series + 1] = s end
     lists[#lists + 1] = s.points
   end
-  series[#series + 1] = { holder = TM.TOTAL, label = only and NS.L["Account"] or "Total", color = tok("chart.total"), thickness = C().TOTAL_W,
-    points = TM.TotalSeries(lists) }
+  series[#series + 1] = totalSeries(lists, only ~= nil)
   local xMin = intra and w.from or w.from - HALF_DAY
   local xMax = intra and p.now or TM.DayStart(w.toDay) + HALF_DAY
   local flows = TM.Flows(p.daily, w.days, shown, key, w.fromDay, w.toDay)

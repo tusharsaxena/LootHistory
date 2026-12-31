@@ -320,14 +320,20 @@ local function clauseOfType(v, t)
   return nil
 end
 
+-- The char clause. The Timeline's Account pick is everyone, so it narrows no rows (its footer counts
+-- them), whoever is picked beside it.
+local function charSet(char)
+  if char and char[NS.Constants.ACCOUNT_TOTAL] then return nil end
+  return membershipSet(char)
+end
+
 local function compileFilter(filter)
   local q = filter.quality
   local p = {
     qSet     = clauseOfType(q, "table"),
     qExact   = clauseOfType(q, "number"),
     srcSet   = membershipSet(filter.source),
-    -- The Timeline's Account pick is everyone, so it narrows no rows (its footer counts them).
-    chrSet   = not (filter.char and filter.char[NS.Constants.ACCOUNT_TOTAL]) and membershipSet(filter.char) or nil,
+    chrSet   = charSet(filter.char),
     itypeSet = membershipSet(filter.itemType),
     isubSet  = membershipSet(filter.itemSubType),
     zoneSet  = membershipSet(filter.zone),

@@ -1202,7 +1202,7 @@ Total.
 - Escrow: a sale mail for another item leaves the exit pending (LH-11)
 - Escrow: loads above the Reconciler, and its steps are its own lists
 
-### test_database.lua (92)
+### test_database.lua (93)
 
 - Database: Add appends, increments Count, returns index
 - Database: Add fires RecordAdded with record + index
@@ -1220,6 +1220,7 @@ Total.
 - Database: QueryList bound set unions tokens
 - Database: QueryList ignores non-table bound filter
 - Database: Query by char/zone set (multi-select membership)
+- Database: the char clause reads none, a name, a set and the Timeline's Account pick (LH-87)
 - Database: Query by zone spans every map id that carries the name
 - Database: Query by zone buckets nameless records under the empty name
 - Database: Query by source (string)
@@ -2372,7 +2373,7 @@ Total.
 - HoldingsTipPaint: every spot taken, the placeholder takes the least overlapped one (#45 F51+)
 - HoldingsTipPaint: test mode's placeholder still paints with no Toasts module (F51)
 
-### test_timeline.lua (35)
+### test_timeline.lua (36)
 
 - Timeline model: NextDay and DayStart walk local calendar days
 - Timeline model: DailySeries carries the last close forward
@@ -2395,6 +2396,7 @@ Total.
 - Timeline model: HoverLines reads each line's value and that day's flows
 - Timeline model: Suggest puts Gold first, then the biggest totals, capped
 - Timeline model: Visible drops the hidden series and ignores keys it does not draw
+- Timeline model: the Total closes the series, in its own color and weight, named for its pick (LH-87)
 - Timeline model: YRange spans only the series it is handed
 - Timeline model: ChartData draws only the visible lines and scales y over them
 - Timeline model: HoverLines lists only the visible lines, flows unchanged
@@ -4585,7 +4587,7 @@ Total.
 | test_reconciler.lua | 20 |
 | test_reconciler_rows.lua | 54 |
 | test_escrow.lua | 25 |
-| test_database.lua | 92 |
+| test_database.lua | 93 |
 | test_stats.lua | 33 |
 | test_browser_master.lua | 10 |
 | test_browser.lua | 84 |
@@ -4624,7 +4626,7 @@ Total.
 | test_gold_insights.lua | 23 |
 | test_holdings_tip.lua | 49 |
 | test_holdings_tip_paint.lua | 27 |
-| test_timeline.lua | 35 |
+| test_timeline.lua | 36 |
 | test_timelinetab.lua | 45 |
 | test_export_views.lua | 9 |
 | test_autocomplete.lua | 16 |
@@ -4713,4 +4715,4 @@ Total.
 | test_lizard_sighted.lua | 9 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **4024** |
+| **Total** | **4026** |

@@ -267,6 +267,19 @@ case("Timeline model: Visible drops the hidden series and ignores keys it does n
   assertEqual(#TM().Visible(series, { ["A-R"] = true, ["B-R"] = true, [TM().TOTAL] = true }), 0)
 end)
 
+case("Timeline model: the Total closes the series, in its own color and weight, named for its pick (LH-87)", function()
+  seedMoney({ ["A-R"] = 500, ["B-R"] = 700 }, noon(2026, 10, 1))
+  local account = NS.Constants.ACCOUNT_TOTAL
+  for _, c in ipairs({ { nil, "Total", 3 }, { { [account] = true }, NS.L["Account"], 1 } }) do
+    local m = TM().Build(params({ allowed = c[1] }))
+    local s = m.series[#m.series]
+    assertEqual(#m.series, c[3]); assertEqual(s.holder, TM().TOTAL); assertEqual(s.label, c[2])
+    assertEqual(s.thickness, NS.Constants.TIMELINE.TOTAL_W)
+    assertEqual(table.concat({ unpack(s.color) }, ","), table.concat({ unpack(NS.Skin.Token("chart.total")) }, ","))
+    assertEqual(s.points[#s.points].y, 1200)
+  end
+end)
+
 case("Timeline model: YRange spans only the series it is handed", function()
   local series = { { points = { { x = 1, y = 5 }, { x = 2, y = 900 } } },
                    { points = { { x = 1, y = 20 }, { x = 2, y = 40 } } } }
