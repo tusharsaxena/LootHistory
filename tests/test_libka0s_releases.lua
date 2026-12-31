@@ -1392,6 +1392,7 @@ end)
 test("v1.151.0: the vendored minors match the release", function()
   -- The save box (Ka0sAddonsCommonTasks docs/2026-12-31-SAVE_BOXES): a text row of a settings page stores on Enter
   -- or its Save button, shows whether its text is stored, and keeps unsaved text (options-ui-§36).
+  -- v1.151.1 moved all four, and pins them below.
   -- red under: the v1.150.0 payload.
   local WANT = {
     ["LibKa0s-Options-1.0"] = { Options = 44, OptionsWidgets = 50, OptionsSaveBox = 1 },
@@ -1400,6 +1401,24 @@ test("v1.151.0: the vendored minors match the release", function()
   for major, files in pairs(WANT) do
     local lib = T.mocks.LibStub(major, true)
     assertTrue(lib ~= nil and type(lib.MODULES) == "table", major .. " missing: re-vendor v1.151.0")
+    for file, minor in pairs(files) do
+      assertTrue((lib.MODULES[file] or 0) >= minor, major .. " " .. file)
+    end
+  end
+end)
+
+test("v1.151.1: the vendored minors match the release", function()
+  -- Four faults of the save box: the green seconds outlive a redraw, a page's Defaults forgets only the text of
+  -- the rows it wrote, a draft editor's row may keep the plain box, and an idle refresh makes no garbage.
+  -- red under: the v1.151.0 payload.
+  local WANT = {
+    ["LibKa0s-Options-1.0"] = { Options = 45, OptionsWidgets = 51, OptionsSaveBox = 2 },
+    ["LibKa0s-Widgets-1.0"] = { WidgetsSaveBox = 2 },
+  }
+  for major, files in pairs(WANT) do
+    local lib = T.mocks.LibStub(major, true)
+    assertTrue(lib ~= nil and type(lib.MODULES) == "table", major .. " missing: re-vendor v1.151.1")
     for file, minor in pairs(files) do assertEqual(lib.MODULES[file], minor, major .. " " .. file) end
   end
+  assertEqual(T.KIT_VERSION, 84)
 end)

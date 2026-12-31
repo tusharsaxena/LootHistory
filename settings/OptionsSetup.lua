@@ -271,7 +271,9 @@ NS.Options = lib:New({
   -- ONE reset policy, shared with the Slash descriptor: Schema:ApplyDefault carries launcher-§3's
   -- one-row veto (keyed by the row path `minimap.shown`; the stored key stays `minimap.hide`), so
   -- a walk through this major cannot un-hide the minimap button either.
-  applyDefault = function(row) NS.Schema:ApplyDefault(row) end,
+  -- Its answer is passed on, unlike the Slash descriptor's: exactly false says the row was left alone, and
+  -- a page's Defaults then keeps that row's unsaved text (LibKa0s v1.151.1, Options 45).
+  applyDefault = function(row) return (NS.Schema:ApplyDefault(row)) end,
 
   -- RESET ALL SETTINGS IS A PROFILE RESET (options-ui-§12). Sl:CliResetAll (settings/Slash.lua) --
   -- behind `/lh resetall`, the General page's Defaults button and the Master controls' Reset all

@@ -26,14 +26,19 @@
 -- on another, and it goes when that table does. A row whose place cannot be told (no path, or a path
 -- with no parent) keeps its text while its widget lives and drops it when the page is drawn again,
 -- unless the row carries `draftKey`: a string, a table, or function(row) answering either.
--- In memory only. `O.DropSaveDrafts` forgets it; the library's own resets call it.
+-- In memory only. `O.DropSaveDrafts` forgets it; the library's own resets call it, and a page's Defaults
+-- (minor 2) forgets only the text of the rows it wrote, for the place it wrote them.
 --
 -- Depends on the Options shell. LibKa0s-Widgets-1.0 is found at the call.
 
 local lib = LibStub and LibStub("LibKa0s-Options-1.0", true)
 if not lib then return end
 
-local SAVEBOX_MINOR = 1
+-- Minor 2 (SB-LK, Ka0sAddonsCommonTasks docs/2026-12-31-SAVE_BOXES): the green seconds are carried by
+-- WidgetsSaveBox minor 2 to a page drawn again later; O.DropSaveDrafts(rows) forgets by place, not by path
+-- alone; a box released by its own save asks the opts it was made with; and a refresh that changes nothing
+-- makes no garbage, on a widget with no edit frame either.
+local SAVEBOX_MINOR = 2
 -- Paired on the SHELL's minor as well as this file's own; see OptionsScroll.lua.
 if lib.__saveBoxMinor and lib.__saveBoxMinor >= SAVEBOX_MINOR
   and lib.__saveBoxShellMinor == lib.MINOR then return end
@@ -46,6 +51,7 @@ lib.MODULES.OptionsSaveBox = SAVEBOX_MINOR
 local LEFT = 5                 -- how far InputBoxTemplate's art stands out left of the edit frame
 local GAP = 4                  -- between the text and the button
 local REC = "__lkSaveBox"      -- the record's field on the edit frame
+local PLAIN = "__lkPlainBox"   -- plainBox's, on a widget with no edit frame
 
 local function widgets()
   local W = LibStub("LibKa0s-Widgets-1.0", true)
@@ -73,7 +79,9 @@ end
 
 local function syncDisabled(rec)
   local off = rec.widget.disabled and true or nil
-  rec.face.save:EnableMouse(not off)   -- always: the button may come from a disabled box's last use
+  if rec.synced and rec.face.disabled == off then return end
+  rec.synced = true   -- the first time always: the button may come from a disabled box's last use
+  rec.face.save:EnableMouse(not off)
   if rec.face.disabled == off then return end
   rec.face.disabled = off
   rec.W.__PaintSaveFace(rec.face)
@@ -147,7 +155,7 @@ local function dress(widget, cfg)
     rawset(eb, REC, rec)
   end
   if rec.machine then rec.machine:kill() end   -- dressed again while live: the last call has it
-  rec.W, rec.live, rec.liveSet, rec.row, rec.opts = W, true, cfg.liveSet, nil, nil
+  rec.W, rec.live, rec.liveSet, rec.row, rec.opts, rec.synced = W, true, cfg.liveSet, nil, nil, nil
   rec.liveSet[rec] = true
   hookOnce(rec)
   armRelease(rec)
@@ -182,27 +190,9 @@ local function liveList(live)
   return out
 end
 
---- Save `rec`'s text through `how` ("enter" or "submit"). A save that drew the page again released
---- this widget; the box now standing for the same setting shows the green seconds instead, or the text
---- again when it was refused.
-local function save(rec, how)
-  local m, live, W = rec.machine, rec.liveSet, rec.W
-  local slot = m.slot
-  local stored = m[how](m)
-  if not m.dead then return stored end
-  for _, other in ipairs(liveList(live)) do
-    local om = other.live and other.machine
-    if om and W.__sameSaveSlot(om.slot, slot) then
-      if stored then om:flash() end
-      om:bind(om.slot, om.stored)
-    end
-  end
-  return stored
-end
-
 --- The Save button's click, with the sound AceGUI's Okay button made.
 local function click(rec)
-  if save(rec, "submit") and type(PlaySound) == "function" and SOUNDKIT then
+  if rec.machine:submit() and type(PlaySound) == "function" and SOUNDKIT then
     PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
   end
 end
@@ -220,14 +210,23 @@ local function entered(rec, text)
     rec.widget:SetText(text)
     rec.machine:changed()
   end
-  return not save(rec, "enter") or nil
+  return not rec.machine:enter() or nil
 end
 
 -- ── where a row's unsaved text is kept ───────────────────────────────────────────────────────
 
+--- The path each row path sits in, false for none: looked up on every refresh, so worked out once.
+local parents = {}
+
+local function parentPath(path)
+  if type(path) ~= "string" then return nil end
+  if parents[path] == nil then parents[path] = path:match("^(.+)%.[^%.]+$") or false end
+  return parents[path]
+end
+
 --- The settings table `path` sits in, when the host's `get` answers one and the same one twice.
 local function parentTable(d, path)
-  local parent = type(path) == "string" and path:match("^(.+)%.[^%.]+$")
+  local parent = parentPath(path)
   if not parent then return nil end
   local ok, t = pcall(d.get, parent)
   if not ok or type(t) ~= "table" then return nil end
@@ -261,10 +260,26 @@ local function newStore()
   return { tables = setmetatable({}, { __mode = "k" }), names = {}, host = {} }
 end
 
+--- Forget all of `store`, unsaved text and green seconds. Its tables stay, as the boxes on screen are
+--- bound to them: what is typed next is kept.
 local function wipeAll(store)
-  for _, bag in pairs(store) do
-    for k in pairs(bag) do bag[k] = nil end
+  local W = widgets()
+  local function empty(t)
+    for k in pairs(t) do t[k] = nil end
+    if W and W.__SaveForget then W.__SaveForget(t) end
   end
+  for _, t in pairs(store.tables) do empty(t) end
+  for _, t in pairs(store.names) do empty(t) end
+  empty(store.host)
+end
+
+--- Is `rec` a box for the row and the place `at` names (O.__draftAt)? A place that cannot be told is
+--- matched by the row's path, or the row itself: a host may build its rows anew on each ask.
+local function standsFor(rec, at)
+  local row, slot = rec.row, rec.machine.slot
+  if not row then return false end
+  if at.t then return slot.t == at.t and slot.k == at.k end
+  return slot == rec.own and (row.path or row) == (at.row.path or at.row)
 end
 
 -- ── a row ────────────────────────────────────────────────────────────────────────────────────
@@ -309,15 +324,24 @@ local function storedOf(opts, otherwise)
   return otherwise
 end
 
---- The box with no states: Enter stores.
+--- The box with no states: Enter stores, through the `opts` of the last call. Its one handler is made
+--- once a widget and set again on each call, as a release takes it off.
 local function plainBox(widget, opts)
+  local rec = rawget(widget, PLAIN)
+  if not rec then
+    rec = {}
+    rec.entered = function(_, _, text)
+      local now = rec.opts
+      text = tostring(text or ""):gsub("^%s+", ""):gsub("%s+$", "")
+      if now.add and text == "" then return end
+      if now.onSave(text, widget) == false then return end
+      widget:SetText(now.add and "" or storedOf(now, text) or "")
+    end
+    rawset(widget, PLAIN, rec)
+  end
+  rec.opts = opts
   if fn(opts.stored) then widget:SetText(opts.stored() or "") end
-  widget:SetCallback("OnEnterPressed", function(_, _, text)
-    text = tostring(text or ""):gsub("^%s+", ""):gsub("%s+$", "")
-    if opts.add and text == "" then return end
-    if opts.onSave(text, widget) == false then return end
-    widget:SetText(opts.add and "" or storedOf(opts, text) or "")
-  end)
+  widget:SetCallback("OnEnterPressed", rec.entered)
   return widget
 end
 
@@ -359,15 +383,19 @@ function lib.__AttachSaveBox(O, d, h)
 
   local function hostMachine(rec, widget, opts)
     local onState = fn(opts.onState)
-    return rec.W.__SaveMachine(overWidget(rec, {
-      add = opts.add == true,
-      commit = function(text)
-        if rec.face.panel and h.refused("write", opts.draftKey or "?") then return false end
-        return rec.opts.onSave(text, widget)
-      end,
-      fresh = fn(opts.stored) and function() return rec.opts.stored() end or nil,
-      onState = onState and function(state) onState(state, widget) end,
-    }), nil, storedOf(opts, widget:GetText()))
+    -- `a.opts`, the last call's, and not `rec.opts`: a save may release the widget, and another box take it.
+    local a = { opts = opts, add = opts.add == true }
+    function a.commit(text)
+      if rec.face.panel and h.refused("write", a.opts.draftKey or "?") then return false end
+      return a.opts.onSave(text, widget)
+    end
+    if fn(opts.stored) then
+      function a.fresh() return storedOf(a.opts, rec.machine and rec.machine.stored) end
+    end
+    if onState then
+      function a.onState(state) onState(state, widget) end
+    end
+    return rec.W.__SaveMachine(overWidget(rec, a), nil, storedOf(opts, widget:GetText()))
   end
 
   --- Make an AceGUI EditBox the host made and labeled itself a save box. Call it once after it is
@@ -386,16 +414,16 @@ function lib.__AttachSaveBox(O, d, h)
   function O.SaveBox(widget, opts)
     if type(widget) ~= "table" or type(opts) ~= "table" or not fn(opts.onSave) then return nil end
     local eb = editFrame(widget)
-    local rec = eb and rawget(eb, REC)
+    if not (eb and widgets()) then return plainBox(widget, opts) end
+    local rec = rawget(eb, REC)
     if not (rec and rec.live and rec.opts) then
       rec = dress(widget, { owner = d.addonName, panel = opts.panel ~= false, word = opts.word,
                             savedWord = opts.savedWord, liveSet = live, onClick = click })
-      if not rec then return plainBox(widget, opts) end
       rec.opts, rec.own = opts, nil
       rec.machine = hostMachine(rec, widget, opts)
       widget:SetCallback("OnEnterPressed", function(_, _, text) return entered(rec, text) end)
     end
-    rec.opts = opts
+    rec.opts, rec.machine.a.opts = opts, opts
     rec.machine:bind(hostSlot(rec, opts), storedOf(opts, rec.machine.stored))
     syncDisabled(rec)
     return widget
@@ -409,23 +437,39 @@ function lib.__AttachSaveBox(O, d, h)
     return rec and rec.live and rec.machine:derive() or nil
   end
 
+  --- Where `row`'s unsaved text is kept now: { row, t, k }, or { row } when its place cannot be told; nil
+  --- for a row that is no text box. Asked before a reset writes the row, which may replace that place.
+  function O.__draftAt(row)
+    if type(row) ~= "table" or row.dialogControl ~= "EditBox" then return nil end
+    local slot = slotOf(store, d, row)
+    return { row = row, t = slot and slot.t, k = slot and slot.k }
+  end
+
+  --- Forget the unsaved text at each of `places` (O.__draftAt's), in the store and on screen. A box for
+  --- the same row in another place, a tab body kept for one, keeps its text.
+  function O.__dropDraftsAt(places)
+    local boxes = liveList(live)
+    for _, at in ipairs(places) do
+      if at.t then at.t[at.k] = nil end
+      for _, rec in ipairs(boxes) do
+        if rec.live and standsFor(rec, at) then rec.machine:revert() end
+      end
+    end
+  end
+
   --- Forget unsaved text and put the stored text back in the boxes on screen: all of it, or with
-  --- `rows` only those rows'. The library's own resets call it; a host calls it when its profile is
+  --- `rows` only what was typed in those rows for what they show now (their `draftKey`, or the table their
+  --- path sits in). The library's own resets call it; a host calls it, with none, when its profile is
   --- changed, copied or reset.
   function O.DropSaveDrafts(rows)
-    local only
     if type(rows) == "table" then
-      only = {}
-      for _, row in ipairs(rows) do
-        only[row.path or row] = true   -- by path: a host may build its rows anew on each ask
-        local slot = row.dialogControl == "EditBox" and slotOf(store, d, row)
-        if slot then slot.t[slot.k] = nil end
-      end
-    else
-      wipeAll(store)
+      local places = {}
+      for _, row in ipairs(rows) do places[#places + 1] = O.__draftAt(row) end
+      return O.__dropDraftsAt(places)
     end
+    wipeAll(store)
     for _, rec in ipairs(liveList(live)) do
-      if rec.live and (not only or (rec.row and only[rec.row.path or rec.row])) then rec.machine:revert() end
+      if rec.live then rec.machine:revert() end
     end
   end
 end

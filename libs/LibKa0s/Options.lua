@@ -70,7 +70,9 @@ if not core or (core.MINOR or 0) < NEEDS_CORE then return end   -- no NewLibrary
 -- Minor 44 (SB-LK, Ka0sAddonsCommonTasks docs/2026-12-31-SAVE_BOXES): O.RestoreDefaults and
 -- O.RestoreAllDefaults forget the unsaved text of the boxes they reset (O.DropSaveDrafts,
 -- OptionsSaveBox.lua). No member of its own.
-local MAJOR, MINOR = "LibKa0s-Options-1.0", 44
+-- Minor 45 (SB-LK, the same bundle): a page's Defaults forgets the unsaved text of the rows it wrote alone,
+-- for the thing they were showing. A row `applyDefault` answered false for was not written. No member.
+local MAJOR, MINOR = "LibKa0s-Options-1.0", 45
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -378,7 +380,8 @@ end
 ---   get(path)                  read a stored value.
 ---   set(path, value)           write one. Route it through the host's single write seam, so a
 ---                              panel change takes the same path a slash command does.
----   applyDefault(row)          reset one row. Same reasoning.
+---   applyDefault(row)          reset one row. Same reasoning. Answer exactly false for a row it left
+---                              alone (minor 45): a page's Defaults then keeps that row's unsaved text.
 ---   rowsForPage(pageKey, filter)  the rows of one page, in render order.
 ---   allRows()                  every row, for RestoreAllDefaults.
 ---   resetProfile()             optional, and the one a host on AceDB wants. Supply it and a global
@@ -956,9 +959,10 @@ function lib.New(_, d)
     local count = 0
     local info = { profileReset = false }
     local function write(row)
-      if row.type == "note" then return end  -- minor 35: text, with no value and no path to reset
-      d.applyDefault(row)
+      if row.type == "note" then return false end  -- minor 35: text, with no value and no path to reset
+      local answer = d.applyDefault(row)
       count = count + 1
+      return answer
     end
     if type(begin) ~= "function" and type(finish) ~= "function" then
       walk(write, info)
@@ -970,6 +974,23 @@ function lib.New(_, d)
     end)
     if type(finish) == "function" then finish(act, scope, count, err, info) end
     if not ok then error(err, 0) end
+  end
+
+  --- `write` for a page's Defaults (minor 45): notes in `places` where the row's unsaved text is kept, if
+  --- the row was written. Exactly false is a refusal, as in LibKa0s-Slash-1.0, and so is no answer over a
+  --- row with no `default` whose value did not move: a host may drop its schema's answer on the way.
+  local function writeNoting(write, row, places)
+    local at = O.__draftAt and O.__draftAt(row)
+    if not at then
+      write(row)
+      return
+    end
+    local before = row.path and d.get(row.path)
+    local answer = write(row)
+    if answer == false then return end
+    if answer ~= nil or row.default ~= nil or (row.path and d.get(row.path)) ~= before then
+      places[#places + 1] = at
+    end
   end
 
   --- Reset every row on `pageKey` to its default. The per-page Defaults button. Deliberately
@@ -991,14 +1012,15 @@ function lib.New(_, d)
     -- verb calls it too, and the lock covers the settings window only; its button on the Master
     -- controls tab is refused at the button, like every library-drawn button.
     if O.__combatRefused("defaults", pageKey) then return end
+    local places = {}
     runBulk("reset", pageKey, function(write)
       -- Minor 38: only the rows this client draws. A row gated out is never created, so its
       -- set/onChange never runs here, which is also what the CLI's resetall does.
       for _, row in ipairs(lib.__GateClients(d.rowsForPage(pageKey) or {})) do
-        write(row)
+        writeNoting(write, row, places)
       end
     end)
-    if O.DropSaveDrafts then O.DropSaveDrafts(d.rowsForPage(pageKey) or {}) end   -- minor 44
+    if O.__dropDraftsAt then O.__dropDraftsAt(places) end   -- minor 45
     if ctx and ctx.refreshers then
       for _, fn in ipairs(ctx.refreshers) do pcall(fn) end
     end

@@ -771,6 +771,23 @@ test("the Options descriptor's set answers whether the write was stored", functi
   assertEqual(select("#", desc.set("bad", 1)), 1, "the reason stays with the seam, which logs it")
 end)
 
+test("the Options descriptor's applyDefault answers whether the row was reset", function()
+  -- red under: a wrapper that drops Schema:ApplyDefault's answer, so a page's Defaults cannot tell a row it
+  -- left alone from one it wrote and forgets unsaved text it did not reset (LibKa0s v1.151.1, Options 45).
+  local desc
+  local env = setmetatable({
+    LibStub = function() return { New = function(_, d) desc = d; return {} end } end,
+  }, { __index = T.mocks })
+  local ns = { Schema = { ApplyDefault = function(_, row)
+    if row.default ~= nil then return true end
+    return false, "no default"
+  end } }
+  Loader.loadAll({ "settings/OptionsSetup.lua" }, ns, env)
+  assertEqual(desc.applyDefault({ default = 1 }), true)
+  assertEqual(desc.applyDefault({}), false)
+  assertEqual(select("#", desc.applyDefault({})), 1)
+end)
+
 test("the vendored info art the help mark points at is declared and on disk", function()
   -- The one residual the library's guard cannot catch: a correct folder name with the art missing
   -- (a partial vendor, or a payload outside libs/LibKa0s). The path would build and draw nothing.

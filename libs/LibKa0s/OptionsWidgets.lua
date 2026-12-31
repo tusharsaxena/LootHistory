@@ -82,7 +82,9 @@ if not Pool or (Pool.MINOR or 0) < NEEDS_POOL then return end
 -- Minor 50 (SB-LK, Ka0sAddonsCommonTasks docs/2026-12-31-SAVE_BOXES): a `dialogControl = "EditBox"` row
 -- is a save box (OptionsSaveBox.lua, attached here): its Save button and states, and a refresh that
 -- keeps unsaved text. Without that file, or on a widget with no edit frame, as at minor 49.
-local WIDGETS_MINOR = 50
+-- Minor 51 (SB-LK, the same bundle): `saveBox = false` on such a row keeps AceGUI's plain box, for a draft
+-- editor whose own Save stores everything (options-ui-§36's exemption).
+local WIDGETS_MINOR = 51
 -- Paired on the SHELL's minor as well as this file's own — see OptionsScroll.lua for why the
 -- file's own counter is not enough.
 if lib.__widgetsMinor and lib.__widgetsMinor >= WIDGETS_MINOR
@@ -935,7 +937,9 @@ function lib.__AttachWidgets(O, d)
     if row.maxLetters then eb:SetMaxLetters(row.maxLetters) end
     -- OnEnterPressed only, never OnTextChanged: committing per keystroke would fire the row's
     -- onChange on every letter typed. The save box (minor 50) sets its own, with its button's.
-    local box = O.__saveRow and O.__saveRow(eb, row, { read = read, set = set, refused = refused })
+    -- Not for `saveBox = false` (minor 51): a box in a draft editor would read Saved on a draft.
+    local box = row.saveBox ~= false and O.__saveRow
+      and O.__saveRow(eb, row, { read = read, set = set, refused = refused }) or nil
     if not box then
       eb:SetText(read(row) or "")
       eb:SetCallback("OnEnterPressed", function(_, _, text) set(row, text) end)
