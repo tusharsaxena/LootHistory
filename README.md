@@ -77,7 +77,7 @@ Supports Retail and WoW Forever.
 
 ### Getting started
 
-There's nothing to set up: Loot History records from the moment you log in. A new profile shows two windows once, **Choose a toast preset** and then **Choose a skin**; pick something or close them. After that you'll see only a minimap button. Left-click it for the settings, right-click it for a menu with **Enabled**, **Locked**, **Test mode**, **Show window**, **Sim mode** and **Farm session**.
+There's nothing to set up: Loot History records from the moment you log in. A new profile shows two windows once, **Choose a toast preset** and then **Choose a skin**; pick something or close them. After that you'll see only a minimap button. Left-click it for the settings, right-click it for a menu with **Enabled**, **Locked**, **Test mode**, **Show window**, **Sim mode**, **Farm session** and **Gold**.
 
 What gets recorded is set on the **Capture** tab: **Minimum quality**, which sources count under **Record data from**, whether quest items, currency, reputation and (on Retail) appearances are kept, and **Ignore ammunition used up in combat**, which is on by default on WoW Forever and drops only the ammunition you shoot or throw. `/lh disable` stops the addon watching for loot and `/lh enable` turns it back on. `/lh purge` deletes your whole history, after asking first.
 
@@ -113,7 +113,7 @@ Sessions also start on their own: after a few loots, which count, or when you en
 
 ### Test mode, simulations and skins
 
-To see it all before you have loot, `/lh test` (or **Test mode** on Master controls) fills every part with sample data, marked by an amber strip in the History window; `/lh test history`, `toast`, `farm` or `tooltip` tests that part alone. Combat turns it off. `/lh sim start loot` runs an invented kill, lockbox and quest through the real recording, a second apart, from a panel beside the window that lists the other scenarios. A simulation only starts when you're solo, out of combat and outside instances, stops if anything real happens and saves nothing; `/lh sim stop` ends it. `/lh skin` opens the **Choose a skin** window: hover or select one of the nine to preview it, then press **Apply** to keep it.
+To see it all before you have loot, `/lh test` (or **Test mode** on Master controls) fills every part with sample data, marked by an amber strip in the History window; `/lh test history`, `toast`, `farm` or `tooltip` tests that part alone. Combat turns it off. `/lh sim start loot` runs an invented kill, lockbox and quest through the real recording, a second apart, from a panel beside the window that lists the other scenarios. A simulation only starts when you're solo, out of combat and outside instances, stops if anything real happens and saves nothing; `/lh sim stop` ends it. `/lh skin` opens the **Choose a skin** window: hover or select one of the nine to preview it, then press **Apply** to keep it, or close the window to put things back.
 
 Everything else is on the addon's page under Settings → AddOns, which `/lh` (or `/lh config`) opens, and `/lh help` lists every command; `/loothistory` works anywhere `/lh` does.
 
@@ -163,7 +163,7 @@ The value shown throughout the History table and Insights is the higher of an it
 |---------|-----|
 | Nothing is being recorded. | Check that **Master controls > Enable Loot History** is on. If you expect grays or whites, lower **Capture > Minimum quality**. The source may be turned off under **Record data from**. Quest items are skipped by default, so uncheck **Capture > Exclude quest items** if you want them. The item may also be blacklisted on the **Filters** tab. |
 | The minimap button is gone. | It's hidden. Tick **Master controls > Minimap button** back on, or open the window with `/lh toggle`. |
-| An item landed under the wrong source (or "Other"). | When nothing tells the addon where an item came from, it falls back to **Other**, and the row's tooltip says *Source inferred (uncertain)*. Open the debug console with `/lh debug` to see how an item was filed. |
+| An item landed under the wrong source (or "Other"). | When nothing tells the addon where an item came from, it falls back to **Other**, and the row's tooltip says *Source inferred (uncertain)*. To see how the next one gets filed, type `/lh debug on` before you loot, then open the debug console with `/lh debug`. |
 | The AH price / value column is blank, or just matches the vendor price. | You need **Auctionator**, **TSM** or **OribosExchange** installed, **AH price > Enable AH pricing** on, and at least one price source ticked. Even then, a price only shows up once that addon actually has one for the item, which is usually after its next scan. Until then the value falls back to the vendor sell price. |
 | I clicked Export but nothing was copied. | The addon can't write to your system clipboard. A box opens with the text already selected: press **Ctrl+C** to copy, then **Esc** to close. |
 | An item I don't want keeps being recorded. | Blacklist it on the **Filters** tab. Type its id or name, or shift-click its link into the box. Future loots are skipped, and rows you already have stay until you delete them. |
@@ -209,13 +209,15 @@ three icon sets, each shipped with its license beside its art:
   column sort arrows and group chevrons in the History and Holdings tables, the Bound lock, the
   History window's lock and unlock marks, the minimize and expand marks on the History and session
   Details windows' title bars, the farm panel's minimize, expand, running and paused
-  marks, the farm session lists' best-per-zone star, the dropdown chevron and checkbox tick, the
+  marks, the farm session lists' best-per-zone star, the timer on farm sessions that started on their
+  own, the dropdown chevron and checkbox tick, the
   spreadsheet mark on the export window's Export button, which shows for CSV and TSV, the settings
   page's tick, info and drag-handle marks, the window close buttons and settings gears, the skin
   picker's eye and gear, the Tooltip page's clear mark and its icon browser's
   search mark, the debug console's copy and clear buttons, and the small marks beside skinned controls.
 - **Phosphor** (the Fill weight), by Phosphor Icons, MIT license (<https://phosphoricons.com>): the
-  farm session stopwatch, `timer`, on the History window's title bar and the farm panel's.
+  farm session stopwatch, `timer`, on the History window's title bar and the farm panel's, and the up
+  and down arrows beside gold changes on a broker display.
 - **Game-icons.net**, CC BY 3.0 (<https://game-icons.net>), by Andy Meneely, Aussiesim, Carl Olsen,
   Caro Asercion, Cathelineau, Catsu, DarkZaitzev, Delapouite, Faithtoken, Felbrigg, GeneralAce135,
   Guard13007, HeavenlyDog, Irongamer, John Colburn, John Redman, Kier Heyl, Lorc, Lord Berandas,
