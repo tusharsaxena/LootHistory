@@ -153,9 +153,6 @@ local function killRt(s)
   return rt
 end
 
---- The Kills tab's runtime state for session `s` (a test seam).
-function Farm:KillRuntime(s) return killRt(s) end
-
 -- ── the clock's edges (§5.2) ─────────────────────────────────────────────────────────────────
 
 local function pause(self, s, reason, at)
