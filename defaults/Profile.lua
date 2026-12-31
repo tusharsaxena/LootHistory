@@ -121,6 +121,10 @@ NS.defaults.profile = {
     -- History-table row height, in pixels. Was `local ROW_H = 18` in modules/BrowserTable.lua and
     -- ships as the same 18, so a player who never touches it sees the table it always drew.
     rowHeight        = 18,
+    -- How the windows write a full date and a clock time (C.DATE_FORMATS, C.TIME_FORMATS). New keys whose
+    -- defaults are the forms every window drew before them, so no migration is owed.
+    dateFormat       = "dd-mmm-yyyy",
+    timeFormat       = "24h",
     timelineMaxLines = 8,      -- lines besides the Total on the Timeline (2-16)
     -- The pace of a playing simulation: seconds between steps, 0.5-10 in steps of 0.5
     -- (modules/Sim.lua Host.StepDelay). A new key with a default, so AceDB merges it into every

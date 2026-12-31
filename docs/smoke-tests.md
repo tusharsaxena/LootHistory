@@ -29,7 +29,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 |---|---|---|---|
 | INSTALL-1 to 10 | [Install and upgrade](#install-and-upgrade) | both | Clean load, TOC order, the SavedVariables shape, the upgrade migrations |
 | SLASH-1 to 12 | [Slash commands](#slash-commands) | both | Bare `/lh`, help, `list`/`get`/`set`/`reset`/`resetall`, input refusals, `version`, `/lh skin`, the lock pair (SLASH-11) and the `history` verb (SLASH-12, #50 F69) |
-| PANEL-1 to 36 | [Settings panel](#settings-panel) | both | Landing page, the General strip, Master controls, reset and purge dialogs, panel chrome, AH price, the item 020 layout, the Skin tab, the AH price table on the skin, the panel's own controls and the Scope, the Font outline, the media pickers, the notes' row gap, the Window tab with Tool window scale, a composed row's default in its tooltip |
+| PANEL-1 to 37 | [Settings panel](#settings-panel) | both | Landing page, the General strip, Master controls, reset and purge dialogs, panel chrome, AH price, the item 020 layout, the Skin tab, the AH price table on the skin, the panel's own controls and the Scope, the Font outline, the media pickers, the notes' row gap, the Window tab with Tool window scale, a composed row's default in its tooltip |
 | PROFILE-1 to 13 | [Profiles](#profiles) | both | The Profiles page, what a profile holds, `/lh profile` |
 | STATE-1 to 24 | [Enabled state, lock and test mode](#enabled-state-lock-and-test-mode) | both | Enable/disable, General visibility, Lock frame, test mode, the test-mode strip and no title badge beside it, the three independent locks and Lock frame as lock all (STATE-19 to 21, #50 F67), the four test-mode parts and Test mode as test all (STATE-22 and 23, #50 F68, F69) |
 | TM-1 to 8 | [Enabled state, lock and test mode](#enabled-state-lock-and-test-mode) | both | Test mode's Holdings and Timeline sample, its History row tooltips, its sample characters, every one of them the library's, and the samples' hovers, currency and gold rows and zones (TM-5), the 2026-12-13 batch's features in test mode: the sessions list's groups, Fish caught, the Kills tab's states and the Holdings tab's columns and prices (TM-6), the Gold pages on the sample (TM-7), a farm session cleared by the retention (TM-8) |
@@ -555,6 +555,12 @@ it drops loot records older than this and clears the Log and Kills detail of old
 session totals are always kept, default 90 days. Hover **Keep Timeline history for** → daily item and currency
 balances, gold is always kept. On **Farm > General** there is no **Sessions kept per character**, and
 `/lh set settings.farm.keep 50` is refused. Result: pass (owner, 2026-12-30)
+
+**PANEL-37. Date format and Time format (settings review 2026-12-31).** Client: both, run on each. Open the History
+window, group by **Day**, then `/lh config` → General → **Interface** → **Date format**: pick each entry. **Expected:** the
+Date cells and the day headings change at once, and so do the Gold and Farm tabs' full dates. Set **Time format** to
+12-hour → the Time cells read like 03:04 PM on one line. Export the History tab → the file still says 11-Jul-2026 and
+15:04. Set both back. **Fail:** a heading in the old form, a Time cell on two lines or cut, or an export that moved. Result:
 
 ## Profiles
 
@@ -6273,6 +6279,9 @@ Added by the test and sim mode re-look of 2026-12-31 (docs/test-sim/2026-12-31/,
 TM-8, SIM-23 and SIM-25 on both clients, SIM-24 on Retail. Retail's simulated kill is a Mana Wyrm now (was a Rookery
 Bat) and the farm sample holds nine sessions (was eight): SIM-5, SIM-20, FARM-67, FOREVER-11, FOREVER-13 and
 FOREVER-16 changed in those words only, which SIM-24 and TM-8 read, so their passes stand.
+
+Added by the settings review of 2026-12-31 (docs/settings/2026-12-31/), awaiting the owner, new, on both clients:
+PANEL-37.
 
 ## Release load check
 

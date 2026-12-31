@@ -391,11 +391,14 @@ function TM.YRange(series)
   return lo, hi
 end
 
+-- A day in full as the Timeline writes it ("27 Nov 2026"), or in the player's Date format.
+local function fullDay(x) return NS.Util.FormatDateOr(x, date("%d %b %Y", x)) end
+
 function TM.HoverLines(m, i, hidden)
   local x = m and m.hoverXs[i]
   if not x then return nil end
   local xEnd = math.min(x + DAY - 1, m.now)
-  local out = { title = date("%d %b %Y", x), rows = {} }
+  local out = { title = fullDay(x), rows = {} }
   for _, s in ipairs(TM.Visible(m.series, hidden)) do
     local v = TM.ValueAt(s.points, xEnd)
     if v ~= nil then out.rows[#out.rows + 1] = { label = s.label, text = TM.FormatValue(m.kind, v), color = s.color } end
@@ -428,7 +431,7 @@ function TM.FlowLines(m, f)
   end
   local net = i - o
   local netColor = (net > 0 and tok("sem.good")) or (net < 0 and tok("sem.bad")) or tok("gtip.value")
-  return { title = date("%d %b %Y", f.x) .. " \194\183 " .. (m.account and NS.L["Account"] or "Total"), rows = {
+  return { title = fullDay(f.x) .. " \194\183 " .. (m.account and NS.L["Account"] or "Total"), rows = {
     { label = "Gained", text = signed(i), color = tok("sem.good") },
     { label = "Lost", text = signed(-o), color = tok("sem.bad") },
     { label = "Net", text = signed(net), color = netColor },

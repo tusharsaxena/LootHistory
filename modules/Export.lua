@@ -62,8 +62,8 @@ end
 -- itemLink / sourceDetail / mapID / subzone / confidence are intentionally not exported.
 local COLUMNS = {
   { "ts",           function(r) return r.ts end },
-  { "date",         function(r) return NS.Util.FormatDate(r.ts) end },
-  { "time",         function(r) return NS.Util.FormatClock(r.ts) end },
+  { "date",         function(r) return NS.Util.ExportDate(r.ts) end },
+  { "time",         function(r) return NS.Util.ExportClock(r.ts) end },
   { "char",         function(r) return r.char end },
   { "classFile",    function(r) return r.classFile end },
   { "itemID",       function(r) return r.itemID end },
@@ -225,7 +225,7 @@ local function emitSummary(row, t)
   row("Summary", "Best drop iLvl", t.bestDrop and t.bestDrop.itemLevel or dash)
   row("Summary", "Richest drop", nil, t.richestDrop and t.richestDrop.value or 0)
   if t.firstTs and t.lastTs then
-    row("Summary", "Date range", NS.Util.FormatDate(t.firstTs) .. " to " .. NS.Util.FormatDate(t.lastTs))
+    row("Summary", "Date range", NS.Util.ExportDate(t.firstTs) .. " to " .. NS.Util.ExportDate(t.lastTs))
   end
   if t.busiestDay then row("Summary", "Busiest day", t.busiestDay.day .. " (" .. t.busiestDay.count .. ")") end
 end

@@ -542,6 +542,22 @@ for _, q in ipairs({ 0, 1, 2, 3, 4, 5, 7 }) do
   }
 end
 
+-- The date and clock forms the windows can write (settings.dateFormat and settings.timeFormat), in the
+-- order the dropdowns list them. `fmt` is what core/Util.lua hands date(). The FIRST of each is the
+-- shipped default, and what an unknown stored value falls back to. `width` is the History table's Time
+-- column for that clock (modules/BrowserTable.lua). The exports keep their own forms (Util.ExportDate,
+-- Util.ExportClock).
+C.DATE_FORMATS = {
+  { value = "dd-mmm-yyyy", text = "11-Jul-2026",              fmt = "%d-%b-%Y" },
+  { value = "yyyy-mm-dd",  text = "2026-07-11",               fmt = "%Y-%m-%d" },
+  { value = "dd/mm/yyyy",  text = "11/07/2026 (day first)",   fmt = "%d/%m/%Y" },
+  { value = "mm/dd/yyyy",  text = "07/11/2026 (month first)", fmt = "%m/%d/%Y" },
+}
+C.TIME_FORMATS = {
+  { value = "24h", text = "24-hour", fmt = "%H:%M",    width = 40 },
+  { value = "12h", text = "12-hour", fmt = "%I:%M %p", width = 58 },
+}
+
 -- Retention presets; 0 is "Always" (keep everything: cleanup disabled).
 C.RETENTION_OPTIONS = {
   { value = 7,   text = "7 days" },

@@ -76,7 +76,7 @@ Every other tab keeps the counts of `01_INVENTORY.md`. Only Farm > Activity stay
 | D-12 | SR-30 and SR-31 | fix | | | | open | |
 | D-13 | SR-32 to SR-34 | fix | | | | open | |
 | D-14 | SL-1, SR-35 and SR-36 | fix | | | | open | |
-| D-15 | SC-1 | build | | | | open | |
+| D-15 | SC-1 | build | core/Util.lua, core/Constants.lua, settings/SchemaGeneral.lua, defaults/Profile.lua, modules/BrowserTable.lua, modules/BrowserChrome.lua, the farm, Timeline and Insights texts, modules/Export.lua | tests/test_formats.lua, tests/test_profiles.lua | PANEL-37 | done | |
 | D-16 | SC-2 | build | | | | open | |
 | D-17 | SC-3 | build | | | | open | |
 | D-18 | SC-4 | build | | | | open | |

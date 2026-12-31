@@ -261,7 +261,9 @@ function Analytics:UpdateCards(stats)
     span = NS.Util.FormatDate(t.firstTs) .. "  \226\128\147  " .. NS.Util.FormatDate(t.lastTs) -- – en-dash
   end
   self.cards.span.num:SetText(span)
-  self.cards.busy.num:SetText(t.busiestDay and (t.busiestDay.day .. "  (" .. t.busiestDay.count .. ")") or dash)
+  local busy = t.busiestDay
+  self.cards.busy.num:SetText(busy and (NS.Util.FormatDateOr(NS.TimelineModel.DayStart(busy.day), busy.day)
+    .. "  (" .. busy.count .. ")") or dash)
 
   -- The ledger row: signed copper figure, the row count in the caption (" · N").
   local led, LF = stats.ledger or {}, NS.LedgerFormat

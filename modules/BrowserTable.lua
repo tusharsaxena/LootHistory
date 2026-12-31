@@ -201,6 +201,7 @@ BrowserTable.COLUMNS = {
   -- player moving between the two windows should not meet two different column rhythms. 32 was
   -- Time's width before it carried a sort arrow -- "Time" plus a line-height mark does not fit it,
   -- and a header FontString wraps rather than truncates, so the column header went to two lines.
+  -- The 12-hour clock widens it (C.TIME_FORMATS, OnFormatsChanged below).
   { key = "time", label = "Time", width = 40, align = "LEFT",
     desc = "Time of day the item was looted.",
     valueFn = function(r) return NS.Util.FormatClock(r.ts) end,
@@ -312,6 +313,15 @@ function BrowserTable:MeasureColumns(parent)
     return type(w) == "number" and w or 0
   end)
   fs:SetText("")
+end
+
+--- The player picked another date or clock form (Util.ResolveFormats): the Time column takes that clock's
+--- width and the window's floor with it, and the list in hand goes, since a day heading is written in the
+--- old form. The repaint is the caller's.
+function BrowserTable:OnFormatsChanged(clockWidth)
+  COLUMN_BY_KEY.time.width = clockWidth
+  self:DropList()
+  NS.Browser:SyncMinWidth()
 end
 
 BrowserTable._qtySamples, BrowserTable._qtyWidth, BrowserTable._QTY_GOLD_CAP = qtySamples, qtyWidth, QTY_GOLD_CAP

@@ -303,7 +303,7 @@ function FT.RowDoubleClick(e)
   NS.FarmDetails:Open(e.ref)
 end
 
-local function clockOf(epoch) return epoch and date("%H:%M", epoch) or "" end
+local function clockOf(epoch) return epoch and NS.Util.FormatClock(epoch) or "" end
 
 --- A row's hover (F23): the session's name over its zone, character, times and both rates (Vendor and
 --- AH per hour, on the entry's basis), then how an automatic one started and ended (LH#61), as FarmList.ShowTip's "lines" descriptor. The click hint is
@@ -320,7 +320,7 @@ function FT.RowTip(e)
   local lines = {
     { label = L["Zone"], text = place },
     { label = L["Character"], text = charName(e.ref.char), valueColor = r and { r, g, b } or nil },
-    { label = L["Date"], text = FarmModel.DayLabel(s.startedAt) .. " " .. date("%Y", s.startedAt) },
+    { label = L["Date"], text = FarmModel.FullDay(s.startedAt) },
     { label = L["Time"], text = clockOf(s.startedAt) .. " " .. L["to"] .. " " .. clockOf(s.endedAt or s.startedAt) },
     { label = L["Active"], text = FarmModel.Short(active) },
     { label = L["Vendor"] .. " /h (" .. word .. ")", text = rate("vendor") },

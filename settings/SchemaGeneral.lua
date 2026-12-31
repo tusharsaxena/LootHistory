@@ -15,6 +15,11 @@ local GD = NS.defaults.global
 -- rather than through Schema.lua's file-scope `S`. Master controls stays in Schema.lua: its group
 -- has to be the page's first, and its stamps are bound to Schema.lua's own helpers.
 
+local function formatChanged()
+  NS.Util.ResolveFormats()
+  if NS.bus then NS.bus:SendMessage(NS.MSG.SETTINGS_CHANGED, "format") end
+end
+
 local ROWS = {
   -- ── General ▸ Capture ──
   -- What gets recorded. The addon-wide master switch over all of it is NOT here any more: it is
@@ -188,6 +193,22 @@ local ROWS = {
     onChange = function()
       if NS.BrowserTable and NS.BrowserTable.Bind then NS.BrowserTable:Bind() end
     end },
+
+  -- How the windows write a full date and a clock time. Both forms are cached in core/Util.lua
+  -- (Util.ResolveFormats), which the onChange re-reads before it sends `format`; the open window, the
+  -- farm windows and the gold pages repaint on that message.
+  { path = "settings.dateFormat", default = PD.settings.dateFormat, type = "string", widget = "Dropdown",
+    page = "General", group = "Interface", subgroup = "History window", label = "Date format",
+    values = C.DATE_FORMATS,
+    tooltip = "How full dates are written in Loot History's windows. The export keeps its own form. "
+      .. "Default: 11-Jul-2026.",
+    onChange = formatChanged },
+  { path = "settings.timeFormat", default = PD.settings.timeFormat, type = "string", widget = "Dropdown",
+    page = "General", group = "Interface", subgroup = "History window", label = "Time format",
+    values = C.TIME_FORMATS,
+    tooltip = "How clock times are written in Loot History's windows. The export keeps its own form. "
+      .. "Default: 24-hour.",
+    onChange = formatChanged },
 
   -- How many holders the Timeline draws besides its Total (spec §11). The richest holders of the
   -- charted thing win the slots; the Character filter narrows the field first.

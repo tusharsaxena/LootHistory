@@ -9,6 +9,7 @@ function NS:InitDB()
   -- BEFORE anything reads db.profile (savedvariables-§1): the v8->v9 step writes the stored
   -- settings into the raw `Default` profile, and AceDB merges the defaults in on that first read.
   NS:RunMigrations()   -- normalize the persisted schema before any history read (core/DatabaseMigrations.lua)
+  NS.Util.ResolveFormats()   -- the profile's date and clock forms, before anything is drawn
 end
 
 NS.Database = NS.Database or {}

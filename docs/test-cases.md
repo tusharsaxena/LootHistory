@@ -1636,6 +1636,16 @@ Total.
 - Test mode: SetTestMode to the mode it is in answers true and does nothing
 - Test mode: SetTestMode traces each act and falls back to a table Refresh
 
+### test_formats.lua (7)
+
+- Formats: the two rows default to the first of each list, today's forms
+- Formats: each choice writes its own form
+- Formats: a stored word the list does not have falls back to the first
+- Formats: a full date written its own way keeps it until another form is picked
+- Formats: the exports keep their own forms
+- Formats: the open History window follows both, with its Time column and its narrowest width
+- Formats: a pick sends one settings message, `format`, and no farm or gold reason
+
 ### test_export.lua (51)
 
 - Export: WowheadLink builds on the running client's Wowhead base (R7)
@@ -2967,7 +2977,7 @@ Total.
 - glyphs: the Quality column's tooltip reads "Poor to Legendary"
 - Money: no on-screen path spells an amount in letters
 
-### test_profiles.lua (31)
+### test_profiles.lua (32)
 
 - Migrate v8->v9: every stored setting lands in the Default profile and leaves global
 - Migrate v8->v9: recorded data and the minimap table stay account-wide, untouched
@@ -3000,6 +3010,7 @@ Total.
 - Migrate v11->v12: an explicit showTransfers = false is dropped from every profile
 - Migrate v11->v12: a false set after the step stays false; a re-run changes nothing
 - Defaults: Show transfers is on for a new profile
+- Adopt: a profile switch takes the new profile's date and clock forms, both ways
 
 ### test_harness.lua (11)
 
@@ -4601,6 +4612,7 @@ Total.
 | test_browser_fold.lua | 17 |
 | test_fade.lua | 12 |
 | test_browsertable_testmode.lua | 10 |
+| test_formats.lua | 7 |
 | test_export.lua | 51 |
 | test_export_step.lua | 6 |
 | test_debuglog.lua | 21 |
@@ -4656,7 +4668,7 @@ Total.
 | test_skin_settings.lua | 8 |
 | test_skin_tools.lua | 7 |
 | test_glyphs.lua | 6 |
-| test_profiles.lua | 31 |
+| test_profiles.lua | 32 |
 | test_harness.lua | 11 |
 | test_libka0s.lua | 31 |
 | test_libka0s_releases.lua | 62 |
@@ -4717,4 +4729,4 @@ Total.
 | test_lizard_sighted.lua | 9 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **4028** |
+| **Total** | **4036** |

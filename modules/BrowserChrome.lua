@@ -125,6 +125,26 @@ function B:ApplyChrome(f, windowScale)
   NS.FadeRest(f, alpha)
 end
 
+--- Re-read the window's smallest width, which the 12-hour clock's wider Time column raises: the resize
+--- bounds follow, and a window narrower than the new floor grows to it. Nothing before it is built.
+function B:SyncMinWidth()
+  local f = B:GetWindow()
+  if not f then return end
+  local minW = B:MinWidth()
+  if minW == B._minW then return end
+  B._minW = minW
+  if type(f.SetResizeBounds) == "function" then
+    local minH, maxW, maxH
+    if type(f.GetResizeBounds) == "function" then minH, maxW, maxH = select(2, f:GetResizeBounds()) end
+    if type(maxW) == "number" and type(maxH) == "number" then
+      f:SetResizeBounds(minW, minH or B._minH, math.max(maxW, minW), maxH)
+    else
+      f:SetResizeBounds(minW, B._minH)
+    end
+  end
+  if f:GetWidth() < minW then f:SetWidth(minW) end
+end
+
 --- The stored General visibility mode, "always" when nothing is stored yet.
 local function visibilityMode()
   return (NS.db and NS.db.profile and NS.db.profile.settings

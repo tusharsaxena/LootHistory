@@ -123,14 +123,14 @@ The **row vocabulary is LibKa0s's** (`O.RenderField` in `libs/LibKa0s/OptionsWid
 
 The same row drives four surfaces — panel widget, `/lh get`, `/lh set`, and `/lh list|reset` (see [slash-dispatch.md](slash-dispatch.md)). **Adding an option = one schema row.** UI widget, slash CLI, and reset wire themselves.
 
-**Forty-three rows ship today** on the General page, across seven schema tabs (the other two, Filters and Keybindings, hold no rows at all). The order below is declaration order, which is the strip's order for the schema tabs (Filters sits between Capture and AH price on the strip):
+**Forty-five rows ship today** on the General page, across seven schema tabs (the other two, Filters and Keybindings, hold no rows at all). The order below is declaration order, which is the strip's order for the schema tabs (Filters sits between Capture and AH price on the strip):
 
 | Page | Tab | Rows | Paths, in declaration order |
 |---|---|---|---|
 | General | **Master controls** | 9 | `settings.enabled`, `settings.visibility`, `settings.scale`, `settings.alpha`, `settings.locked`, `state.debugConsole`, `minimap.shown`, `state.testMode`, `state.sim` |
 | General | **Capture** | 9 | *Loot:* `settings.qualityThreshold`, `settings.excludeQuestItems`, `settings.excludeAmmo` (on by default on WoW Forever), `settings.recordCurrency`, `settings.recordReputation`, `settings.recordAppearances` (Retail only), `settings.excludedSources`; *Ledger:* `settings.trackLedger`, `settings.recordGold` |
 | General | **AH price** | 2 | `settings.auction.enabled`, `settings.auction.capture` |
-| General | **Interface** | 8 | *History window:* `settings.windowScale`, `settings.rowHeight`, `settings.timelineMaxLines`, `settings.showTransfers`, `settings.windowLocked` (History's own lock, #50 F67), `settings.windowFolded` (skipRender: the window's minimize mark, MIN-LH); *Simulator:* `settings.sim.stepDelay`; *Chat:* `settings.announceIndexing` (the load-time indexing notice, LN-AD-LootHistory) (the holdings tooltip's rows moved to the **Tooltip** page, #34b) |
+| General | **Interface** | 10 | *History window:* `settings.windowScale`, `settings.rowHeight`, `settings.dateFormat`, `settings.timeFormat`, `settings.timelineMaxLines`, `settings.showTransfers`, `settings.windowLocked` (History's own lock, #50 F67), `settings.windowFolded` (skipRender: the window's minimize mark, MIN-LH); *Simulator:* `settings.sim.stepDelay`; *Chat:* `settings.announceIndexing` (the load-time indexing notice, LN-AD-LootHistory) (the holdings tooltip's rows moved to the **Tooltip** page, #34b) |
 | General | **History** | 2 | `settings.retentionDays`, `settings.rollupRetentionDays` |
 | General | **Window** | 4 | `settings.windowFade.fade`, `settings.windowFade.fadeIn`, `settings.windowFade.fadeOut`, `settings.windowFade.toolScale`: the fade (LibKa0s#98, options-ui-§24), composed by the library's `O.FadeRows` in `settings/SchemaGeneral.lua`, the library's words, range (0 to 1 s in 0.05 s steps) and gray (both sliders disabled while the fade is off); only the widget, the CLI readout and the defaults (`defaults/Profile.lua`: on, 0.2, 0.2, 1) are stamped. **Tool window scale** (LibKa0s#167; 0.5 to 2, step 0.05, default 1) has the tooltip "Scales this addon's debug console, copy, export, simulator, performance, icon and skin picker windows. Separate from Master scale.", which the library composes from the windows this addon names (`TOOL_SCALE` in `settings/SchemaGeneral.lua`, LibKa0s#179) |
 | General | **Skin** (key `Appearance`) | 9 | `settings.appearance.source`, `settings.appearance.skin`, `settings.appearance.ignorePanel`, `settings.appearance.ignoreFonts`, `settings.appearance.font`, `settings.appearance.texture`, `settings.appearance.outline`, `settings.appearance.pickerSeen`, `settings.toasts.presetPickerSeen` (all `skipRender`: the library's Skin tab draws the first seven, and nothing draws the two pickers' memories; the toast one sits here, not on Toasts, so the Toasts page's Defaults never reset it, #46 F62) |
@@ -174,7 +174,7 @@ The General page is **nine tabs**: the Window tab (options-ui-§24, FF-2) put it
 | **Capture** | schema rows, the host-drawn inverted source picker closing Loot through the `afterSubgroup` seam | 9 |
 | **Filters** | bespoke: a **secondary strip** over three id-lists | 0 |
 | **AH price** | schema toggle + the pooled price-source reorder table | 2 |
-| **Interface** | schema rows, under three subsection headings | 8 |
+| **Interface** | schema rows, under three subsection headings | 10 |
 | **History** | schema rows + the storage readout and **Purge history…** | 2 |
 | **Window** | schema rows, composed by the library's `O.FadeRows` | 4 |
 | **Skin** (key `Appearance`) | the library's: `O.AppearanceTab({ owner, get = NS.SkinChoice, set = NS.WriteSkinChoice })` (skinning-§3) | 9 |

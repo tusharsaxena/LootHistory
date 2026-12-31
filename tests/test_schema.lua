@@ -753,8 +753,9 @@ local PARTITION = {
     -- Show transfers by default moved from History to Interface (item 020, LOO-L02). The holdings
     -- tooltip's six rows left it for the Tooltip page (#34b, D33).
     -- History's own lock (#50, F67) and the window's skipRender folded state (MIN-LH) close the
-    -- History window block. The load-time indexing notice (LN-AD-LootHistory) makes eight.
-    { "Interface", 8 }, { "History", 2 },
+    -- History window block. The load-time indexing notice (LN-AD-LootHistory) makes eight,
+    -- Date format and Time format (settings review 2026-12-31) ten.
+    { "Interface", 10 }, { "History", 2 },
     -- The fade's three composed rows and Tool window scale (options-ui-§24, LibKa0s#98, FF-2), after History.
     { "Window", 4 },
     -- The skin's two rows (skinning-§3), the Scope's two exceptions (LibKa0s-Skin-1.0 minor 5), the

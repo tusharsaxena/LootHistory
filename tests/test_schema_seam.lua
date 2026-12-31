@@ -393,6 +393,7 @@ settings.appearance.source | string | "ka0s" | nil | nil | nil
 settings.appearance.texture | string | "" | nil | nil | nil
 settings.auction.capture | table | {auctionator:minbuyout=true,oribos:market=true,oribos:region=true,tsm:dbmarket=true,tsm:dbminbuyout=true,tsm:dbregionmarketavg=true,tsm:dbregionminbuyoutavg=true} | nil | nil | nil
 settings.auction.enabled | bool | true | nil | nil | nil
+settings.dateFormat | string | "dd-mmm-yyyy" | nil | nil | nil
 settings.enabled | bool | true | nil | nil | nil
 settings.excludeAmmo | bool | <AMMO> | nil | nil | nil
 settings.excludeQuestItems | bool | true | nil | nil | nil
@@ -456,6 +457,7 @@ settings.rowHeight | number | 18 | 14 | 28 | 1
 settings.scale | number | 1 | 0.5 | 2 | 0.05
 settings.showTransfers | bool | true | nil | nil | nil
 settings.sim.stepDelay | number | 1 | 0.5 | 10 | 0.5
+settings.timeFormat | string | "24h" | nil | nil | nil
 settings.timelineMaxLines | number | 8 | 2 | 16 | 1
 settings.toasts.presetPickerSeen | bool | false | nil | nil | nil
 settings.tooltip.containers | bool | true | nil | nil | nil
@@ -590,7 +592,7 @@ test("Schema: Interface and History read as item 020 laid them out", function()
   for _, r in ipairs(NS.Schema.Schema) do
     if r.group == "Interface" then order[#order + 1] = r.path end
   end
-  assertEqual(table.concat(order, " "), "settings.windowScale settings.rowHeight "
+  assertEqual(table.concat(order, " "), "settings.windowScale settings.rowHeight settings.dateFormat settings.timeFormat "
     .. "settings.timelineMaxLines settings.showTransfers settings.windowLocked settings.windowFolded "
     .. "settings.sim.stepDelay "
     .. "settings.announceIndexing",

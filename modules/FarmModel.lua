@@ -791,3 +791,8 @@ function M.DayLabel(epoch)
   local d = date("*t", epoch)
   return ("%d %s"):format(d.day, MONTHS[d.month])
 end
+
+--- The same with its year ("27 Nov 2026"), or in the player's Date format once they pick another.
+function M.FullDay(epoch)
+  return NS.Util.FormatDateOr(epoch, M.DayLabel(epoch) .. " " .. date("%Y", epoch))
+end
