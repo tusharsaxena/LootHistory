@@ -496,6 +496,22 @@
       "answer": null,
       "date": null,
       "applied": false
+    },
+    {
+      "id": "SEED:forever:apply-duplicates-line",
+      "asked_by": "seeds",
+      "apply_in": "fixes",
+      "kind": "code",
+      "question": "Fix the seed tool so that its apply command leaves modules/Attribution.lua alone on a WoW Forever run, and add a test for it?",
+      "evidence": "tools/seeds/seeds.py:657",
+      "before": "On a Forever run with nothing to add or remove, apply prints 0 changes but repeats one line of modules/Attribution.lua, which is a Lua syntax error. The test suite would catch it. This run hit it and took the line out again.",
+      "after": "A Forever apply with nothing to do writes nothing, and a test covers it.",
+      "recommendation": "Yes. It is a small fix in a developer tool, and nothing a player gets changes.",
+      "changes_files": true,
+      "blocks_release": false,
+      "answer": null,
+      "date": null,
+      "applied": false
     }
   ],
   "version": {
