@@ -93,7 +93,6 @@ local function sumContainers(holders)
   end
   return sum
 end
-HT.SumContainers = sumContainers
 
 --- The conditional columns the listed things need, as a set of keys: `ilvl` when any thing is gear,
 --- and each location some holder holds any of. `lines` is BuildModel's answer; collapsed groups
