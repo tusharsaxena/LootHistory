@@ -3389,7 +3389,7 @@ characters, the 30 day line and every change are the sample's, the same figures 
 character of yours is named. The bar's own text still shows your gold. On a display with its own tooltip the same words are
 the line under the title. End test mode and hover again → no strip, your own figures. In a simulation the hover shows your
 own gold, as before. **Fail:** your character's name or gold under the strip, a tooltip that flickers while the mouse is
-still, or the sample left after test mode ends. Result:
+still, or the sample left after test mode ends. Result: pass (owner-marked 2027-01-02)
 
 ## Loot toasts
 
@@ -6452,7 +6452,7 @@ for the header bands; GOLD-19 and GOLD-20 read as before, so their passes stand.
 Added by the tab rename of 2027-01-01 (History to Loot, Insights: History to Insights: Loot), awaiting the owner, new, on
 both clients: HIST-84. Every row that names the tab says Loot now, words only, so their passes stand.
 
-Added by the gold tooltip's test mode of 2027-01-02, awaiting the owner, new, on both clients: GOLD-23. TM-7 names the
+Added by the gold tooltip's test mode of 2027-01-02, passed by the owner the same day, new, on both clients: GOLD-23. TM-7 names the
 broker's text, words only, so its pass stands.
 
 Added by the three tabs of 2027-01-01 (Loot, Gold and Farm, each with its pages), awaiting the owner, new, on both clients:
