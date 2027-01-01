@@ -716,7 +716,7 @@ row counted; the best tile's click does the same for the best session's zone and
 pane is built the first time the tab shows and redrawn only while it is on screen, from the tab's own
 refreshes (the filter bar, its Measure) and the Farm tab's coalesced bus refresh (`FARM_CHANGED` for
 finish, rename, delete and store, `SettingsChanged`), so it costs nothing in combat or while closed.
-Without the library it says the farm insights are unavailable, as Insights: History does. Test
+Without the library it says the farm insights are unavailable, as Insights: Loot does. Test
 mode and the per-tab view rule reopen the tab on its stock view, as they reset the Measure. Smokes
 FARM-40, FARM-41 and FARM-44 to FARM-46 (with HIST-61).
 

@@ -354,7 +354,7 @@ It is seeded once, by the v26 migration (the hours by the v27 one), never pruned
 - **A record that began today** counts from what it opened with: a simulation's stores hold no earlier day, so `src.opening` (`GoldStore:Opening`, the simulated session's start) stands as yesterday's closes. The saved record has none, and its first day counts nothing.
 - **A warband close of 0 from before the upgrade is doubted**: until LH-03 the Reconciler took the client's empty first answers for balances. A 0 dated up to the day of the v26 step (`goldZero.doubt`) is ignored unless that day's record holds a withdrawal, or it is on or after `goldZero.from`: the first trusted reading after the step found the bank empty, so the zeros its closes ended on were real. That holds however far back `goldSince` reaches. A source with no `goldZero` ignores each 0 from before its `goldSince`.
 
-**Who lists gold rows.** Every gold gain and loss is still a history row, pruned and deleted with the rest. The History tab and Insights: History ask for rows with `noGold = true` and never show one ([browser.md](browser.md#no-gold-in-history-60)); the Gold tab reads the tallies above, the Timeline and Holdings the rollup and the holdings, and History's All Data export the rows themselves.
+**Who lists gold rows.** Every gold gain and loss is still a history row, pruned and deleted with the rest. The History tab and Insights: Loot ask for rows with `noGold = true` and never show one ([browser.md](browser.md#no-gold-in-history-60)); the Gold tab reads the tallies above, the Timeline and Holdings the rollup and the holdings, and History's All Data export the rows themselves.
 
 ### The Timeline's read of it
 

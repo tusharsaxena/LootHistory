@@ -29,7 +29,7 @@ The addon splits into two internal halves:
   signal. Peripheral events stamp a short-lived source **context** that the collector consumes
   when the loot line arrives, then writes one record to an account-wide AceDB array.
 - **Browser** (view) — a non-secure standalone frame rendering a virtualized pooled-row table
-  (History) and a frame-based analytics view (Insights: History, tab key `Insights`), driven off the same DB. Every tab, and the
+  (History) and a frame-based analytics view (Insights: Loot, tab key `Insights`), driven off the same DB. Every tab, and the
   Farm Details window, exports what it shows through `LibKa0s-Export-1.0`: the tab's spec hands
   `NS.Export:Open` a view of data sets, each building an Export table or book from the tab's own
   model, and the library's modal (`core/WidgetsSetup.lua`'s `NS.ExportWindow`) writes it as CSV, TSV,
@@ -452,7 +452,7 @@ terminal state it sits in. Vendored code (`libs/`, `tests/_kit/`) is outside the
 kit's `tests/_kit/test_layout_cap.lua`.
 
 Nothing is over the cap today. The largest authored file is `modules/FarmDetails.lua` at 1451 lines (the summary's
-meta lines went word for word to `modules/FarmDetailsMeta.lua` in LH-26), then `modules/Browser.lua` at 1431, `tests/test_libka0s_releases.lua` at 1407, `tests/test_toast_feed.lua` at 1366,
+meta lines went word for word to `modules/FarmDetailsMeta.lua` in LH-26), then `modules/Browser.lua` at 1432, `tests/test_libka0s_releases.lua` at 1407, `tests/test_toast_feed.lua` at 1366,
 `tests/test_browser.lua` at 1344 and `modules/Farm.lua` at 1341; `core/Compat.lua` is 1126 (`git ls-files '*.lua' | grep -v '^libs/' | grep -v '^tests/_kit/' | xargs wc -l`, 2026-12-31).
 On 2026-12-28 (LH-01) `modules/Browser.lua`, at 1500 of 1500, shed its Master controls chrome, lock all,
 `/lh history` verb and General visibility rule word for word to `modules/BrowserChrome.lua` (180); on the same day (LH-08) the footer's two lines went to `modules/BrowserViews.lua`.

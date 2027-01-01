@@ -230,7 +230,7 @@ every step must be idempotent. Anything needing a warm item cache cannot run inl
   to respect it — `Browser.lua` (window shell), `BrowserChrome.lua` (the addon-wide chrome),
   `BrowserViews.lua` (the per-tab view layer), `BrowserTable.lua` (the pooled table), and the Insights tab in three: `AnalyticsFormat.lua` (pure
   helpers), `Analytics.lua` (cards, refresh, layout) and `AnalyticsCharts.lua` (widget factories and
-  renderers) — the largest of them, `Browser.lua`, sitting at 1431 lines and `BrowserTable.lua` at 1310
+  renderers) — the largest of them, `Browser.lua`, sitting at 1432 lines and `BrowserTable.lua` at 1310
   (2027-01-01).
 
 ### Media: the shared LibKa0s payload, then Blizzard defaults
