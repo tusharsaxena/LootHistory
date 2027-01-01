@@ -188,6 +188,24 @@ test("Farm notice: how it started, in words", function()
   end
 end)
 
+test("Farm notice: Sound channel reaches the card's sound and the one played with no card", function()
+  -- red under: either path left on Master, or a stray stored word handed to the client.
+  local function heard(leaves)
+    local on = {}
+    world(function()
+      with(M, { SOUNDKIT = { UI_EPICLOOT_TOAST = 1 }, PlaySound = function(_, c) on[#on + 1] = c end }, function()
+        for k, v in pairs(leaves) do NS.db.profile.settings.farm.auto[k] = v end
+        begin(T0)
+      end)
+    end)
+    return table.concat(on, ",")
+  end
+  assertEqual(heard({ sound = true }), "Master")
+  assertEqual(heard({ sound = true, soundChannel = "SFX" }), "SFX", "the card's")
+  assertEqual(heard({ sound = true, notice = false, soundChannel = "Dialog" }), "Dialog", "with no card")
+  assertEqual(heard({ sound = true, notice = false, soundChannel = "Ambience" }), "Master")
+end)
+
 test("Farm notice: notice, chat, sound and panel each change their own output alone", function()
   local function outputs(leaves)
     local out

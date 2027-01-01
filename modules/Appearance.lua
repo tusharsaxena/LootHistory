@@ -177,7 +177,6 @@ function App:OnSourceRemoved(_, sourceID)
   appearanceEvent(self, sourceID, C.Dir.OUT)
   if t0 then Perf.Note("appearanceEvent", debugprofilestop() - t0) end
 end
-App._appearanceEvent = appearanceEvent   -- the unbracketed body
 
 -- The capture rows (core/Dispatch.lua), appended at FILE LOAD so their order is TOC order, and only
 -- where the toasts or the History rows take appearances (clients-§4: gated at registration, never

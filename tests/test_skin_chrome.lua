@@ -71,7 +71,7 @@ local function withFreshWindows(fn)
   local oldWin, oldExp = B:_SwapWindowForTest(nil), E:_SwapWindowForTest(nil)
   local ok, err = pcall(function()
     B:Show()
-    E:Open({ title = "Export History", providers = {} })
+    E:Open({ title = "Export Loot", providers = {} })
     fn(B:GetWindow(), E:Window())
   end)
   local win, exp = B:GetWindow(), E:Window()
@@ -261,7 +261,7 @@ test("skin chrome: a skin switch repaints every chrome surface live, and Ka0s De
     for _, tab in pairs(win.tabs) do tab.label:SetTextColor(0, 0, 0) end
     B:SelectTab("History")
     for name, tab in pairs(win.tabs) do
-      assertEqual(textColor(tab.label), tokenOf(name == "History" and "tab.onText" or "tab.text"),
+      assertEqual(textColor(tab.label), tokenOf(name == "LootGroup" and "tab.onText" or "tab.text"),
         "SelectTab paints tab " .. name .. " in the skin")
     end
 

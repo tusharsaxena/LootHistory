@@ -58,6 +58,16 @@ function GT.Unavailable(pane, text)
   return text ~= nil
 end
 
+--- Whether the page `name` ("gold history") cannot draw in `pane`: not built, or recording is off, which the
+--- pane says and the log names (DC-5).
+function GT.CannotDraw(name, pane)
+  if not pane then return true end
+  if not GT.Unavailable(pane, GT.Off()) then return false end
+  NS.Browser.TracePage(name, "%s: empty (%s)", name,
+    NS.db.profile.settings.trackLedger == false and "ledger tracking off" or "gold recording off")
+  return true
+end
+
 --- The frame a gold page draws in, so GT.Unavailable can take the whole page down.
 function GT.NewBody(pane)
   local body = CreateFrame("Frame", nil, pane)
@@ -468,8 +478,8 @@ end
 function GT.RowActions(row)
   local h, items = row.holder, {}
   if not h then return items end
-  items[1] = { label = L["Show gold history"], icon = "graph", enabled = B._tabSpec("Gold History") ~= nil,
-    fn = function() B:ShowGold("history", h) end }
+  items[1] = { label = L["Show gold timeline"], icon = "graph", enabled = B._tabSpec("Gold History") ~= nil,
+    fn = function() B:ShowGold("timeline", h) end }
   if h == WARBAND then return items end
   items[2] = { label = NS.BrowserTable.DangerLabel(L["Forget this character"]), icon = "clear",
     enabled = not NS.State.testHoldings and h ~= NS.Util.PlayerKey(),
@@ -518,7 +528,7 @@ local function bindSummary(row, r)
 end
 
 function GT:Refresh()
-  if not self.pane or GT.Unavailable(self.pane, GT.Off()) then return end
+  if GT.CannotDraw("gold summary", self.pane) then return end
   local model = NS.GoldModel.Live()
   local holder = GT.Char(GT.state, model)
   GT.marked = holder
@@ -532,6 +542,7 @@ function GT:Refresh()
   widths, GT.texts = GT.Widths(rows, function(text) return self.table:Measure(text) end)
   self.table:Draw(rows, GT.ColumnLayout(self.table:Width(), widths), bindSummary)
   GT.texts = nil
+  NS.Browser.TracePage("gold summary", "gold summary: %d rows, character %s", #rows, holder or "all")
 end
 
 -- ── the footer, the export and the live repaint ──────────────────────────────────────────────
@@ -607,13 +618,13 @@ function GT.Toggle()
   B:ShowGold("summary")
 end
 
---- `/lh gold [summary|income|history|insights]`: that page, or bare the toggle. Any other word, or a
+--- `/lh gold [summary|income|timeline|insights]`: that page, or bare the toggle. Any other word, or a
 --- page that is not there, prints the usage.
 function GT.RunVerb(rest)
   local word = tostring(rest or ""):match("^%s*(%S*)"):lower()
   if word == "" then return GT.Toggle() end
   if not B.HasGoldPage(word) then
-    return NS.Print(L["Usage: /lh %s [%s]"]:format("gold", "summary|income|history|insights"))
+    return NS.Print(L["Usage: /lh %s [%s]"]:format("gold", "summary|income|timeline|insights"))
   end
   B:ShowGold(word)
 end
@@ -649,7 +660,7 @@ function GT:Reskin()
 end
 if NS.Skin then NS.Skin.OnLooksChanged(function() GT:Reskin() end) end
 
-B:RegisterHeader{ name = "GoldGroup", label = L["Gold"], order = 50 }
+B:RegisterHeader{ name = "GoldGroup", label = L["Gold"], order = 20 }
 B:RegisterTab{ name = "Gold Summary", label = L["Summary"], parent = "GoldGroup", order = 10,
   gold = true, subInline = true, filters = {}, scope = "all", charSource = "holders",
   bar = GT.MakeBar(GT.state, { key = "goldSummary" }),

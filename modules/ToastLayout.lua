@@ -61,7 +61,6 @@ local RETIRED_ROW = { { "r3l", "r2l" }, { "r3r", "r2r" } }
 -- The separators, by stored word (F17), and the custom one's stored text beside it.
 TL.SEPARATORS = { space = " ", pipe = " | ", dot = " \194\183 ", slash = " / ", dash = " \226\128\147 ",
                   comma = ", " }
-TL.SEP_ORDER = { "space", "pipe", "dot", "slash", "dash", "comma", "custom" }
 TL.CUSTOM_MAX = 8                -- characters of a custom separator
 TL.SIZE_MIN, TL.SIZE_MAX = 8, 24
 local OUTLINES = { NONE = true, OUTLINE = true, THICKOUTLINE = true }
@@ -122,13 +121,13 @@ local COMMON_DESC = {
     progress = "Your skill out of its cap (87 / 100)",
   },
 }
-local SOURCE = { id = "source", label = "Source", desc = "Where it came from, while Source tag is on (Kill, Mail, Quest)" }
+local SOURCE = { id = "source", label = "Source", desc = "Where it came from, while Show the source is on (Kill, Mail, Quest)" }
 -- #51 F82's shared new elements: To go, Session total, Per hour, Equip slot and Item type, one name on
 -- every type. The farm-aware ones draw only while a farm session runs.
 local OWN = {
   [K.ITEM] = {
     { id = "name", label = "Name", desc = "The item's name, in its quality color (Sample upgrade)" },
-    { id = "ilvl", label = "Item level", desc = "The item's level, while Item level badge is on (639)" },
+    { id = "ilvl", label = "Item level", desc = "The item's level, while Show item level is on (639)" },
     { id = "upgradeFull", label = "Upgrade full",
       desc = "Item levels over what you wear in that slot, with the green arrow (+13 over equipped)" },
     { id = "upgradeShort", label = "Upgrade short", desc = "Item levels over what you wear in that slot, the number alone (+13)" },
@@ -171,7 +170,7 @@ local OWN = {
   [K.APPEARANCE] = {
     { id = "name", label = "Name", desc = "The appearance's name, in its quality color (Sample appearance)" },
     { id = "source", label = "Source",
-      desc = "Where it came from, a best guess, while Source tag is on (Kill, Quest)" },
+      desc = "Where it came from, a best guess, while Show the source is on (Kill, Quest)" },
     { id = "look", label = "New look",
       desc = "New look when the look is new to your collection, New source when you owned it from another item (New look)" },
     { id = "itemType", label = "Item type", desc = "The item's type (Plate, Cloak)" },
@@ -182,7 +181,7 @@ local OWN = {
     { id = "name", label = "Title", desc = "The word Experience, in the XP color (Experience)" },
     { id = "remaining", label = "To go", desc = "Experience still needed for the next level (36,800 to level)" },
     { id = "rested", label = "Rested", desc = "Your rested experience (Rested 12,000)" },
-    { id = "source", label = "Source", desc = "A kill or a quest, while Source tag is on (Kill, Quest)" },
+    { id = "source", label = "Source", desc = "A kill or a quest, while Show the source is on (Kill, Quest)" },
     { id = "sessionTotal", label = "Session total", desc = "Experience gained this farm session, while one runs (Session: 182,000)" },
     { id = "perHour", label = "Per hour", desc = "Experience per hour this farm session, while one runs (Per hr: 410,000)" },
     { id = "xpCur", label = "XP at level", desc = "The experience you have into this level (61,200 XP)" },

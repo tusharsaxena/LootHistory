@@ -13,7 +13,7 @@ the date and the client build.
 
 `/lh probe` records most of these facts by itself, so one play session answers most of the
 sheet. It is a top-level verb (slash-commands-§2, LH-91); `/lh debug probe` is its alias and runs the
-same act. It answers while the addon is disabled:
+same act. It answers while the addon is disabled, except `start`, which refuses (LH-106):
 
 | Verb | What it does |
 |---|---|
@@ -24,7 +24,7 @@ same act. It answers while the addon is disabled:
 
 The record is `db.global.probe` inside `LootHistoryDB`. There is no new SavedVariables global. It
 holds at most 500 entries (`NS.Probe.CAP`) and drops the oldest first, counting them in `dropped`; a `start` entry is never the one dropped, so its facts survive a long session.
-It is **session-only**: a reload or relog stops it, the record stays, and you start it again. It
+It is **session-only**: a reload, a relog or disabling the addon stops it, the record stays, and you start it again. It
 records nothing while a simulation runs, and the start refuses during one, so every fact comes from
 the live client. Every value is cut to 400 characters, and a secret value is stored as `<secret>`.
 This is the one place the addon keeps raw chat text, and only while you have started it.

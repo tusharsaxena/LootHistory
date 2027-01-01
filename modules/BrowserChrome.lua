@@ -116,13 +116,33 @@ function B.SplitLockFrame(sv)
 end
 
 --- Apply the addon-wide scale and opacity to one of this addon's top-level frames.
---- `windowScale` is that frame's OWN per-window scale, or nil for a frame that has none.
-function B:ApplyChrome(f, windowScale)
+--- `windowScale` and `windowAlpha` are that frame's OWN scale and opacity, nil for a frame that has none.
+function B:ApplyChrome(f, windowScale, windowAlpha)
   if not f then return end
   local scale, alpha = B:MasterChrome()
   f:SetScale(scale * (windowScale or 1.0))
   -- The opacity is the window's resting alpha (FF-2): its fader's, so a fade ends at it.
-  NS.FadeRest(f, alpha)
+  NS.FadeRest(f, alpha * (windowAlpha or 1.0))
+end
+
+--- Re-read the window's smallest width, which the 12-hour clock's wider Time column raises: the resize
+--- bounds follow, and a window narrower than the new floor grows to it. Nothing before it is built.
+function B:SyncMinWidth()
+  local f = B:GetWindow()
+  if not f then return end
+  local minW = B:MinWidth()
+  if minW == B._minW then return end
+  B._minW = minW
+  if type(f.SetResizeBounds) == "function" then
+    local minH, maxW, maxH
+    if type(f.GetResizeBounds) == "function" then minH, maxW, maxH = select(2, f:GetResizeBounds()) end
+    if type(maxW) == "number" and type(maxH) == "number" then
+      f:SetResizeBounds(minW, minH or B._minH, math.max(maxW, minW), maxH)
+    else
+      f:SetResizeBounds(minW, B._minH)
+    end
+  end
+  if f:GetWidth() < minW then f:SetWidth(minW) end
 end
 
 --- The stored General visibility mode, "always" when nothing is stored yet.

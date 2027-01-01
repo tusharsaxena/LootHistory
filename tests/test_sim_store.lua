@@ -130,8 +130,11 @@ test("SimStore: the automatic farm steps read none of the player's settings and 
     assertTrue(s ~= nil and s.auto == "loot", "three loots start one in the simulated store")
     assertTrue(NS.SimStores.farm[me].active == s)
     assertTrue(step() ~= nil)
+    assertTrue(NS.Farm:Active() ~= nil and NS.Farm:Active() ~= s, "the next zone's session follows it, the player's switch off")
+    assertEqual(NS.SimStores.farm[me].sessions[2].endReason, "zone")
+    assertTrue(step() ~= nil)
     assertEqual(NS.Farm:Active(), nil)
-    assertEqual(NS.SimStores.farm[me].sessions[2].endReason, "idle")
+    assertEqual(NS.SimStores.farm[me].sessions[3].endReason, "idle")
   end)
   local after, afterLive = H.serialize(farm.auto), H.serialize(g.farm)
   farm.auto, g.farm = savedAuto, savedFarm
@@ -140,6 +143,18 @@ test("SimStore: the automatic farm steps read none of the player's settings and 
   assertEqual(after, auto, "the player's settings"); assertEqual(afterLive, live, "the saved farm store")
   assertEqual(NS.FarmAuto.simOpts, nil, "gone with the simulation")
   assertTrue(NS.Farm._live == nil and NS.FarmAuto._on == nil, "nothing left registered")
+end)
+
+-- test-sim 2026-12-31 TS-4: the farm panel's paused state, which no sample shows.
+test("SimStore: the farm scenario pauses its session for a step, then resumes it", function()
+  -- red under: no pause step, so nothing in test or sim mode draws the panel paused.
+  farmSimAt("Farm: pause", function(step)
+    local s = NS.Farm:Active()
+    assertEqual(s.pauseReason, "manual"); assertEqual(s.runningSince, nil, "the clock stands still")
+    assertTrue(step() ~= nil)
+    assertEqual(NS.Farm:Active(), s); assertEqual(s.pauseReason, nil)
+    assertTrue(s.runningSince ~= nil, "running again")
+  end)
 end)
 
 test("SimStore: a simulation stopped during the automatic session drops it and its notice", function()

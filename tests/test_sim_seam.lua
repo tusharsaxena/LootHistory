@@ -65,7 +65,7 @@ local CLASSIFIED = {
   HookLogoutFamily = "pure", CoinMarkup = "pure", CoinIcon = "pure", FactionIcon = "pure", LootSourceGUIDs = "wrapped", IsPlayerAFK = "wrapped", QuestTitle = "wrapped",
   IsResting = "wrapped",
   -- an automatic farm session's chat link type and alert sound (LH#61)
-  AddOnLinkType = "pure", PlayAlert = "pure",
+  AddOnLinkType = "pure", PlayAlert = "pure", SoundChannel = "pure",
   -- The Kills tab's reads (LH-FK): a slot's kind and item, a unit's GUID and name, the XP formats.
   LootSlotInfo = "wrapped", UnitGUIDName = "wrapped", XPGainFormats = "wrapped",
   -- the instance offer's read (D37): wrapped, with no provider (a simulation never offers)

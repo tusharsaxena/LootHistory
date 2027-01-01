@@ -627,7 +627,8 @@ test("FarmOffer: the Farm page's General rows carry two subsections, and the off
   local order, runs = read("General")
   assertEqual(table.concat(order, ","), table.concat({ "Session:pauseOnAFK", "Session:idleMinutes",
     "Farm panel:showPanelOnStart", "Farm panel:panel.locked", "Farm panel:hudBasis",
-    "Farm panel:sessionsPrice", "Farm panel:sessionsGroup", "Farm panel:killsGroup", "Farm panel:panel.minimized", "Farm panel:detailsFolded" }, ","))
+    "Farm panel:sessionsPrice", "Farm panel:panel.scale", "Farm panel:panel.alpha", "Farm panel:panel.hideInCombat",
+    "Farm panel:sessionsGroup", "Farm panel:killsGroup", "Farm panel:panel.minimized", "Farm panel:detailsFolded" }, ","))
   assertEqual(runs, 2, "Session and Farm panel, each contiguous")
   assertEqual(table.concat(read("Auto start", "Instances"), ","), table.concat({ "Instances:auto.instances",
     "Instances:offer.enabled", "Instances:offer.party", "Instances:offer.raid", "Instances:offer.scenario",

@@ -303,6 +303,24 @@ test("Test mode: exactly two of the farm sample's sessions are automatic, one by
   assertEqual(FTD.Running(1795000000).auto, nil, "the panel's running sample is the player's")
 end)
 
+-- ── 2026-12-31 TS-1: one farm sample session older than the retention, its detail cleared ───────
+
+test("Test mode: one farm sample session is past Keep history for: no log or kills, its totals whole", function()
+  local FTD, FKV, now = NS.FarmTestData, NS.FarmKillsView, 1795000000
+  local cleared = {}
+  for _, mine in pairs(FTD.Build(now)) do
+    for _, s in ipairs(mine.sessions) do if s.trimmed then cleared[#cleared + 1] = s end end
+  end
+  -- red under: no cleared session, so nothing in test mode says "Cleared with old history".
+  assertEqual(#cleared, 1)
+  local s = cleared[1]
+  assertTrue(now - s.endedAt > NS.defaults.global.retentionDays * 86400, "older than the shipped retention")
+  assertEqual(#s.log, 0); assertEqual(s.kills, nil)
+  assertTrue(FKV.Note(s):find("^Cleared with old history") ~= nil, "the Kills note says so, not 'saved before kills'")
+  assertTrue(next(s.items) ~= nil and s.money.KILL > 0 and s.activity.mobs > 0, "the other tabs are full")
+  assertEqual(NS.FarmModel.Value(s.totals, "ah", "gross"), FTD.CLEARED.gold * 10000, "its total is kept")
+end)
+
 -- ── 2026-12-14 TS-4: the farm sample's Fish caught has a count ─────────────────────────────────
 
 test("Test mode: the farm sample's Fish caught has a count, and one session none", function()

@@ -91,7 +91,7 @@ HT.ROLE_TOKENS = { heading = HEAD, row = ROW_L, rowValue = ROW_R, subrow = SUB, 
                    hintKey = HINT_KEY }   -- tests only
 
 -- block:Header's one opts table, refilled in place by HT.RefreshConfig, never made per fill: `rule`
--- the separator's constant opts, or false with Separator line off (no spacer either); `step` the
+-- the separator's constant opts, or false with Show the separator line off (no spacer either); `step` the
 -- header's points over the line's own size, held to its range by the library.
 local RULE = { token = C.TIP_RULE_TOKEN, inset = C.TIP_RULE_INSET, texture = C.TIP_RULE_TEXTURE }
 local HEADER = { rule = RULE, step = C.TIP_HEADER_SIZE }
@@ -114,7 +114,7 @@ HT.ORDER = ORDER
 -- The hot-path settings cache (events-frames-taint-§7), refreshed by HT:RefreshConfig.
 local cfg = { active = false, containers = true, warband = true, totalMin2 = true, modifier = "none", hint = nil,
               hintKey = nil,
-              showTotal = true, showAge = false, layout = "line", iconSize = C.TIP_ICON_SIZE, cfgVer = 0 }
+              showTotal = true, showAge = false, maxChars = 0, layout = "line", iconSize = C.TIP_ICON_SIZE, cfgVer = 0 }
 HT._cfg = cfg
 
 HT._icons, HT._smallIcons = {}, {}
@@ -222,6 +222,7 @@ function HT.RefreshConfig()
   if t.showHint ~= false then cfg.hint, cfg.hintKey = hintText() else cfg.hint, cfg.hintKey = nil, nil end
   cfg.showTotal = t.showTotal ~= false
   cfg.showAge = t.showAge == true
+  cfg.maxChars = math.max(0, math.floor(tonumber(t.maxCharacters) or 0))
   cfg.layout = LAYOUTS[t.layout] and t.layout or "line"
   cfg.iconSize = iconSize(t.iconSize)
   HEADER.rule = t.separator ~= false and RULE or false
@@ -398,7 +399,7 @@ local function keyText()
 end
 
 -- The lines after the holders: the Total (Show the Total line, and two holders unless Show the
--- Total only with 2 is off), the key line (a `note`), and an item's hint (D28, a `hint-action`, its key
+-- a Total only for 2 or more is off), the key line (a `note`), and an item's hint (D28, a `hint-action`, its key
 -- in `hint-key`'s color), while the binding has a key and the hint row is on; a currency's has none,
 -- since the binding opens items only. The key line's index (`keyAt`) and the hint's text (`hint`) are
 -- kept on the memo: writeBlock sizes the one and closes the block with the other (block:Hint).
@@ -424,6 +425,15 @@ local function footLines(memo, k, shown, sum, kind)
   return k
 end
 
+-- How many of the characters in `rows` the block lists under Maximum characters (settings review
+-- 2026-12-31): `room` for the others beside the player's own row, which is always listed; math.huge with
+-- no limit. The account holder's row is outside the limit.
+local function othersRoom(rows, n)
+  if cfg.maxChars == 0 then return math.huge end
+  for i = 1, n do if rows[i].isMe then return cfg.maxChars - 1 end end
+  return cfg.maxChars
+end
+
 -- Fill memo.lines from the tally's rows; answers the line count (0: no block). The rows alone: the
 -- header above them and the hint below are block:Header's and block:Hint's (writeBlock, below).
 local function buildLines(memo, rows, n, now, kind)
@@ -431,15 +441,22 @@ local function buildLines(memo, rows, n, now, kind)
   memo.keyAt, memo.hint = nil, nil
   countShorts(rows, n)
   for c in pairs(USED) do USED[c] = nil end
-  local k, shown, sum = 0, 0, 0
+  local k, shown, sum, left = 0, 0, 0, 0
+  local room = othersRoom(rows, n)
   for i = 1, n do
     local r = rows[i]
     if not (r.isWarband and not cfg.warband) then
       shown, sum = shown + 1, sum + r.count
-      k = holderLines(lines, k, r, now)
+      local listed = r.isMe or r.isWarband or room > 0
+      if listed and not (r.isMe or r.isWarband) then room = room - 1 end
+      if listed then k = holderLines(lines, k, r, now) else left = left + 1 end
     end
   end
   if shown == 0 then return 0 end
+  if left > 0 then
+    k = k + 1
+    line(lines, k, NS.L["+%d more"]:format(left), nil, SUB)
+  end
   return footLines(memo, k, shown, sum, kind)
 end
 
@@ -562,7 +579,7 @@ local placeholderRows
 -- The rows show every setting's effect (test-sim TS-6): the player's count over every container a
 -- character can hold in (worn, bags, bank, auctions), so each container mark and Show containers
 -- draw; the alt's mail count scanned three days before `now`, so Show the age of old counts draws its
--- age; and, where the warband bank is a feature (C.FEATURE.warbandBank), a Warband row, so Include the
+-- age; and, where the warband bank is a feature (C.FEATURE.warbandBank), a Warband row, so Show the
 -- Warband adds and removes a line. The player's own row is named by the sample "you" (LibKa0s#138,
 -- NS.SampleYouKey: the sample name and realm, the player's real class), read on every call so the player's
 -- real name never draws here; `isMe` stays true. With no LibKa0s-Sim 9 it falls back to the player.

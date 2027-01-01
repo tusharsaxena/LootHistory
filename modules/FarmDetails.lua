@@ -1005,7 +1005,7 @@ end
 local function paintNote(f, s)
   local text
   if f.tab == "Costs" and not costsTracked() then
-    text = L["Costs come from the loss rows History records. Needs Track holdings and losses and Record gold (the General page > Capture)."]
+    text = L["Costs come from the loss rows on the Loot tab. Needs Track holdings and losses and Record gold (the General page > Capture)."]
   elseif f.tab == "Log" and s.trimmed then
     text = NS.FarmKillsView.Cleared(s)
   elseif f.tab == "Log" and (s.logDropped or 0) > 0 then
@@ -1112,7 +1112,7 @@ function FD:Open(ref)
   f.ref, f.lastId = ref, nil
   NS.FadeShow(f)   -- through the fader (FF-2, LibKa0s#98)
   self:Refresh()
-  debug("farm details shown (%s, %s)", ref.store, tostring(ref.id or "open"))
+  debug("farm details shown (%s, %s)", ref.store, ref.id or "open")
 end
 
 --- The Details window's reference and frame (test seams), nil before its first show.
@@ -1349,7 +1349,7 @@ function FD:OpenSummary(ref)
   f.ref = ref
   NS.FadeShow(f)   -- through the fader (FF-2, LibKa0s#98)
   self:RefreshSummary()
-  debug("farm summary shown (%s, #%s)", ref.store, tostring(ref.id))
+  debug("farm summary shown (%s, #%s)", ref.store, ref.id)
 end
 
 --- The summary's Details button: the same session's full record.

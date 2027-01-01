@@ -196,7 +196,6 @@ B._SUGGEST_MAX = SUGGEST_MAX
 -- Published for the headless suite (tests/test_browser.lua), beside the pure helpers
 -- modules/BrowserViews.lua publishes.
 B._dateOptions  = DATE_OPTIONS
-B._minTimeOptions = MINTIME_OPTIONS
 B._groupOptions = GROUP_OPTIONS
 B._groupOptionsFor = groupOptionsFor
 
@@ -303,7 +302,7 @@ function B._charButtonTip(dd)
 end
 
 -- ── The farm tabs' two rows (R8-LH3, owner Option A) ─────────────────────────────────────────
--- Farm and Insights: Farm lay the bar out by rows of their own (a spec's `barRows`), every other tab
+-- Farm and Farm: Insights lay the bar out by rows of their own (a spec's `barRows`), every other tab
 -- keeps the grid below. A row is `{ keys, flex, right }`: `keys` packed from the left with no holes
 -- (the flexible one, `flex`, as wide as the row leaves, never under its floor), then `right` packed
 -- against the bar's right edge, so each row's left block ends one gap before its right one (R8B-LH2:
@@ -323,7 +322,7 @@ local function farmRows(withGroup)
   return { { keys = row1, flex = "search", right = { "save", "reset", "clear" } },
            FARM_ROW2 }
 end
---- A farm tab spec's `barRows`: Farm's with Group, Insights: Farm's without.
+--- A farm tab spec's `barRows`: Farm's with Group, Farm: Insights's without.
 function B.FarmBarRows(withGroup) return farmRows(withGroup) end
 
 -- The three buttons over an Export `blockW` wide: equal widths, two gaps, the left-most (Save)
@@ -827,7 +826,7 @@ function B:BuildFilterBar(bar)
   -- Insights the analytics summary. Both respect the shared filter.
   local exportW = B._EXPORT_MIN
   local exportBtn = makeBarButton(bar, "Export", exportW, function() B:OpenExport() end,
-    "Export the current tab — loot rows (History) or the analytics summary (Insights).")
+    "Export the current tab — loot rows (Loot) or the analytics summary (Insights).")
   self._exportBtn = exportBtn
   -- All three act on the ACTIVE tab alone (P11): every tab keeps its own filters and saved view.
   local clear = makeBarButton(bar, "Clear", exportW, function() B:ClearFilters() end,

@@ -237,7 +237,7 @@ first open at 138 ms and the tab switches at 42-90 ms. What brought each under:
   before); what remains is `HT.BuildModel` over every thing, the value lookups included. The budget
   fixture's holdings (the sample's) are far smaller and in budget.
 
-`/lh list` writes 436 chat lines in one frame (434 on WoW Forever, 2026-12-28): past `REPORT_SYNC_LINES` (100), a
+`/lh list` writes 450 chat lines in one frame (448 on WoW Forever, 2026-12-31): past `REPORT_SYNC_LINES` (100), a
 watch item.
 
 ## Suspend

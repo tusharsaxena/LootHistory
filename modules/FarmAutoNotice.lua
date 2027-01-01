@@ -9,7 +9,7 @@ local L = NS.L
 -- itself (LH#61; the 2026-12-28 issue batch's spec §8, the approved board FarmAuto):
 --
 --   the notice   one card on LibKa0s-Toast-1.0 (core/ToastSetup.lua) when a session starts: its place, how
---                it started, Open panel and Stop. It stays Seconds on screen, held while hovered; its close
+--                it started, Open panel and Stop. It stays Notice duration, held while hovered; its close
 --                mark leaves the session alone. It goes when its session ends, splits or becomes the
 --                player's. No frame exists before the first one. It opens where the instance offer does,
 --                or at `settings.farm.auto.point`, saved by a drag, which works only in the farm part of
@@ -239,6 +239,7 @@ toast = NS.NewToast({
   name = "LootHistoryFarmNotice", build = build, width = WIDTH, height = HEIGHT, maxQueue = 1,
   duration = function() return NS.Farm.AutoOpts().noticeSec end,
   sound = function() return NS.Farm.AutoOpts().sound == true end,
+  channel = function() return NS.Farm.AutoOpts().soundChannel end,   -- an unknown word is Master, the library's rule too
   draggable = function() return NS.FarmPanel.TestModeOn() end,
   getPosition = getPosition, setPosition = setPosition,
 })
@@ -247,7 +248,7 @@ toast = NS.NewToast({
 function FN:Show(s, info)
   toast:Remove(NS.TOAST_PREVIEW)
   toast:Show({ s = s, info = info, sim = simulated() }, { key = s })
-  debug("notice shown for #%s", tostring(s.id))
+  debug("notice shown for #%s", s.id)
 end
 
 --- Session `s` is over, or the player's own now: its card goes.

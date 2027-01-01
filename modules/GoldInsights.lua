@@ -2,18 +2,18 @@ local _, NS = ...
 NS.GoldInsights = NS.GoldInsights or {}
 local GN = NS.GoldInsights
 
--- Insights: Gold (issue #60, spec 7.5), the third page under the Insights header: five figure cards, where
+-- Gold: Insights (issue #60, spec 7.5), the last page under the Gold header: five figure cards, where
 -- the gold came from and went to, the profit by character, the average by weekday and the week grid When
 -- you earn gold. Gold moved between your own characters is in none of them. The figures are NS.GoldModel's
 -- (M:Insights, M:EarnGrid); Cards, Lists and ExportTable are pure over them (tests/test_gold_insights.lua).
 --
--- It has a period and a character of its own, GN.state, apart from the Gold tab's, for the session.
+-- It has a period and a character of its own, GN.state, apart from the other gold pages', for the session.
 --
 -- The headings, the pools and the grid are the Insights' chart context (modules/AnalyticsCharts.lua). The
 -- bars are this file's: the library's rows have no column for a share beside the amount. The value column is
 -- as wide as the list's widest amount, with no cap.
 --
--- LOAD-BEARING: registers its page with NS.Browser at file load, under the header modules/Browser.lua
+-- LOAD-BEARING: registers its page with NS.Browser at file load, under the header modules/GoldTab.lua
 -- registers, and binds NS.GoldTab at load. Reaches NS.Analytics, NS.GoldIncome, NS.TimelineModel and
 -- NS.Database at call time.
 
@@ -184,7 +184,7 @@ function GN:Attach(pane)
 end
 
 function GN:Refresh()
-  if not self.pane or GT.Unavailable(self.pane, GT.Off()) then return end
+  if GT.CannotDraw("gold insights", self.pane) then return end
   local model = NS.GoldModel.Live()
   local period, holder = GT.Period(GN.state, NS.GoldModel.LONG_PERIODS), GT.Char(GN.state, model)
   self.view = model:Insights(period, holder)
@@ -193,6 +193,8 @@ function GN:Refresh()
   self.week = self:Grid(model, period, holder)
   for i, c in ipairs(GN.Cards(self.view)) do GT.Card(self.cards[i], c.text, c.token, c.caption) end
   self:Layout()
+  NS.Browser.TracePage("gold insights", "gold insights: %s, period %s, character %s", self.view and "drawn" or "no data",
+    period, holder or "all")
 end
 
 local function put(fs, x, y, token)
@@ -370,7 +372,7 @@ function GN:Reskin()
 end
 if NS.Skin then NS.Skin.OnLooksChanged(function() GN:Reskin() end) end
 
-B:RegisterTab{ name = "Gold Insights", label = L["Gold"], parent = "InsightsGroup", order = 30,
+B:RegisterTab{ name = "Gold Insights", label = L["Insights"], parent = "GoldGroup", order = 40,
   gold = true, subInline = true, filters = {}, scope = "all", charSource = "holders",
   bar = GT.MakeBar(GN.state, { key = "goldInsights", period = true }),
   build = function(pane) GN:Attach(pane) end,

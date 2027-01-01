@@ -1,7 +1,7 @@
 -- tests/test_toast_test.lua — modules/ToastFeed.lua's test surfaces (toast spec
 -- docs/superpowers/specs/2026-11-27-38-loot-toasts-design.md §8.7, #43's F41): test mode's sticky
 -- samples and its strip, the per-feed Test act (one toast per kind the feed shows, each the sample's own
--- copy on a test key), the lift of the Shown at once cap while the test toasts are up and its restore
+-- copy on a test key), the lift of the Maximum toasts cap while the test toasts are up and its restore
 -- once they leave, and the sim strip. Peeled out of tests/test_toast_feed.lua at the 1500-line cap
 -- (layout-§1), along the test-surface seam.
 --
@@ -169,7 +169,7 @@ local function runTimersFrom(mark)
   end
 end
 
---- Run `fn(f)` on the live Main feed with every kind on and Shown at once `shown`, released (so a push
+--- Run `fn(f)` on the live Main feed with every kind on and Maximum toasts `shown`, released (so a push
 --- presents), and the lift and the test state cleared after.
 local function withTestFeed(shown, fn)
   withFeeds({ main = { enabled = true, kinds = ALL_KINDS, shown = shown } }, function()
@@ -213,7 +213,7 @@ test("Toasts: test push lifts and restores the cap (F41)", function()
   withTestFeed(1, function(f, mark)
     assertEqual(Toasts:Test("main"), 7)
     local s = f:Stats()
-    assertEqual(s.live, 7, "every kind at once, past a Shown at once of 1")
+    assertEqual(s.live, 7, "every kind at once, past a Maximum toasts of 1")
     assertEqual(s.shown, 8, "the Feed's cap lifted by the test's count")
     assertEqual(NS.ToastModel.Config("main").shown, 8)
     NS.bus:SendMessage(NS.MSG.GAIN, gold(500))
@@ -305,7 +305,7 @@ test("Toasts: the preview shows one sample per kind (F41)", function()
   assertTrue(has(log, "Preview:7"), "seven samples, one per kind: " .. table.concat(log, ","))
 end)
 
-test("Toasts: test mode shows every kind at once above Shown at once; a live gain keeps the cap; off restores it", function()
+test("Toasts: test mode shows every kind at once above Maximum toasts; a live gain keeps the cap; off restores it", function()
   withTestFeed(1, function(f)
     Toasts:SetTestMode(true)
     local ok, err = pcall(function()
@@ -321,7 +321,7 @@ test("Toasts: test mode shows every kind at once above Shown at once; a live gai
   end)
 end)
 
-test("Toasts: the unlock preview shows every kind at once above Shown at once; the lock restores it", function()
+test("Toasts: the unlock preview shows every kind at once above Maximum toasts; the lock restores it", function()
   withTestFeed(1, function(f)
     assertTrue(Toasts:SetUnlocked("main", true))
     local ok, err = pcall(function()

@@ -52,10 +52,9 @@ local function open()
   NS.Timeline:Layout(640, 320)
 end
 
-test("Timeline tab: registered between Insights and Holdings", function()
+test("Timeline tab: registered between History and Holdings", function()
   local names = NS.Browser:Tabs()
-  assertEqual(names[4], "Gold Insights", "the last page of Insights (#60)")
-  assertEqual(names[5], "Timeline"); assertEqual(names[6], "Holdings")
+  assertEqual(names[1], "History"); assertEqual(names[2], "Timeline"); assertEqual(names[3], "Holdings")
 end)
 
 case("Timeline tab: Total plus one line per holder; the Character filter narrows it", function()

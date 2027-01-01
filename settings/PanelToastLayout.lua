@@ -561,7 +561,6 @@ local function paintPreview(ctx)
   end
   return h
 end
-TLP._paintPreview = paintPreview   -- tests only
 
 --- Hand the preview row back (the page hidden, a stand-down): it is hidden and kept for the host's next
 --- one, and the hit frames go with it. Harmless when there is none.

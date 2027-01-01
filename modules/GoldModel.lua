@@ -652,7 +652,7 @@ local function buildInsights(self, period, holder)
     since = #days > 0 and figures(self, period, holder).since or nil, sourceSince = s.sourceSince }
 end
 
---- What Insights: Gold says of one period and holder: `profit`, `perDay` over the `days` from the later of
+--- What Gold: Insights says of one period and holder: `profit`, `perDay` over the `days` from the later of
 --- the period's start and the first recorded day, the `best` day, the sources that `earned` and `spent`
 --- most, both sides ranked (`from`, `to`: `{ key, label, copper, share }`, their difference the profit),
 --- `byChar` (empty for one holder), the average profit by weekday (`weekdays`), and since when the record

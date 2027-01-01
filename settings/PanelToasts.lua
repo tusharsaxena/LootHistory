@@ -249,8 +249,8 @@ local function render(ctx)
 end
 TP._render = render   -- tests only
 
-TP.DEFAULTS_TOOLTIP = "Restore every setting of all three toast feeds, and the Blizzard alert option, to "
-  .. "their defaults. Other pages are not changed."
+TP.DEFAULTS_TOOLTIP = "Restore every Toasts setting on this profile to its default: all three feeds and the "
+  .. "Blizzard alert option. Other pages are not changed."
 
 --- The page builder (settings/Panel.lua P:Register, between General and Profiles).
 function TP.Build(mainCategory)

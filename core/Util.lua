@@ -38,15 +38,48 @@ function Util.SplitPath(path)
   return parts
 end
 
--- Clock-only (HH:MM) — used by the Time column now that Date is its own column.
+-- The windows' date and clock forms (settings.dateFormat, settings.timeFormat; C.DATE_FORMATS,
+-- C.TIME_FORMATS), resolved by Util.ResolveFormats and never read from the profile per cell
+-- (options-ui-§29). As shipped: 11-Jul-2026, which reads the same everywhere, and the 24-hour clock.
+local DATE_FMT, CLOCK_FMT = "%d-%b-%Y", "%H:%M"
+local dateFmt, clockFmt = DATE_FMT, CLOCK_FMT
+
+-- A clock time, for the Time column and the farm and gold windows.
 function Util.FormatClock(ts)
-  return date("%H:%M", ts or 0)
+  return date(clockFmt, ts or 0)
 end
 
--- DD-MMM-YYYY (e.g. 11-Jul-2026) for the Date column — unambiguous across locales (no US/EU
--- MM/DD confusion).
+-- A full date, for the Date column, the day headings and every line that names a day in full.
 function Util.FormatDate(ts)
-  return date("%d-%b-%Y", ts or 0)
+  return date(dateFmt, ts or 0)
+end
+
+--- A full date somewhere that has always written it its own way (`own`, "27 Nov 2026" in the farm windows
+--- and the Timeline): `own` while Date format is as shipped, the player's form once they pick another.
+function Util.FormatDateOr(ts, own)
+  if dateFmt == DATE_FMT then return own end
+  return date(dateFmt, ts or 0)
+end
+
+-- The exports' own forms, which no setting moves: a spreadsheet built on one export has to read the next.
+function Util.ExportClock(ts) return date(CLOCK_FMT, ts or 0) end
+function Util.ExportDate(ts) return date(DATE_FMT, ts or 0) end
+
+local function formOf(options, value)
+  for _, o in ipairs(options) do if o.value == value then return o end end
+  return options[1]
+end
+
+--- Re-read both forms from the active profile: at load (NS:InitDB), on a profile switch, copy or reset
+--- (NS.OnProfileEvent) and from the two rows' onChange. When either moved, the History table takes the
+--- clock's column width and drops the day headings it had written. Answers whether one moved.
+function Util.ResolveFormats()
+  local s = NS.db and NS.db.profile and NS.db.profile.settings or {}
+  local day, clock = formOf(NS.Constants.DATE_FORMATS, s.dateFormat), formOf(NS.Constants.TIME_FORMATS, s.timeFormat)
+  if day.fmt == dateFmt and clock.fmt == clockFmt then return false end
+  dateFmt, clockFmt = day.fmt, clock.fmt
+  if NS.BrowserTable and NS.BrowserTable.OnFormatsChanged then NS.BrowserTable:OnFormatsChanged(clock.width) end
+  return true
 end
 
 -- A date-range key → a `from` epoch timestamp (nil = no lower bound / "all"). "today" is the

@@ -76,8 +76,8 @@ test("gold tip: the window is as wide as its widest line, and an amount never ru
     wide = 170
     obj.OnEnter(b)
     assertEqual(f.valueW, 170)
-    assertEqual(f.w, 60 + 8 + 96 + 8 + 170 + 2 * 12, "label, bar and amount with a gap between each")
-    assertEqual(f:GetWidth(), f.w); assertEqual(f.clip:GetWidth(), f.w - 24, "the line is as wide")
+    assertEqual(f.w, 60 + 8 + 96 + 8 + 170 + 2 * 10, "label, bar and amount with a gap between each")
+    assertEqual(f:GetWidth(), f.w); assertEqual(f.clip:GetWidth(), f.w - 20, "the line is as wide")
     wide = 2000
     obj.OnEnter(b)
     assertEqual(f.w, 480, "and no more than the most")
@@ -208,6 +208,99 @@ test("gold tip: seventeen characters are fifteen bars and '+2 more'", function()
   end, { holdings = holdings, daily = {}, gold = {} })
 end)
 
+-- `fn()` with the *Gold tooltip* rows on `values`, then on their defaults again.
+local LEAVES = { "tipCharacters", "tipMaxCharacters", "tipChart", "tipChanges" }
+local function contents(values, fn)
+  for _, k in ipairs(LEAVES) do if values[k] ~= nil then NS.Schema:Set("settings.gold." .. k, values[k]) end end
+  local ok, err = pcall(fn)
+  for _, k in ipairs(LEAVES) do NS.Schema:Set("settings.gold." .. k, NS.defaults.profile.settings.gold[k]) end
+  if not ok then error(err, 0) end
+end
+
+test("gold tip: each Gold tooltip row takes its own part away, and the height with it", function()
+  -- red under: a row the window does not read, or one that leaves an empty space where its part was. The
+  -- total, the Warband bank and the mail stay whatever is off (settings review 2026-12-31).
+  withTip(function(obj)
+    FEATURE.warbandBank = true
+    local b = button()
+    obj.OnEnter(b)
+    local f = GP.frame
+    local full = f:GetHeight()
+    contents({ tipCharacters = false }, function()
+      obj.OnEnter(b)
+      assertEqual(f.holdersHead:GetText(), "Total", "the total keeps a header to stand on")
+      assertEqual(f.holders[1].name:GetText(), "Warband bank")
+      assertFalse(f.holders[2].fill:IsShown()); assertTrue(f.total:IsShown()); assertTrue(f.mail:IsShown())
+      assertEqual(f:GetHeight(), full - 2 * 27, "two characters")
+    end)
+    contents({ tipChart = false }, function()
+      obj.OnEnter(b)
+      assertFalse(f.clip:IsShown()); assertFalse(f.chartHead:IsShown()); assertFalse(f.first:IsShown())
+      assertEqual(f:GetHeight(), full - 24 - 6 - 48 - 2 - 16)
+    end)
+    contents({ tipChanges = false }, function()
+      obj.OnEnter(b)
+      assertFalse(f.head:IsShown()); assertFalse(f.since:IsShown()); assertFalse(f.changes[1].fill:IsShown())
+      assertEqual(f:GetHeight(), full - 24 - #GM.PERIODS * 20)
+    end)
+    obj.OnEnter(b)
+    assertEqual(f:GetHeight(), full, "all on again")
+  end)
+end)
+
+test("gold tip: Maximum characters counts the current one, and holds a stray value to 1 to 30", function()
+  withTip(function(_, m)
+    FEATURE.warbandBank = false
+    contents({ tipMaxCharacters = 1 }, function()
+      local v = GP.View(m)
+      assertEqual(#v.holders, 1); assertEqual(v.holders[1].holder, A); assertEqual(v.more, 1)
+      NS.db.profile.settings.gold.tipMaxCharacters = 0
+      assertEqual(GP.Contents().max, 1)
+      NS.db.profile.settings.gold.tipMaxCharacters = "many"
+      assertEqual(GP.Contents().max, 15)
+    end)
+  end)
+end)
+
+-- The shown bands of the open window, each `{ y, h, r, g, b, a }`, top first.
+local function shownBands(f)
+  local out = {}
+  for _, t in ipairs(f.bands) do
+    if t:IsShown() then out[#out + 1] = { y = select(5, t:GetPoint(1)), h = t:GetHeight(), tex = t } end
+  end
+  return out
+end
+
+test("gold tip: it wears the window's look, a band on each header and every second row striped", function()
+  -- red under: a heading with no band, a stripe that starts on a section's first row, or a band left from before.
+  withTip(function(obj)
+    FEATURE.warbandBank = true
+    local b = button()
+    obj.OnEnter(b)
+    local f = GP.frame
+    assertEqual(f.title:GetText(), "Loot History \194\183 Gold")
+    assertEqual(f.hint:GetText(), "Click: Gold tab \194\183 Right-click: settings")
+    local heads, stripes = {}, {}
+    for _, s in ipairs(shownBands(f)) do
+      if s.h == 24 then heads[#heads + 1] = s.y else stripes[#stripes + 1] = s end
+    end
+    local first = -f.top
+    assertEqual(#heads, 3); assertEqual(heads[1], first, "the first header is right under the title band")
+    assertEqual(stripes[1].y, first - 24 - 27, "the second character"); assertEqual(stripes[1].h, 27)
+    -- Two characters and the bank, then the mail: the fourth row.
+    assertEqual(stripes[2].y, first - 24 - 3 * 27); assertEqual(stripes[2].h, 20)
+    assertEqual(stripes[3].y, heads[3] - 24 - 20, "the count starts again in the next section")
+    assertEqual(#stripes, 2 + #GM.PERIODS / 2)
+    local made = #f.bands
+    contents({ tipChanges = false }, function()
+      obj.OnEnter(b)
+      assertEqual(#shownBands(f), 4, "no band stays behind")
+    end)
+    obj.OnEnter(b)
+    assertEqual(#f.bands, made, "bands are reused")
+  end)
+end)
+
 test("gold tip: a display's hover opens it on the button and its leave closes it", function()
   withTip(function(obj)
     local one, two = button(), button()
@@ -247,7 +340,7 @@ test("gold tip: recording off it says why and shows no figure left from before",
     assertEqual(f.note:GetText(), GT.Off()); assertTrue(f.note:IsShown())
     assertFalse(f.total:IsShown()); assertFalse(f.clip:IsShown()); assertFalse(f.holders[1].fill:IsShown())
     assertFalse(f.changes[1].zero:IsShown())
-    assertFalse(f.holdersHead:IsShown()); assertFalse(f.chartHead:IsShown())
+    assertFalse(f.holdersHead:IsShown()); assertFalse(f.chartHead:IsShown()); assertEqual(#shownBands(f), 0)
   end)
 end)
 
@@ -267,6 +360,68 @@ test("gold tip: standing the addon down closes it, and a hover then says how to 
     S:Set("settings.enabled", before)
     NS.Print = said
     if not ok then error(err, 0) end
+  end)
+end)
+
+-- The History part of test mode on, for `fn(object)`; the player's own saved gold stays behind it.
+local function withSample(fn)
+  withTip(function(obj)
+    NS.BrowserTable:SetTestMode(true)
+    local ok, err = pcall(fn, obj, NS.State.testGold)
+    NS.BrowserTable:SetTestMode(false)
+    if not ok then error(err, 0) end
+  end)
+end
+
+test("gold tip: in test mode the hover draws the sample under the test strip, and names no real character", function()
+  -- red under: the broker's hover reading the saved record whatever the mode (the owner, 2027-01-02).
+  withSample(function(obj, gold)
+    local b, make, mouse = button(), NS.MakeTestStrip, nil
+    NS.MakeTestStrip = function(...)
+      local s = make(...)
+      rawset(s, "EnableMouse", function(_, on) mouse = on end)
+      return s
+    end
+    local ok, err = pcall(obj.OnEnter, b)
+    NS.MakeTestStrip = make
+    assertTrue(ok, tostring(err))
+    local f, sample = GP.frame, GM.Live()
+    assertEqual(f.total:GetText(), coins(sample:Balance()), "the sample's total")
+    assertEqual(GP.view.holders[1].holder, gold.session.char, "the sample's own character leads")
+    for _, h in ipairs(GP.view.holders) do assertTrue(h.holder ~= A, "the player is not in the sample") end
+    assertTrue(f.strip:IsShown(), "the amber strip"); assertEqual(f.strip.kind, "test")
+    assertEqual(mouse, false, "a hover window takes no mouse")
+    assertTrue(#f.chart.__madeLines > 1 and #GP.view.changes == 8, "every section is filled")
+    NS.BrowserTable:SetTestMode(false)
+    assertFalse(GP:IsShown(), "the sample leaves with its mode")
+    obj.OnEnter(b)
+    assertFalse(f.strip:IsShown()); assertEqual(f.total:GetText(), coins(590 * G), "the player's gold is back")
+  end)
+end)
+
+test("gold tip: test mode shows the sample with recording off too, and its strip moves the rest down", function()
+  withSample(function(obj)
+    local b = button()
+    NS.db.profile.settings.recordGold = false
+    obj.OnEnter(b)
+    assertEqual(GP.view.note, nil); assertTrue(GP.frame.strip:IsShown())
+    local _, _, _, _, y = GP.frame.holdersHead:GetPoint(1)
+    NS.db.profile.settings.recordGold = true
+    NS.BrowserTable:SetTestMode(false)
+    obj.OnEnter(b)
+    local _, _, _, _, y0 = GP.frame.holdersHead:GetPoint(1)
+    assertEqual(y0 - y, GP.frame.strip:GetHeight())
+  end)
+end)
+
+test("gold broker tooltip: in test mode its lines are the sample's, said so under the title", function()
+  withSample(function(obj, gold)
+    local left = {}
+    obj.OnTooltipShow({ AddLine = function(_, s) left[#left + 1] = s end, AddDoubleLine = function(_, s) left[#left + 1] = s end })
+    assertEqual(left[1], "Loot History: Gold"); assertEqual(left[2], "TEST MODE: sample gold, not yours.")
+    local all = table.concat(left, "\n")
+    assertTrue(all:find(GT.HolderLabel(gold.session.char), 1, true) ~= nil, "the sample's character")
+    assertEqual(all:find("Alpha", 1, true), nil, "never the player's")
   end)
 end)
 

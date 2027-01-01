@@ -62,8 +62,11 @@ local CURRENCY_GLOBALS = {
   "LOOT_ITEM_REFUND_MULTIPLE", "CURRENCY_GAINED", "LOOT_ITEM_REFUND",
 }
 
--- The record fields the history summary tallies, as { lead, field }. A nil field counts as `none`.
+-- The record fields the history summary tallies, as { lead, field, read }. A nil field counts as `none`;
+-- `read` names the NS.Util reader that answers a row written before the ledger, which stored no kind or direction.
 local TALLIES = {
+  { "history: by kind",       "kind", "RowKind" },
+  { "history: by direction",  "dir", "RowDir" },
   { "history: by source",     "source" },
   { "history: by confidence", "confidence" },
   { "history: by quality",    "quality" },
@@ -141,13 +144,17 @@ local function lifecycle(out)
     LibStub and LibStub("LibKa0s-Lifecycle-1.0", true) and "LibKa0s" or "local fallback")
 end
 
+local function wired(recorder) return yn(recorder and recorder._enabled) end
+
 local function capture(out)
   if NS.IsStoodDown() then
     out:add(TAG, "capture: stood down (the loot, currency and context events are unregistered)")
   else
-    local C, A = NS.Collector, NS.Attribution
+    local C, A, P = NS.Collector, NS.Attribution, NS.Progress
     out:add(TAG, "capture: collector wired=%s, attribution wired=%s, attribution events %s",
       yn(C and C._enabled), yn(A and A._enabled), A and type(A.__events) == "table" and #A.__events or 0)
+    out:add(TAG, "capture: ledger wired=%s, reputation wired=%s, appearances wired=%s, experience and skills wired=%s",
+      wired(NS.Reconciler), wired(NS.Reputation), wired(NS.Appearance), yn(P and P._up))
   end
   local names = NS.RejectedEvents or {}
   if #names == 0 then
@@ -274,7 +281,9 @@ end
 local function aggRow(a, r)
   local raw, chars = a.raw, a.chars
   for i = 1, #TALLIES do
-    local v = r[TALLIES[i][2]]
+    local read = TALLIES[i][3]
+    local v
+    if read then v = NS.Util[read](r) else v = r[TALLIES[i][2]] end
     if v == nil then v = "none" end
     local t = raw[i]
     t[v] = (t[v] or 0) + 1
@@ -324,12 +333,13 @@ local function tail(out)
   local g = store()
   local h = g and type(g.history) == "table" and g.history or {}
   local stop = math.max(1, #h - TAIL + 1)
+  local U = NS.Util
   out:add(TAG, "tail: newest %s of %s, newest first", math.max(0, #h - stop + 1), #h)
   for i = #h, stop, -1 do
     local r = h[i]
-    out:add(TAG, "tail: #%s ts=%s %s id=%s x%s q=%s src=%s conf=%s bound=%s zone=%s char=%s", i,
-      r.ts, out:plain(r.itemName), r.itemID or r.currencyID, r.quantity, r.quality, r.source,
-      r.confidence, r.bound or "none", r.zone, r.char)
+    out:add(TAG, "tail: #%s ts=%s %s %s %s id=%s x%s q=%s src=%s conf=%s bound=%s zone=%s char=%s holder=%s", i,
+      r.ts, U.RowKind(r), U.RowDir(r), out:plain(r.itemName), r.itemID or r.currencyID, r.quantity, r.quality,
+      r.source, r.confidence, r.bound or "none", r.zone, r.char, U.RowHolder(r))
   end
 end
 
@@ -337,6 +347,46 @@ local function boundRepair(out)
   local g = store() or {}
   out:add(TAG, "bound repair: pending=%s attempts=%s revision=%s", yn(g.boundRepairPending),
     g.boundRepairAttempts or 0, g.boundRepairRevision or "-")
+end
+
+-- The ledger (DC-8): whether it is on, what its scan waits for and how many characters it holds.
+local function ledgerScan(R)
+  return R and next(R.dirty or {}) ~= nil, R and (R._deferredAt or R._holdSince or R._bankHeldAt or R.loginPending)
+end
+
+local function holderCounts(g)
+  local n, partial = 0, 0
+  for _, e in pairs(type(g.holdings) == "table" and g.holdings or {}) do
+    n = n + 1
+    if type(e) == "table" and e.meta and e.meta.partial then partial = partial + 1 end
+  end
+  return n, partial
+end
+
+local function ledger(out)
+  local R = NS.Reconciler
+  local waiting, held = ledgerScan(R)
+  local n, partial = holderCounts(store() or {})
+  local s = profile() and profile().settings or {}
+  out:add(TAG, "ledger: %s, gold %s, scan waiting=%s, held=%s, bank=%s; %s holders, %s partial",
+    s.trackLedger ~= false and "on" or "off", s.recordGold ~= false and "on" or "off", yn(waiting), yn(held),
+    R and R.BankState and R:BankState() or "closed", n, partial)
+end
+
+-- The toast feeds (DC-8): which are on, unlocked, showing test toasts, and how many toasts wait.
+local function wordsOrNone(list) return #list > 0 and table.concat(list, ",") or "none" end
+
+local function toasts(out)
+  local T, C = NS.Toasts, NS.Constants
+  local on, unlocked, waiting = {}, {}, 0
+  for _, fid in ipairs(C.TOAST_FEEDS) do
+    local feed = T and T.Feed and T:Feed(fid)
+    if NS.Schema:Get("settings.toasts.feeds." .. fid .. ".enabled") == true then on[#on + 1] = fid end
+    if NS.State.toastUnlocked and NS.State.toastUnlocked[fid] then unlocked[#unlocked + 1] = fid end
+    if feed then waiting = waiting + (feed:Stats().waiting or 0) end
+  end
+  out:add(TAG, "toasts: %s of %s types on (%s), unlocked %s, test %s, waiting %s", #on, #C.TOAST_FEEDS,
+    wordsOrNone(on), wordsOrNone(unlocked), T and T._testMode and "on" or "off", waiting)
 end
 
 -- The browser section is three line groups, one helper each (GI-LH-02: one function at CCN 18 once
@@ -354,6 +404,30 @@ local function browserTable(out)
   out:add(TAG, "browser: sort %s %s, groupBy %s, matched %s, test records %s", BT.sortKey,
     BT.sortAsc and "asc" or "desc", BT.groupBy, BT.matchCount or "-",
     type(NS.State.testRecords) == "table" and #NS.State.testRecords or "-")
+end
+
+-- A filter's value for the report: a set's keys, `set` for a text (what was typed is private), else as is.
+local function filterText(word, value)
+  if word == "search" then return "search set" end
+  if type(value) ~= "table" then return word .. "=" .. tostring(value) end
+  local keys = {}
+  for k, v in pairs(value) do if v then keys[#keys + 1] = tostring(k) end end
+  table.sort(keys)
+  return word .. "=" .. table.concat(keys, "+")
+end
+
+-- The tab on show and the filters set on it (DC-9): what is left out of the rows a player is looking at.
+local function browserFilters(out)
+  local B = NS.Browser
+  if not (B and B.FiltersOn and B.CurrentFilter) then return end
+  local f, parts = B:CurrentFilter(), {}
+  for _, pair in ipairs(B.FiltersOn(f)) do
+    if pair[1] ~= "date" and pair[1] ~= "char" then parts[#parts + 1] = filterText(pair[1], pair[2]) end
+  end
+  local chars = 0
+  for _, on in pairs(type(f.char) == "table" and f.char or {}) do if on then chars = chars + 1 end end
+  out:add(TAG, "browser: tab %s, range %s, characters %s, filters %s", B:TabTitle(B:ActiveTab()), B:DateRange(),
+    chars > 0 and chars or "all", #parts > 0 and out:plain(table.concat(parts, ", ")) or "none")
 end
 
 -- One line per tab with a saved view (P11: profile.savedViews[tab]), tabs in name order.
@@ -375,6 +449,7 @@ end
 local function browser(out)
   browserWindow(out)
   browserTable(out)
+  browserFilters(out)
   browserSavedViews(out)
 end
 
@@ -454,6 +529,7 @@ local SECTIONS = {
   { "capture", capture }, { "settings", settings }, { "auction", auction },
   { "filters", filters }, { "attribution", attribution }, { "history", history },
   { "tail", tail }, { "bound repair", boundRepair }, { "browser", browser },
+  { "ledger", ledger }, { "toasts", toasts },
   { "launcher", launcher }, { "pools", pools }, { "farm", farm }, { "sim", sim },
   -- Each timed open's count, first, last and largest ms (DebugLogTiming 1; PL-R-LootHistory).
   { "timing", function(out)

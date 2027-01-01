@@ -159,8 +159,9 @@ Outside the gate's reach, also on purpose:
   (`modules/HoldingsTip.lua`, TB-LH). The gold broker's tooltip (`modules/GoldBroker.lua`) hangs the same
   hairline under the current character and over the totals. Its change arrows are tinted `sem.goodAlt` and
   `sem.badAlt` like their amounts, and its faction badges (`Compat.FactionIcon`) are the client's own, never tinted.
-  The broker's hover window (`modules/GoldTip.lua`) is a frame of ours: `tooltip.bg` and `tooltip.border` through
-  `Skin.Tooltip`, the `gtip.*` text colors, `chart.track` bars, and a skin switch redraws it while it is open.
+  The broker's hover window (`modules/GoldTip.lua`) is a frame of ours in the look of Character Ledger's feed window (the
+  owner, 2027-01-01): `Skin.Shell` with its title band, `list.header.bg` behind each section's header, `list.stripe` on every
+  second row, the `title.text` and `text.*` colors, `chart.track` bars, and a skin switch redraws it while it is open.
 - **Stock Blizzard dialogs and pickers**: the reset and purge `StaticPopup`s and `ColorPickerFrame`.
 - **Constants' semantic tables** need no entry: the tables LH-04 kept are values, not paint calls,
   and the meaning colors that moved became `sem.*` tokens.

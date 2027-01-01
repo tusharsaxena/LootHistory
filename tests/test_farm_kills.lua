@@ -609,7 +609,9 @@ test("FarmKills: test mode's sample sessions: one saved before kills, an Unknown
   for _, mine in pairs(store) do
     for _, s in ipairs(mine.sessions) do
       n = n + 1
-      if s.kills == nil then
+      if s.trimmed then
+        assertEqual(s.kills, nil, "cleared by the retention (test-sim 2026-12-31 TS-1)")
+      elseif s.kills == nil then
         before = before + 1
         assertEqual(FKV.Note(s), "This session was saved before kills were recorded.", "its note")
         assertEqual(#FK.Entries(s, "ah"), 0, "and an empty list")

@@ -961,7 +961,7 @@ test("Migrate v24->v25: the Farm view's Insights switch moves to the Farm Insigh
   assertEqual(ser(sv.profiles), after, "a second run changes nothing")
 end)
 
--- ── Gold leaves History and Insights: History; Timeline and Holdings keep it (#60, R13) ──────
+-- ── Gold leaves History and Loot: Insights; Timeline and Holdings keep it (#60, R13) ──────
 
 -- An item, a currency and two gold rows, one of them the only Repair and the only row of its zone.
 local function mixedRows()

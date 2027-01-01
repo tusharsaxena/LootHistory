@@ -117,7 +117,7 @@ test("Reset prompt: closing the export window after \"Export first\" asks again,
   M.StaticPopup_Show = function(which) shown[#shown + 1] = which end
   local win
   local ok, err = pcall(function()
-    NS.Export:Open({ title = "Export History", providers = {}, csv = function() return "" end })
+    NS.Export:Open({ title = "Export Loot", providers = {}, csv = function() return "" end })
     win = NS.Export:Window()
     assertTrue(win ~= nil, "the export window did not open")
     NS._ledgerResetAfterExport = true

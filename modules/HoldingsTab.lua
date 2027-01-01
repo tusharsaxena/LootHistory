@@ -93,7 +93,6 @@ local function sumContainers(holders)
   end
   return sum
 end
-HT.SumContainers = sumContainers
 
 --- The conditional columns the listed things need, as a set of keys: `ilvl` when any thing is gear,
 --- and each location some holder holds any of. `lines` is BuildModel's answer; collapsed groups
@@ -721,7 +720,7 @@ function HT:Refresh()
   self.content:SetSize(w, math.max(1, #lines * ROW_H))
   self._visible = #lines
   self:BindSlice(true)
-  if NS.State.debug and NS.Debug then NS.Debug("UI", "holdings: %d line(s), sort=%s", #lines, self.sortKey) end
+  NS.Browser.TracePage("holdings", "holdings: %d line(s), sort=%s", #lines, self.sortKey)   -- change-gated (DC-12)
 end
 
 -- ── Rows for the lines in view (PL-R-LootHistory, the audit's VIRT 11) ────────────────────────
@@ -879,7 +878,7 @@ end
 
 if NS.Skin then NS.Skin.OnLooksChanged(function() HT:Reskin() end) end
 
-NS.Browser:RegisterTab{ name = "Holdings", order = 40,
+NS.Browser:RegisterTab{ name = "Holdings", label = NS.L["Holdings"], parent = "LootGroup", order = 30,
   suggest = function(text) return HT.Suggest(text) end,
   pick = function(item) NS.Browser.PickName(item) end,
   -- Holdings are current state: no Date, Source, Bound or Zone applies (spec §8.2). Group is live,

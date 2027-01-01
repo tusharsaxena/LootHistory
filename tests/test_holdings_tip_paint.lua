@@ -165,7 +165,7 @@ test("HoldingsTipPaint: a tooltip that comes back with no block loses the rule o
   end)
 end)
 
-test("HoldingsTipPaint: Separator line off writes no spacer and draws no rule", function()
+test("HoldingsTipPaint: Show the separator line off writes no spacer and draws no rule", function()
   -- red under: the spacer still written, or a rule from an earlier block left up.
   with(nil, function(h, tip)
     show(h, tip)
@@ -230,7 +230,7 @@ test("HoldingsTipPaint: Header text size 0 leaves the header's font alone", func
 end)
 
 test("HoldingsTipPaint: the header size follows the setting, and finds the header with no spacer", function()
-  -- red under: the header found by a fixed offset from the first line (with Separator line off the
+  -- red under: the header found by a fixed offset from the first line (with Show the separator line off the
   -- header is the first line), or a size read once and kept.
   with({ fonts = true }, function(h, tip)
     setTip("separator", false)
@@ -265,7 +265,7 @@ test("HoldingsTipPaint: the block and the placeholder open through the library's
       assertEqual(claims, 1, "the Header's own claim and no other")
       setTip("separator", false); setTip("headerSize", 4)
       h.refresh(tip, "Item", { id = ITEM })
-      assertEqual(calls[2].rule, false, "Separator line off: no rule"); assertEqual(calls[2].step, 4)
+      assertEqual(calls[2].rule, false, "Show the separator line off: no rule"); assertEqual(calls[2].step, 4)
       assertTrue(calls[2].opts == c.opts, "the one opts table, refilled")
       assertEqual(claims, 2)
       H._placeholderTip = h.tooltip("LootHistoryTipPlaceholder")

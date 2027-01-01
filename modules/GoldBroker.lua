@@ -8,8 +8,10 @@ local GB = NS.GoldBroker
 -- and GB.Lines in the display's own tooltip on one that does not (OnTooltipShow). It is never
 -- handed to LibDBIcon, so it makes no minimap button (launcher-§1's ratified deviation, docs/ARCHITECTURE.md).
 --
--- Every figure is NS.GoldModel.Real()'s, the saved record: a broker bar has no place for a test marker,
--- so the sample and a simulation never show on it. GB.Text and GB.Lines are pure over a model
+-- The bar's text is NS.GoldModel.Real()'s, the saved record: a broker bar has no place for a test marker, so the
+-- sample and a simulation never show on it. The hover has one, so test mode's sample shows there, in the
+-- window under the test strip and in the plain tooltip under a line that says so (the owner, 2027-01-02); a
+-- simulation still never does. GB.Text and GB.Lines are pure over a model
 -- (tests/test_gold_broker.lua).
 --
 -- The object is made when the file loads, reading "Off", so a display lists it while the addon is
@@ -22,7 +24,6 @@ local WARBAND = C.WARBAND_HOLDER
 GB.NAME = "LootHistoryGold"
 
 local ICON = "Interface\\Icons\\INV_Misc_Coin_01"
-local MAX_CHARS = 15   -- the current character's line included
 local NO_CHANGE = "\226\128\148"
 
 local function coins(copper) return NS.Compat.CoinMarkup(copper) end
@@ -61,23 +62,23 @@ local function characterLine(model, holder)
     icon = NS.Compat.FactionIcon(meta.faction), color = NS.Analytics._classColor(meta.classFile) }
 end
 
--- The current character, whatever it holds; then the others by gold under a separator, MAX_CHARS lines
+-- The current character, whatever it holds; then the others by gold under a separator, `max` lines
 -- at most with the first, and how many more there are.
-local function addCharacters(out, model)
-  local me, n = NS.Util.PlayerKey(), 1
+local function addCharacters(out, model, max, me)
+  local n = 1
   out[#out + 1] = characterLine(model, me)
   for _, h in ipairs(model:Holders()) do
     if h ~= WARBAND and h ~= me then
       if n == 1 then out[#out + 1] = { rule = true } end
       n = n + 1
-      if n <= MAX_CHARS then out[#out + 1] = characterLine(model, h) end
+      if n <= max then out[#out + 1] = characterLine(model, h) end
     end
   end
-  if n > MAX_CHARS then out[#out + 1] = { note = L["+%d more"]:format(n - MAX_CHARS) } end
+  if n > max then out[#out + 1] = { note = L["+%d more"]:format(n - max) } end
 end
 
 local function addTotals(out, model)
-  out[#out + 1] = { rule = true }
+  if #out > 1 then out[#out + 1] = { rule = true } end   -- nothing to part with no character above
   if C.FEATURE.warbandBank then
     out[#out + 1] = { L["Warband bank"], coins(model:Balance(WARBAND)), color = NS.SkinRGB("sem.warbandAlt") }
   end
@@ -117,20 +118,25 @@ local function addOwnMoves(out, model, holder)
 end
 
 --- The tooltip's lines over `model`, in order: `{ left, right, color = rgb, icon = markup }`, `{ head =
---- text }`, `{ note = text }` or `{ rule = true }`, a separator. While recording is off, the title and why.
-function GB.Lines(model)
+--- text }`, `{ note = text }` or `{ rule = true }`, a separator, less what the Gold page's *Gold tooltip*
+--- rows turn off (GP.Contents; this tooltip draws no chart). While recording is off, the title and why.
+--- `sampleMe` is the sample's own character when `model` is test mode's, which a line then says.
+function GB.Lines(model, sampleMe)
   local out = { { head = L["Loot History: Gold"] } }
-  local off = NS.GoldTab.Off()
+  local off = not sampleMe and NS.GoldTab.Off()
   if off then
     out[2] = { note = off }
     return out
   end
-  local me = NS.Util.PlayerKey()
-  addCharacters(out, model)
+  if sampleMe then out[2] = { note = L[NS.GoldTip.SAMPLE_LINE] } end
+  local me, show = sampleMe or NS.Util.PlayerKey(), NS.GoldTip.Contents()
+  if show.characters then addCharacters(out, model, show.max, me) end
   addTotals(out, model)
-  addPeriods(out, model, NS.GoldTab.HolderLabel(me), me)
-  addOwnMoves(out, model, me)
-  addPeriods(out, model, L["All characters"])
+  if show.changes then
+    addPeriods(out, model, NS.GoldTab.HolderLabel(me), me)
+    addOwnMoves(out, model, me)
+    addPeriods(out, model, L["All characters"])
+  end
   out[#out + 1] = { note = L["Left-click: open the Gold tab"], gap = true }
   out[#out + 1] = { note = L["Right-click: gold settings"] }
   return out
@@ -164,19 +170,29 @@ local function drawLine(tt, line, first)
   tt:AddDoubleLine(line.icon and line.icon .. " " .. line[1] or line[1], line[2], lr, lg, lb, vr, vg, vb)
 end
 
+-- What a hover draws: test mode's sample and its own character while the History window shows it, else the
+-- saved record and nil.
+local function hovered()
+  local sample = NS.State.testGold
+  if sample then return NS.GoldModel.Live(), sample.session.char end
+  return NS.GoldModel.Real()
+end
+
 local function drawTooltip(tt)
   if not (tt and tt.AddLine and tt.AddDoubleLine) then return end
   local refused = NS.RefusalLine()
   local lines = refused and { { head = L["Loot History: Gold"] }, { note = refused } }
-    or GB.Lines(NS.GoldModel.Real())
+    or GB.Lines(hovered())
   for i, line in ipairs(lines) do drawLine(tt, line, i == 1) end
 end
 
 -- ── the hover window ─────────────────────────────────────────────────────────────────────────
 
 local function onEnter(owner)
-  local note = NS.RefusalLine() or NS.GoldTab.Off()
-  NS.GoldTip:Show(owner, NS.GoldTip.View(not note and NS.GoldModel.Real() or nil, note))
+  local note = NS.RefusalLine() or not NS.State.testGold and NS.GoldTab.Off() or nil
+  if note then return NS.GoldTip:Show(owner, NS.GoldTip.View(nil, note)) end
+  local model, sampleMe = hovered()
+  NS.GoldTip:Show(owner, NS.GoldTip.View(model, nil, nil, sampleMe))
 end
 
 local function onLeave(owner) NS.GoldTip:Hide(owner) end

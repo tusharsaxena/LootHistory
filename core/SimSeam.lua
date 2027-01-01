@@ -87,6 +87,8 @@ local PURE = {
   -- An automatic farm session's chat link type and its alert sound (LH#61): a constant and a sound,
   -- answering for nobody.
   AddOnLinkType = true, PlayAlert = true,
+  -- A Sound channel row's word checked against C.SOUND_CHANNELS: a string helper, answering for nobody.
+  SoundChannel = true,
   -- The coin markup (F7): a text helper over the client's coin textures, answering for nobody.
   CoinMarkup = true, CoinIcon = true,
   -- The faction badge (LH-TIP): the same, over a stored faction token.

@@ -231,7 +231,7 @@ C.Container = {
 -- On WoW Forever, which has no warband bank, it holds the account-wide currencies alone and reads
 -- "Account" (C.ACCOUNT.holder).
 C.WARBAND_HOLDER = "§warband"
--- The Character pick "Account" on the two gold charts' tabs (Timeline, Gold: History): everyone's total as one
+-- The Character pick "Account" on the two gold charts' tabs (Timeline, Gold: Timeline): everyone's total as one
 -- line. A pick, never a holder: nothing is stored under it.
 C.ACCOUNT_TOTAL = "§account"
 
@@ -259,7 +259,7 @@ C.PROFESSION_SKILL_LINES = { [129] = 1, [164] = 1, [165] = 1, [171] = 1, [182] =
 C.TOAST_FEED_LABEL = { main = "Loot", progress = "Progress", extra = "Third feed" }
 C.TOAST_SLOTS = { "TOPLEFT", "TOP", "TOPRIGHT", "LEFT", "CENTER", "RIGHT", "BOTTOMLEFT", "BOTTOM", "BOTTOMRIGHT" }
 C.TOAST_NUDGE_MAX = 600     -- = LibKa0s-Feed-1.0 NUDGE_MAX; the nudge sliders' range, either way
-C.TOAST_SHOWN_MAX = 10      -- = Feed SHOWN_MAX; the "Shown at once" slider's top
+C.TOAST_SHOWN_MAX = 10      -- = Feed SHOWN_MAX; the "Maximum toasts" slider's top
 C.TOAST_COUNT_SETTLE = 0.5  -- motion.settle: one more content call this long after the paint (client-quirks-§3)
 C.TOAST_SOUND_GAP = 1       -- s: at most one highlight sound per feed in this long (toast spec §8.3)
 -- The highlight glow's fixed look (plan 2026-12-07 H1, owner: "thinner and softer"; not a setting):
@@ -541,6 +541,29 @@ for _, q in ipairs({ 0, 1, 2, 3, 4, 5, 7 }) do
     text = ("|cff%s%s|r and above"):format(qualityHex(q), NS.Item.QualityLabel(q)),
   }
 end
+
+-- The date and clock forms the windows can write (settings.dateFormat and settings.timeFormat), in the
+-- order the dropdowns list them. `fmt` is what core/Util.lua hands date(). The FIRST of each is the
+-- shipped default, and what an unknown stored value falls back to. `width` is the History table's Time
+-- column for that clock (modules/BrowserTable.lua). The exports keep their own forms (Util.ExportDate,
+-- Util.ExportClock).
+C.DATE_FORMATS = {
+  { value = "dd-mmm-yyyy", text = "11-Jul-2026",              fmt = "%d-%b-%Y" },
+  { value = "yyyy-mm-dd",  text = "2026-07-11",               fmt = "%Y-%m-%d" },
+  { value = "dd/mm/yyyy",  text = "11/07/2026 (day first)",   fmt = "%d/%m/%Y" },
+  { value = "mm/dd/yyyy",  text = "07/11/2026 (month first)", fmt = "%m/%d/%Y" },
+}
+C.TIME_FORMATS = {
+  { value = "24h", text = "24-hour", fmt = "%H:%M",    width = 40 },
+  { value = "12h", text = "12-hour", fmt = "%I:%M %p", width = 58 },
+}
+
+-- The game's volume sliders a sound of ours can follow (each toast feed's soundChannel and
+-- settings.farm.auto.soundChannel), LibKa0s-Toast-1.0's CHANNELS. The FIRST is the shipped default, and
+-- what an unknown stored word plays on (Compat.SoundChannel).
+C.SOUND_CHANNELS = {
+  { value = "Master", text = "Master" }, { value = "SFX", text = "Effects" }, { value = "Dialog", text = "Dialog" },
+}
 
 -- Retention presets; 0 is "Always" (keep everything: cleanup disabled).
 C.RETENTION_OPTIONS = {

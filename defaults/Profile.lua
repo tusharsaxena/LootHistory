@@ -21,7 +21,7 @@ local function feed(over)
     kinds = { item = true, money = true, currency = true, reputation = true, appearance = true, xp = true, skill = true },
     price = "both", ilvl = true, counts = true, source = true, minQuality = 0, hideSources = {},
     hl = { mount = true, mountSound = "", legendary = true, legendarySound = "",
-           upgrade = true, upgradeSound = "", appearance = true, appearanceSound = "" },
+           upgrade = true, upgradeSound = "", appearance = true, appearanceSound = "" }, soundChannel = "Master",
     bgColorFromSkin = true, bgType = "solid", useClassColorBgColor = false, useClassColorBgColor2 = false,
     bgColor = { r = 0.07, g = 0.08, b = 0.1, a = 0.92 }, bgColor2 = { r = 0.12, g = 0.13, b = 0.16, a = 0.92 },
     bgTexture = "Solid",
@@ -121,6 +121,10 @@ NS.defaults.profile = {
     -- History-table row height, in pixels. Was `local ROW_H = 18` in modules/BrowserTable.lua and
     -- ships as the same 18, so a player who never touches it sees the table it always drew.
     rowHeight        = 18,
+    -- How the windows write a full date and a clock time (C.DATE_FORMATS, C.TIME_FORMATS). New keys whose
+    -- defaults are the forms every window drew before them, so no migration is owed.
+    dateFormat       = "dd-mmm-yyyy",
+    timeFormat       = "24h",
     timelineMaxLines = 8,      -- lines besides the Total on the Timeline (2-16)
     -- The pace of a playing simulation: seconds between steps, 0.5-10 in steps of 0.5
     -- (modules/Sim.lua Host.StepDelay). A new key with a default, so AceDB merges it into every
@@ -135,7 +139,10 @@ NS.defaults.profile = {
     -- defaults: no migration owed. charSession is the text's default since LH-DEF (the owner, 2026-12-29);
     -- a stored pick is kept. AceDB drops a value equal to the default at logout, so an "account" picked while
     -- that was the default was never stored: it reads as no pick, and has to be picked once more.
-    gold             = { text = "charSession", weekStart = "reset" },
+    -- The gold tooltip's contents (settings review 2026-12-31): the characters, how many, the 30-day chart and
+    -- the changes, all as it was before the rows.
+    gold             = { text = "charSession", weekStart = "reset", tipCharacters = true, tipMaxCharacters = 15,
+                         tipChart = true, tipChanges = true },
     -- The holdings block in item and currency tooltips (#34; the Tooltip page, settings/SchemaTooltip.lua).
     -- New keys with defaults: AceDB merges them into every existing profile, so no migration is owed.
     -- showHint is the Open in Loot History hint line (D28), shown only while the binding has a key.
@@ -144,9 +151,10 @@ NS.defaults.profile = {
     -- (#34b, D29-D33). layout is one of C.TIP_LAYOUT_OPTIONS; showAge brings back an old count's age
     -- (D31, off); showTotal gates the Total line (still under totalMin2). separator draws the hairline
     -- above the header and headerSize sets the header's points over the body text (D34, D35).
+    -- maxCharacters is how many characters the block lists, 0 all of them (settings review 2026-12-31).
     -- iconColors is a glyph pick's color per container ("rrggbb", absent = white, untinted; feedback
     -- round F22), a fourth whole-value row; an item icon never reads it.
-    tooltip          = { enabled = true, containers = true, warband = true, totalMin2 = true, modifier = "none",
+    tooltip          = { enabled = true, containers = true, warband = true, totalMin2 = true, maxCharacters = 0, modifier = "none",
                          showHint = true, showTotal = true,
                          segments = { "bags", "equipped", "bank", "tabs", "mail", "auctions" },
                          hidden = {}, icons = {}, iconColors = {}, iconSize = NS.Constants.TIP_ICON_SIZE, layout = "line", showAge = false,
@@ -206,13 +214,14 @@ NS.defaults.profile = {
       -- the shortest one saved (minutes, 0 = all), the zone split, and how the player is told.
       auto = { enabled = true, kills = true, gathering = true, fishing = true, loots = 3, within = 5,
                instances = true, endIdle = 15, shortest = 5, split = true,
-               notice = true, noticeSec = 8, chat = true, sound = false, panel = false },
+               notice = true, noticeSec = 8, chat = true, sound = false, soundChannel = "Master", panel = false },
       activity = { mobs = true, items = true, nodes = true, fish = true, quests = true,
                    questRewards = true, containers = true, quality = true, rep = true, xp = true,
                    skill = true, looks = true, currency = false, deaths = false },
       -- `panel.minimized` is a row (settings.farm.panel.minimized, the panel's minimize mark); the
       -- panel's point and the Details window's geometry are named non-setting state.
-      panel = { minimized = false, locked = false }, details = {},
+      -- Its own scale and opacity over the master rows, and Hide in combat (settings review 2026-12-31).
+      panel = { minimized = false, locked = false, scale = 1, alpha = 1, hideInCombat = false }, details = {},
       -- The session Details window folded to its title bar (MIN-LH, its minimize mark): a row.
       detailsFolded = false,
     },

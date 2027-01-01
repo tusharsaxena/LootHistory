@@ -25,7 +25,7 @@ local C = NS.Constants
 --                  starts a session at once (an automatic one ends first), leaving pauses it, and going
 --                  back within C.FARM.LEAVE_GRACE runs it on.
 --   the end        modules/Farm.lua's: End after idle on its ticker, New session in each zone before a third loot
---                  counts, Shortest automatic session kept at every finish.
+--                  counts, Minimum session kept at every finish.
 --   quiet          Stop and a finish by hand keep this place (FarmAutoRules.PlaceKey) from starting one
 --                  until a settled read finds the player elsewhere, or a start by hand.
 --   where not      a rest area and any instance empty the buffer. Another zone does not: loots on both sides
@@ -177,7 +177,7 @@ local function start(self, st)
   if not s then return end
   NS.Farm:Replay(s, held)
   s.lootZone = st.home or s.lootZone
-  debug("auto start #%s: %d loots in %d s, %d events replayed", tostring(s.id), st.n, st.sec, #held)
+  debug("auto start #%s: %d loots in %d s, %d events replayed", s.id, st.n, st.sec, #held)
   self:Announce("start", s, info)
 end
 
@@ -308,7 +308,7 @@ function FA:Announce(what, s, info)
   local FN, o = NS.FarmAutoNotice, opts()
   if o.chat then FN:Say(what, s, info) end
   if what ~= "start" then return end
-  if o.notice then FN:Show(s, info) elseif o.sound then NS.Compat.PlayAlert() end
+  if o.notice then FN:Show(s, info) elseif o.sound then NS.Compat.PlayAlert(o.soundChannel) end
 end
 
 --- What is held right now: events, loots (a test seam).

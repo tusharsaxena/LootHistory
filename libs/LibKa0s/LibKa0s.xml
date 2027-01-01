@@ -79,6 +79,7 @@
 	<Script file="WidgetsVirtualBand.lua"/>
 	<Script file="WidgetsMarker.lua"/>
 	<Script file="WidgetsToolScale.lua"/>
+	<Script file="WidgetsSaveBox.lua"/>
 	<Script file="Export.lua"/>
 	<Script file="ExportWindow.lua"/>
 	<Script file="ExportChat.lua"/>

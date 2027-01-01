@@ -44,7 +44,7 @@ end
 -- them in, so their lists come out as before), and each holder's first row (its class is read from
 -- it at build time, as before). Appended rows are read on as they come; a write that changes rows
 -- already there (Database baseRev) or another dataset (test mode, a simulation) starts it again.
--- Gold rows' values are noted apart (#60): History and Insights: History show no gold, so their lists
+-- Gold rows' values are noted apart (#60): History and Loot: Insights show no gold, so their lists
 -- leave out what only a gold row carries, and Holdings, which lists gold, reads both halves.
 local FIELDS = { "source", "holder", "itemType", "itemSubType", "zone", "quality", "bound" }
 local distinctState = { n = 0, scanned = 0 }
@@ -123,7 +123,7 @@ function B._distinctRowsRead() return distinctState.scanned end
 function B._goldRows() return distinct().goldRows end
 
 -- One field's distinct values as the active tab shows them: without the gold rows' own on a tab whose
--- spec says `noGold` (History, Insights: History).
+-- spec says `noGold` (History, Loot: Insights).
 local function values(field)
   local d, spec = distinct(), B._tabSpec(B:ActiveTab())
   local loot, gold = d.loot, d.gold

@@ -49,8 +49,8 @@ end
 function FD.MetaLines(s)
   local ended = s.endedAt or s.startedAt
   local first = table.concat({
-    FarmModel.DayLabel(s.startedAt) .. " " .. date("%Y", s.startedAt),
-    date("%H:%M", s.startedAt) .. " " .. L["to"] .. " " .. date("%H:%M", ended),
+    FarmModel.FullDay(s.startedAt),
+    NS.Util.FormatClock(s.startedAt) .. " " .. L["to"] .. " " .. NS.Util.FormatClock(ended),
     ("%s %s, %s %s"):format(duration(s.activeSec), L["active"], duration(FarmModel.PausedSec(s)), L["paused"]),
     s.auto ~= nil and L["Automatic"] or nil,
   }, " \194\183 ")

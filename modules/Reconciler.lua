@@ -265,6 +265,98 @@ end
 
 local L = NS.Ledger
 
+-- ── What a pass and a hold leave in the debug log (debug-logging-§8, §9; DC-3, DC-6) ─────────
+--
+-- One `flush:` line per pass that moved something: the rows written, what was refused and why, and how
+-- much a chat line had already recorded. `self._trace` gathers it while logging is on and is nil
+-- otherwise, so nothing is built with logging off. A list is cut at TRACE_MAX, then "+N more".
+local TRACE_MAX = 10
+
+local function newTrace()
+  if not (NS.State.debug and NS.Debug) then return nil end
+  return { rows = { n = 0 }, refused = { n = 0 }, claimed = 0, swaps = 0 }
+end
+
+local function traceNote(list, text)
+  list.n = list.n + 1
+  if list.n <= TRACE_MAX then list[#list + 1] = text end
+end
+
+local function traceList(list)
+  return table.concat(list, ", ") .. (list.n > #list and (" +%d more"):format(list.n - #list) or "")
+end
+
+-- What a thing key is called in the log: an item's id, "currency <id>" or "gold".
+local function thingText(key)
+  local kind, id = L.ParseThingKey(key)
+  if kind == "ITEM" then return tostring(id) end
+  return kind == "CURRENCY" and "currency " .. tostring(id) or "gold"
+end
+
+local SIGN = { IN = "+", OUT = "-" }
+
+-- R:Write's half: a row written (or grown), or one refused, `why` the setting or list that did it.
+local function traceRow(self, key, dir, reason, qty, why)
+  local t = self._trace
+  if not t then return end
+  if why then traceNote(t.refused, ("%s %s%s (%s)"):format(thingText(key), SIGN[dir] or "move x", qty, why))
+  else traceNote(t.rows, ("%s %s x%s %s"):format(dir, thingText(key), qty, reason)) end
+end
+
+-- The pass is over, `n` holders changed: its one line, or none when nothing moved and nothing was held.
+local function traceFlush(self, n)
+  if n > 0 then self._moved = true end
+  local t = self._trace
+  self._trace = nil
+  if not t then return end
+  if n + t.rows.n + t.refused.n + t.claimed == 0 then
+    if t.held then NS.Debug("Holdings", "held change came to nothing after %.1f s", t.held) end
+    return
+  end
+  local parts = {}
+  if t.rows.n > 0 then parts[#parts + 1] = "rows: " .. traceList(t.rows) end
+  if t.refused.n > 0 then parts[#parts + 1] = "refused: " .. traceList(t.refused) end
+  if t.claimed > 0 then parts[#parts + 1] = t.claimed .. " already recorded from chat" end
+  if t.swaps > 0 then parts[#parts + 1] = t.swaps .. " swap(s) with worn gear, no row" end
+  if #parts == 0 then parts[1] = self.silent and "first scan, no rows" or "no rows" end
+  if t.held then parts[#parts + 1] = ("held %.1f s"):format(t.held) end
+  NS.Debug("Holdings", "flush: %d holder(s) changed; %s", n, table.concat(parts, "; "))
+end
+
+-- A settle hold begins: what waits, and for what. The pass that ends it says how long it was held.
+local function traceSettle(self, plan, oneSided)
+  if self._holdSince or not self._trace then return end
+  local list = { n = 0 }
+  for _, net in pairs(plan.net) do
+    for key, dlt in pairs(net) do traceNote(list, ("%s %+d"):format(thingText(key), dlt)) end
+  end
+  NS.Debug("Holdings", "change held for %s: %s", oneSided and "its other half" or "its chat line", traceList(list))
+end
+
+-- A scan put off by combat. Once until a held scan moves something (DebugForget below), so a run of
+-- pulls that change nothing stays quiet; the release line names the reason either way.
+local COMBAT_KEY = "Holdings.held.combat"
+local function traceCombatHold(self)
+  if NS.DebugOnce(COMBAT_KEY, "Holdings", "scan held: combat") then self._combatTold = true end
+end
+
+local function traceHeldRan(since, why)
+  if NS.State.debug and NS.Debug then NS.Debug("Holdings", "held scan ran after %.0f s (%s)", GetTime() - since, why) end
+end
+
+-- After a pass: the ends of the two scan holds, combat's (`since`, nil for none) and the bank's.
+local function traceReleases(self, since, state)
+  if since and (self._combatTold or self._moved) then
+    traceHeldRan(since, "combat")
+    if self._moved then NS.DebugForget(COMBAT_KEY) end
+    self._combatTold = nil
+  end
+  if self._bankHeldAt and state ~= "loading" then
+    traceHeldRan(self._bankHeldAt, state and "bank loading" or "the bank closed before it had loaded")
+    self._bankHeldAt = nil
+  end
+end
+
 local function snapFor(snap, holder)
   local s = snap[holder]
   if not s then s = { items = {}, links = {} }; snap[holder] = s end
@@ -492,7 +584,10 @@ function R:DecideHold(plan, clock)
     end
   end
   local hold = L.ShouldHold(oneSided, unclaimed, self._holdSince, clock)
-  if hold then memoReasons(self, plan, clock) end
+  if hold then
+    memoReasons(self, plan, clock)
+    traceSettle(self, plan, oneSided)
+  end
   return hold
 end
 
@@ -504,6 +599,7 @@ R.COMMIT_STEPS[#R.COMMIT_STEPS + 1] = function(self, plan, _, clock)
     for key, dlt in pairs(net) do
       if dlt > 0 then
         local rest, matched = L.ConsumeClaim(self.claims, key, dlt, clock)
+        if self._trace then self._trace.claimed = self._trace.claimed + #(matched or {}) end
         for _, row in ipairs(matched or {}) do
           row.dir, row.holder, row.claimed = "IN", holder, true
           row.kind = NS.Util.RowKind(row)
@@ -621,25 +717,32 @@ end
 -- TRADE_GIVE, a bank or warband deposit, DESTROY, a reagent) is written whatever the setting.
 local AMMO_SPENT = { OTHER = true, CONSUME = true, UNTRACKED = true }
 
+-- Whether a row is written; when not, also the setting or list that refused it (the flush line's words).
 local function rowAllowed(kind, id, dir, reason)
   local p = NS.db.profile
   local s = p.settings
   if kind == "ITEM" then
-    if p.blacklist and p.blacklist[id] then return false end
+    if p.blacklist and p.blacklist[id] then return false, "blacklist" end
     -- ammunition used up, while the setting is on (WoW Forever's default)
-    return not (s.excludeAmmo == true and dir == "OUT" and AMMO_SPENT[reason] and Compat.IsAmmo(id))
+    if s.excludeAmmo == true and dir == "OUT" and AMMO_SPENT[reason] and Compat.IsAmmo(id) then
+      return false, "excludeAmmo on"
+    end
+    return true
   end
   if kind == "CURRENCY" then
-    return s.recordCurrency ~= false and not (p.currencyBlacklist and p.currencyBlacklist[id])
+    if s.recordCurrency == false then return false, "recordCurrency off" end
+    if p.currencyBlacklist and p.currencyBlacklist[id] then return false, "currency blacklist" end
+    return true
   end
-  return s.recordGold ~= false
+  if s.recordGold == false then return false, "recordGold off" end
+  return true
 end
 
 --- Whether a diff row of `kind`/`id` going `dir` under `reason` would be written (the row writer's own
 --- gate). The gain feed's diff tap asks it for its `recorded` flag (toast spec §5.3). Reads no
 --- Reconciler state.
 function R.RowAllowed(_, kind, id, dir, reason)
-  return rowAllowed(kind, id, dir, reason)
+  return (rowAllowed(kind, id, dir, reason))
 end
 
 local function linkFor(holder, id)
@@ -682,7 +785,10 @@ end
 -- the session store during a simulation (req-lh-sim §4).
 function R:Write(holder, key, dir, reason, qty, now, from, to, pairId)
   local kind, id = L.ParseThingKey(key)
-  if not kind or qty <= 0 or not rowAllowed(kind, id, dir, reason) then return nil end
+  if not kind or qty <= 0 then return nil end
+  local allowed, why = rowAllowed(kind, id, dir, reason)
+  traceRow(self, key, dir, reason, qty, why)
+  if not allowed then return nil end
   local ck = L.CoalesceKey(holder, key, dir, reason, from and (from .. ">" .. (to or "")) or nil)
   local recent = self.recent[ck]
   if L.Amendable(recent, now) and NS.Database:History()[recent.index] == recent.row then
@@ -733,7 +839,8 @@ local function writeMoves(self, plan, now)
     -- What an own alt mailed is that alt's move landing here: a gain (Escrow marks it `alt`).
     local alt = mv.alt or 0
     if alt > 0 then self:Write(mv.holder, key, "IN", "ALT_MAIL", alt, now, from, to) end
-    if not isSwap(mv) then self:Write(mv.holder, key, "MOVE", "TRANSFER", mv.qty - alt, now, from, to) end
+    if not isSwap(mv) then self:Write(mv.holder, key, "MOVE", "TRANSFER", mv.qty - alt, now, from, to)
+    elseif self._trace then self._trace.swaps = self._trace.swaps + 1 end
   end
 end
 
@@ -836,15 +943,21 @@ local function settleGenesis(snap, now)
   end
 end
 
--- One message for each holder whose holdings this flush changed.
+-- One message for each holder whose holdings this flush changed; answers how many.
 local function announceChanged(changed)
   local n = 0
   for h in pairs(changed) do
     n = n + 1
     NS.bus:SendMessage(NS.MSG.HOLDINGS_CHANGED, h)
   end
-  -- Only a flush that moved something writes a line (debug-logging-§9, quiet steady state).
-  if n > 0 and NS.State.debug and NS.Debug then NS.Debug("Holdings", "flush: %d holder(s) changed", n) end
+  return n
+end
+
+-- A pass commits: its settle hold is over, and the flush line says how long it was. A bank drift pass
+-- borrows the normal pass's hold (driftPass), so it ends none in the log.
+local function endSettle(self, clock)
+  if self._trace and self._holdSince and not self.drift then self._trace.held = clock - self._holdSince end
+  self._holdSince = nil
 end
 
 local function flushBody(self)
@@ -853,12 +966,13 @@ local function flushBody(self)
   if GainFeed.on then GainFeed:PruneClaims(clock) end
   local snap = self:Scan(me)
   local plan = self:Plan(snap, me, clock)
+  self._trace = newTrace()
   if self:DecideHold(plan, clock) then
-    self._holdSince = self._holdSince or clock
+    self._holdSince, self._trace = self._holdSince or clock, nil
     self:ScheduleRecheck()
     return
   end
-  self._holdSince = nil
+  endSettle(self, clock)
   for _, step in ipairs(R.COMMIT_STEPS) do step(self, plan, me, clock, now) end
   local ext = extSteps("COMMIT_STEPS")
   if ext then for _, step in ipairs(ext) do step(self, plan, me, clock, now) end end
@@ -869,7 +983,7 @@ local function flushBody(self)
   if not self.silent then settleGenesis(snap, now) end
   local e = NS.Holdings:Get(me)
   if e and not e.meta.classFile then e.meta.classFile = Compat.PlayerClassFile() end
-  announceChanged(changed)
+  traceFlush(self, announceChanged(changed))
 end
 
 -- Bank drift (timeline-ledger spec §5.6, P4 Task 4). The bank and the warband tabs are only
@@ -912,11 +1026,21 @@ local function scheduleReadyCheck(self)
   if self._readyCheck then return end
   local left = R.READY_WAIT - (GetTime() - (self._bankOpenAt or GetTime()))
   self._readyCheck = true
+  if NS.State.debug and NS.Debug and not self._bankHeldAt then
+    self._bankHeldAt = GetTime()
+    NS.Debug("Holdings", "scan held: bank loading")
+  end
   local h = NS.After(left > 0 and left or 0, function()
     self._readyCheck = nil
     if self.readable.bank and not self._flushing then self:Flush() end
   end)
   self._readyCheck = h
+end
+
+-- The player is in combat: the whole pass waits for the regen edge, `_deferredAt` its first ask.
+local function deferForCombat(self)
+  self.deferred, self._deferredAt = true, self._deferredAt or GetTime()
+  traceCombatHold(self)
 end
 
 --- Scan, plan, then hold or commit. A part that is not readable (the bank with no banker open, or
@@ -926,10 +1050,9 @@ end
 --- is; it answers "waiting" then. A login pass (silent or UNTRACKED) never waits: it is its own
 --- read, and its genesis stamp follows it.
 function R:Flush()
-  if Compat.InCombatLockdown() then
-    self.deferred, self._deferredAt = true, self._deferredAt or GetTime()
-    return
-  end
+  if Compat.InCombatLockdown() then return deferForCombat(self) end
+  local since = self._deferredAt
+  self._moved = nil
   if self._deferredAt then
     L.HoldClaims(self.claims, self._deferredAt, GetTime()); GainFeed:HoldClaims(self._deferredAt, GetTime())
     self._deferredAt = nil
@@ -942,6 +1065,7 @@ function R:Flush()
   if not waiting then flushBody(self) end
   if state == "loading" then scheduleReadyCheck(self) end
   self._flushing = nil
+  traceReleases(self, since, state)
   return waiting and "waiting" or nil
 end
 
@@ -966,9 +1090,18 @@ end
 local LOGIN_PARTS = { "bags", "equipped", "money", "currency" }
 if WARBAND_BANK then LOGIN_PARTS[#LOGIN_PARTS + 1] = "warbandMoney" end
 
+local function traceLogin(when, line)
+  if when and NS.State.debug and NS.Debug then NS.Debug("Holdings", line) end
+end
+
 function R:LoginScan()
   self._sessionStarted = true
-  if Compat.InCombatLockdown() then self.loginPending, self.deferred = true, true; return end
+  if Compat.InCombatLockdown() then
+    traceLogin(not self.loginPending, "login scan held: combat")
+    self.loginPending, self.deferred = true, true
+    return
+  end
+  traceLogin(self.loginPending, "held login scan runs now, combat is over")
   self.loginPending, self.deferred = nil, nil
   for _, p in ipairs(LOGIN_PARTS) do self:MarkDirty(p) end
   local e = NS.Holdings:Get(NS.Util.PlayerKey())
@@ -1047,6 +1180,7 @@ function R:ResetState()
   self.deferred, self._pending, self.driftPending = nil, nil, nil
   self._deferredAt = nil
   self._readyCheck, self._bankOpenAt, self._driftWaited = nil, nil, nil
+  self._trace, self._bankHeldAt, self._combatTold = nil, nil, nil
   self.claims, self.recent, self.reasonMemo = {}, {}, {}
   self.pendingCur, self.curGain, self.curLoss, self.pendingTransfer, self.loginPending = {}, {}, {}, nil, nil
   self._holdSince, self._recheck = nil, nil
@@ -1080,15 +1214,23 @@ end
 -- rows are kept -- they are what happened. The logged-in character would be re-created by its next
 -- scan, and the warband is not a character, so both are refused. The Reconciler announces the change
 -- because it is HOLDINGS_CHANGED's one sender (docs/message-bus.md).
--- Called as R:ForgetHolder(holder); it reads no Reconciler state, hence the `_` receiver.
+-- Called as R:ForgetHolder(holder); it reads no Reconciler state, hence the `_` receiver. Each outcome
+-- leaves one [Data] line (DC-4).
+local function traceForget(holder, why, had, cells)
+  if not (NS.State.debug and NS.Debug) then return end
+  if why then NS.Debug("Data", "forget %s refused: %s", holder, why)
+  else NS.Debug("Data", "forgot %s: holdings %s, %d day cells", holder, had and "yes" or "no", cells) end
+end
+
 function R.ForgetHolder(_, holder)
-  if NS.SimBlocks("Forget this character") then return false, "simulation" end
-  if holder == nil or holder == WARBAND then return false, "warband" end
-  if holder == NS.Util.PlayerKey() then return false, "current" end
+  if NS.SimBlocks("Forget this character") then return false, "simulation" end   -- it writes its own [Sim] line
+  local why = (holder == nil or holder == WARBAND) and "warband" or holder == NS.Util.PlayerKey() and "current" or nil
+  if why then traceForget(holder, why); return false, why end
   local had = NS.Holdings:ForgetHolder(holder)
   local cells = (NS.Rollup and NS.Rollup:ForgetHolder(holder)) or 0
   cells = cells + ((NS.GoldStore and NS.GoldStore:ForgetHolder(holder)) or 0)
-  if not (had or cells > 0) then return false end
+  if not (had or cells > 0) then traceForget(holder, "nothing stored"); return false end
+  traceForget(holder, nil, had, cells)
   NS.bus:SendMessage(NS.MSG.HOLDINGS_CHANGED, holder)
   return true
 end

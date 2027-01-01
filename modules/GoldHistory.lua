@@ -2,14 +2,14 @@ local _, NS = ...
 NS.GoldHistory = NS.GoldHistory or {}
 local GH = NS.GoldHistory
 
--- The Gold tab's History page (issue #60, spec 7.6): the balance at the end of each day as a line, and
+-- The Gold tab's Timeline page (issue #60, spec 7.6; History until 2027-01-01, which its key and this file keep): the balance at the end of each day as a line, and
 -- under it, on the same days, a bar for what each day gained or lost. With more than MONTH_OVER days shown
 -- the bars are one per calendar month; the line keeps its days. Character: All is the Total and a line for
 -- each character, with a legend that hides and shows them (the owner, 2026-12-29); Account is the Total
 -- alone, and a character picked on the Gold tab that one's line. The figures are NS.GoldModel's (M:Days), in copper; View, Series, Buckets and HoverLines
 -- are pure over them (tests/test_gold_history.lua).
 --
--- The Timeline charts any one thing; this page has the gold's profit, so gold you moved between your own
+-- Loot's Timeline charts any one thing; this page has the gold's profit, so gold you moved between your own
 -- characters is no bar here.
 --
 -- LOAD-BEARING: registers its page with NS.Browser at file load, under the header modules/GoldTab.lua
@@ -278,13 +278,15 @@ function GH:Toggle(key)
 end
 
 function GH:Refresh()
-  if not self.pane or GT.Unavailable(self.pane, GT.Off()) then return end
+  if GT.CannotDraw("gold history", self.pane) then return end
   local model = NS.GoldModel.Live()
   local period = GT.Period(GT.state, GH.PERIODS)
   local v = GH.View(model, period, GT.Char(GT.state, model))
   self.view, self.today, self.lines = v, model.today, linesFor(model, period, v)
   self.visible = self.lines and GH.Visible(self.lines, self.hidden)
   local some = #v.days > 0
+  NS.Browser.TracePage("gold history", "gold history: %d days, period %s, character %s", #v.days, period,
+    GT.Char(GT.state, model) or "all")
   self.message:SetText(not self.chart and NS.LIBKA0S_MISSING .. ", and the gold chart needs it to draw."
     or not some and L["No gold was recorded in this period."] or "")
   local drawn = some and self.chart ~= nil
@@ -504,7 +506,7 @@ function GH.ExportTable()
   }
   local lines = linesFor(model, period, v)
   if lines then lineColumns(cols, v.days, GH.Visible(lines, GH.hidden)) end
-  return { title = L["Gold history"], rows = v.days, columns = cols }
+  return { title = L["Gold timeline"], rows = v.days, columns = cols }
 end
 
 --- A skin switch: what was colored at build time, then a repaint while the page is up for the line and the
@@ -516,7 +518,7 @@ function GH:Reskin()
 end
 if NS.Skin then NS.Skin.OnLooksChanged(function() GH:Reskin() end) end
 
-B:RegisterTab{ name = "Gold History", label = L["History"], parent = "GoldGroup", order = 30,
+B:RegisterTab{ name = "Gold History", label = L["Timeline"], parent = "GoldGroup", order = 30,
   gold = true, subInline = true, filters = {}, scope = "all", charSource = "holders",
   bar = GT.MakeBar(GT.state, { key = "goldHistory", period = true, periods = GH.PERIODS, account = true }),
   build = function(pane) GH:Attach(pane) end,

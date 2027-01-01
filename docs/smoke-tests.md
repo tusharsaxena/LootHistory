@@ -29,38 +29,38 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 |---|---|---|---|
 | INSTALL-1 to 10 | [Install and upgrade](#install-and-upgrade) | both | Clean load, TOC order, the SavedVariables shape, the upgrade migrations |
 | SLASH-1 to 12 | [Slash commands](#slash-commands) | both | Bare `/lh`, help, `list`/`get`/`set`/`reset`/`resetall`, input refusals, `version`, `/lh skin`, the lock pair (SLASH-11) and the `history` verb (SLASH-12, #50 F69) |
-| PANEL-1 to 36 | [Settings panel](#settings-panel) | both | Landing page, the General strip, Master controls, reset and purge dialogs, panel chrome, AH price, the item 020 layout, the Skin tab, the AH price table on the skin, the panel's own controls and the Scope, the Font outline, the media pickers, the notes' row gap, the Window tab with Tool window scale, a composed row's default in its tooltip |
+| PANEL-1 to 38 | [Settings panel](#settings-panel) | both | Landing page, the General strip, Master controls, reset and purge dialogs, panel chrome, AH price, the item 020 layout, the Skin tab, the AH price table on the skin, the panel's own controls and the Scope, the Font outline, the media pickers, the notes' row gap, the Window tab with Tool window scale, a composed row's default in its tooltip, the date and time formats (PANEL-37) and the General page's words (PANEL-38) |
 | PROFILE-1 to 13 | [Profiles](#profiles) | both | The Profiles page, what a profile holds, `/lh profile` |
-| STATE-1 to 23 | [Enabled state, lock and test mode](#enabled-state-lock-and-test-mode) | both | Enable/disable, General visibility, Lock frame, test mode, the test-mode strip and no title badge beside it, the three independent locks and Lock frame as lock all (STATE-19 to 21, #50 F67), the four test-mode parts and Test mode as test all (STATE-22 and 23, #50 F68, F69) |
-| TM-1 to 7 | [Enabled state, lock and test mode](#enabled-state-lock-and-test-mode) | both | Test mode's Holdings and Timeline sample, its History row tooltips, its sample characters, every one of them the library's, and the samples' hovers, currency and gold rows and zones (TM-5), the 2026-12-13 batch's features in test mode: the sessions list's groups, Fish caught, the Kills tab's states and the Holdings tab's columns and prices (TM-6), the Gold pages on the sample (TM-7) |
+| STATE-1 to 24 | [Enabled state, lock and test mode](#enabled-state-lock-and-test-mode) | both | Enable/disable, General visibility, Lock frame, test mode, the test-mode strip and no title badge beside it, the three independent locks and Lock frame as lock all (STATE-19 to 21, #50 F67), the four test-mode parts and Test mode as test all (STATE-22 and 23, #50 F68, F69) |
+| TM-1 to 9 | [Enabled state, lock and test mode](#enabled-state-lock-and-test-mode) | both | Test mode's Holdings and Timeline sample, its History row tooltips, its sample characters, every one of them the library's, and the samples' hovers, currency and gold rows and zones (TM-5), the 2026-12-13 batch's features in test mode: the sessions list's groups, Fish caught, the Kills tab's states and the Holdings tab's columns and prices (TM-6), the Gold pages on the sample (TM-7), a farm session cleared by the retention (TM-8), the newest settings on the samples (TM-9) |
 | CUR-1 | [Capture, attribution and retention](#capture-attribution-and-retention) | both | A hidden tracking currency never writes its own row |
 | REP-1 to 9 | [Reputation and appearances](#reputation-and-appearances) | both | Reputation rows from a quest and from kills (one coalesced row), a loss, no rows after `/reload`, the Record reputation switch, appearance rows and `newLook` (Retail), no appearance burst at login, the Record appearances switch (Retail), Insights' PROGRESS block and the CSV columns |
 | COMBAT-1 to 9 | [Combat](#combat) | both | The window in combat, the settings combat lock, combat-driven refusals, a settings confirmation accepted in combat |
-| CAP-1 to 45 | [Capture, attribution and retention](#capture-attribution-and-retention) | both | The source matrix, context lifetimes, currency, the gates, zone stamps, retention prune, the Compat-routed capture reads, the 2026-11-25 deconstruct seed changes (Retail), an item-returning refund (CAP-41, #16); CAP-39 (a fishing catch reads Fishing), CAP-40 (ammunition used up ignored on WoW Forever) and CAP-42 to CAP-44 (ammunition bought, mailed to an alt and received, R8B-LH3) sit under [Pending sign-off](#pending-sign-off) |
+| CAP-1 to 46 | [Capture, attribution and retention](#capture-attribution-and-retention) | both | The source matrix, context lifetimes, currency, the gates, zone stamps, retention prune, the Compat-routed capture reads, the 2026-11-25 deconstruct seed changes (Retail), an item-returning refund (CAP-41, #16); CAP-39 (a fishing catch reads Fishing), CAP-40 (ammunition used up ignored on WoW Forever) and CAP-42 to CAP-44 (ammunition bought, mailed to an alt and received, R8B-LH3) sit under [Pending sign-off](#pending-sign-off); the shorter-retention question (CAP-45, CAP-46) |
 | LEDGER-SWAP-1 | [Pending sign-off](#pending-sign-off) | both | Equipping a weapon or bag is not a transfer |
-| HIST-1 to 82 | [History window](#history-window) | both | Window, table, dropdowns, saved views, character scope, row actions, marks, export, the one-line filter bar, per-tab views, frame layering (row menu, window and modal stacking), the window chrome and the table on the skin, the mode strip under the title bar, the library footer, the title-bar marks and where the window's tooltips open, the lock on four surfaces, the full-name hover on cut-off character names, the export modal as a companion (the close alone), the Character menu's selected rows gold in every skin, one Insights tab with Insights: History and Insights: Farm under it (HIST-80, #60; HIST-61 before it, #54), the fold to the title bar: the minimize mark, the saved size and place, the profile, the mode badge (HIST-62 to HIST-64, MIN-LH), the grip hidden while locked (HIST-67, R8B-GRIP), Holdings opening on Character: All (HIST-68, R9-LH1), the footer's right line closing up while the grip is hidden (HIST-69, R9-LH2), the title bars reading the bare name (HIST-70, WT-LH), a large history's first open, switches, Insights loading, live loot, Holdings scroll, test mode and login work (HIST-71 to HIST-77, PL-R-LootHistory), the Search box's clear mark (HIST-78) |
+| HIST-1 to 85 | [History window](#history-window) | both | Window, table, dropdowns, saved views, character scope, row actions, marks, export, the one-line filter bar, per-tab views, frame layering (row menu, window and modal stacking), the window chrome and the table on the skin, the mode strip under the title bar, the library footer, the title-bar marks and where the window's tooltips open, the lock on four surfaces, the full-name hover on cut-off character names, the export modal as a companion (the close alone), the Character menu's selected rows gold in every skin, three tabs with their pages (HIST-85; HIST-80, #60, and HIST-61, #54, before it), the fold to the title bar: the minimize mark, the saved size and place, the profile, the mode badge (HIST-62 to HIST-64, MIN-LH), the grip hidden while locked (HIST-67, R8B-GRIP), Holdings opening on Character: All (HIST-68, R9-LH1), the footer's right line closing up while the grip is hidden (HIST-69, R9-LH2), the title bars reading the bare name (HIST-70, WT-LH), a large history's first open, switches, Insights loading, live loot, Holdings scroll, test mode and login work (HIST-71 to HIST-77, PL-R-LootHistory), the Search box's clear mark (HIST-78) |
 | FB-1 | [History window](#history-window) | both | The filter bar fills the window and scales with it |
-| AC-1 | [History window](#history-window) | both | The Search autocomplete on History, Insights, Timeline and Holdings |
+| AC-1 | [History window](#history-window) | both | The Search autocomplete on Loot, Insights, Timeline and Holdings |
 | INS-1 to 31 | [Insights](#insights) | both | Filter scope, KPI cards, chart order, colors, legends, tooltips, the currency block, Insights on the skin |
 | FILT-1 to 25 | [Filter lists](#filter-lists) | both | Blacklist, whitelist and currency lists: gate, add box, suggestions, grid, refresh |
 | LAUNCH-1 to 17 | [Launcher](#launcher) | both | Minimap button and broker row: art, tooltip, clicks, menu, visibility; the Show window key binding, its own Keybindings section and the General page's Keybindings tab |
-| DIAG-1 to 34 | [Debug console and diagnostics](#debug-console-and-diagnostics) | both | Console window and logging, resizing, tag coverage, the diagnostics report and the logging it turns on, the console's Diagnostics link, the library's own `[Cmd]` and `[Lifecycle]` lines, state lines held for `debug on` |
+| DIAG-1 to 43 | [Debug console and diagnostics](#debug-console-and-diagnostics) | both | Console window and logging, resizing, tag coverage, the diagnostics report and the logging it turns on, the console's Diagnostics link, the library's own `[Cmd]` and `[Lifecycle]` lines, state lines held for `debug on`, and the debug coverage run's lines: private mail subjects, what a scan wrote, refused and waited for, page summaries, list values, pickers and toasts (DIAG-35 to 43) |
 | ICON-1 to 8 | [Vendored icons](#vendored-icons) | both | Every mark the pruned LibKa0s icon folder must still draw (the `LibKa0s icons:` declaration), the History window's lock marks (ICON-7) and the holdings tooltip's container marks (ICON-8) |
 | DEGRADED-1 to 15 | [Degraded install](#degraded-install) | both | LibKa0s missing from the install; the title badge as the only mode marker |
 | LED-1 to 17 | [Ledger and holdings](#ledger-and-holdings) | both | The Holdings tab, bank and warband reads, the upgrade reset popup, combat deferral, `/lh holdings`, the `trackLedger` switch, the P4 columns/banding/tooltips/header row, bank drift from outside the addon, the Direction column, gold amounts, Holdings on the skin, where Holdings' tooltips open, the LH-56 location columns, narrow window and export |
-| LED-P2-01 to 24 | [Ledger capture (timeline ledger Phase 2)](#ledger-capture-timeline-ledger-phase-2) | both | Bank, warband, vendor, loot, combat, mail, auction house, guild bank, crafting, currency, login and resume drift, History and Insights display, exports, perf run, trainer, taxi, trade, destroy |
+| LED-P2-01 to 24 | [Ledger capture (timeline ledger Phase 2)](#ledger-capture-timeline-ledger-phase-2) | both | Bank, warband, vendor, loot, combat, mail, auction house, guild bank, crafting, currency, login and resume drift, Loot and Insights display, exports, perf run, trainer, taxi, trade, destroy |
 | TR-1 to 3 | [Holder moves (timeline ledger Phase 7)](#holder-moves-timeline-ledger-phase-7) | both | Holder moves are a loss and a gain: warband withdraw, own bank deposit, alt mail |
-| TIP-1 to 32 | [Holdings tooltip](#holdings-tooltip) | both | The holdings block on item and currency tooltips and its Tooltip page (#34b): holders, class colors, container icons and counts, the layouts, the segment editor and icon picker, each row's Choose icon…, clear mark and glyph color (TIP-21, F22), the separator and header size, the Total rule, currencies, live counts at a banker, the stale age, the Tooltip page's General and Containers rows, off with the ledger or the addon, every tooltip once and never on a comparison tooltip, the bank count after a reload (TIP-9, Retail), the Open in Loot History binding and its hint line (TIP-10, TIP-11), test mode's placeholder tooltip (TIP-20, F13), the block on LibKa0s-TooltipBlock-1.0 (TIP-23, TIP-24, TB-LH), each row's chooser as the library's O.IconChooser (TIP-25, IC-LH), and the placeholder showing each setting's effect (TIP-26), and Ctrl-Alt-L firing at last, an old stored chord repaired (TIP-27, SF 2026-12-10), the sample "you" on the placeholder (TIP-28), the binding opening exactly the item, not every name containing it (TIP-29, #55) |
+| TIP-1 to 34 | [Holdings tooltip](#holdings-tooltip) | both | The holdings block on item and currency tooltips and its Tooltip page (#34b): holders, class colors, container icons and counts, the layouts, the segment editor and icon picker, each row's Choose icon…, clear mark and glyph color (TIP-21, F22), the separator and header size, the Total rule, currencies, live counts at a banker, the stale age, the Tooltip page's General and Containers rows, off with the ledger or the addon, every tooltip once and never on a comparison tooltip, the bank count after a reload (TIP-9, Retail), the Open in Loot History binding and its hint line (TIP-10, TIP-11), test mode's placeholder tooltip (TIP-20, F13), the block on LibKa0s-TooltipBlock-1.0 (TIP-23, TIP-24, TB-LH), each row's chooser as the library's O.IconChooser (TIP-25, IC-LH), and the placeholder showing each setting's effect (TIP-26), and Ctrl-Alt-L firing at last, an old stored chord repaired (TIP-27, SF 2026-12-10), the sample "you" on the placeholder (TIP-28), the binding opening exactly the item, not every name containing it (TIP-29, #55), the limit on the characters listed (TIP-33) and the Tooltip page's words (TIP-34) |
 | API-1 to 3 | [Holdings tooltip](#holdings-tooltip) | both | `LootHistory.API.v1`: counts that match the tooltip, the `HoldingsChanged` callback, the empty answers while disabled |
 | TL-1 to 19 | [Timeline](#timeline) | both | The Timeline tab: lines, line cap, hover, picker, ranges, dashed partial and marker, Warband and colors, per-tab filter graying, Show in Timeline, Forget this character, rollup retention, load, the WoW API facts to verify, the line toggles, the strip tooltips, smoother lines, the legend tooltip and spacing, the Timeline on the skin and where its tooltips open |
-| GOLD-1 to 19 | [Gold](#gold) | both | Gold: money as coins, the Gold tab, gold insights, the gold broker |
-| TOAST-1 to 43 | [Loot toasts](#loot-toasts) | both | The toast feeds (#38): a gain at its slot, every kind on each client, read before the capture filters, merge and pulse, the nine slots and the nudge, unlock and drag, pin on hover, combat hold, click-through and lock, the clicks, the detail lines, upgrades, highlights and sounds, every style override and Reset style to skin under three skins, motion, hiding Blizzard's alerts, test mode, the feed acts, the simulator's SIM-tagged toasts, disabled, no Feed major, Retail skill-ups on an expansion line, the level-ups, the Countdown tab (TOAST-24, F25), the Layout editor (TOAST-25, F20, round 2's F33 to F37), the Style tab's Icon group (TOAST-26, #43's F47), the corner count (TOAST-27, F45), the Layout tab's Icon picker and bare preview (TOAST-28, F46, F49) Price in its own slot with the split default (TOAST-29, #45 F54), the toasts above the windows (TOAST-30, #45 F57), three slot rows with the old bottom row migrated (TOAST-31, #51 F81) each type's elements after the review (TOAST-32, #51 F82) and the element changes of #52 (TOAST-33, F88-F93), the element editor (TOAST-34, F84, F85, F88), the slot string (TOAST-35, F86) and worded pieces with no value, Text elements and a narrow toast (TOAST-36, F87), the thinner, softer glow (TOAST-37), the edge state (TOAST-38), the TEST and SIM tags in each toast's own title with no feed strip (TOAST-39), the item's own icon on item and appearance toasts and **Use the item's icon** (TOAST-40, #57), the edge state's no-icon look (TOAST-41) |
+| GOLD-1 to 23 | [Gold](#gold) | both | Gold: money as coins, the Gold tab, gold insights, the gold broker |
+| TOAST-1 to 45 | [Loot toasts](#loot-toasts) | both | The toast feeds (#38): a gain at its slot, every kind on each client, read before the capture filters, merge and pulse, the nine slots and the nudge, unlock and drag, pin on hover, combat hold, click-through and lock, the clicks, the detail lines, upgrades, highlights and sounds, every style override and Reset style to skin under three skins, motion, hiding Blizzard's alerts, test mode, the feed acts, the simulator's SIM-tagged toasts, disabled, no Feed major, Retail skill-ups on an expansion line, the level-ups, the Countdown tab (TOAST-24, F25), the Layout editor (TOAST-25, F20, round 2's F33 to F37), the Style tab's Icon group (TOAST-26, #43's F47), the corner count (TOAST-27, F45), the Layout tab's Icon picker and bare preview (TOAST-28, F46, F49) Price in its own slot with the split default (TOAST-29, #45 F54), the toasts above the windows (TOAST-30, #45 F57), three slot rows with the old bottom row migrated (TOAST-31, #51 F81) each type's elements after the review (TOAST-32, #51 F82) and the element changes of #52 (TOAST-33, F88-F93), the element editor (TOAST-34, F84, F85, F88), the slot string (TOAST-35, F86) and worded pieces with no value, Text elements and a narrow toast (TOAST-36, F87), the thinner, softer glow (TOAST-37), the edge state (TOAST-38), the TEST and SIM tags in each toast's own title with no feed strip (TOAST-39), the item's own icon on item and appearance toasts and **Use the item's icon** (TOAST-40, #57), the edge state's no-icon look (TOAST-41), the sound's volume slider (TOAST-44) and the Toasts page's words (TOAST-45) |
 | SKIN-1 to 56 | [Skins](#skins) | both | The skinning run's checks (CT-01's SK rows): Ka0s Default unchanged but for its face and bar texture, the Skin tab, each skin live, other addons stock, WoW Forever and High Contrast, fonts, the tool windows, EllesmereUI on and off and the reload, copy to every addon, profiles, combat, the minimap button, tooltips and popups, the AH table, other Ka0s addons unchanged; the font and texture overrides and the first-run skin picker (LibKa0s#63, #64), and the picker's preview, Apply, Apply to all, one window across Ka0s addons and combat (LibKa0s PK-02), a queued picker in combat, every skin's bar texture; the v1.82.0 faces' width parity with the outline on, text outlined from the skin with no font setting of its own, no box where a character should be, no line under any window title, the round 4 third re-cut unchanged here, the round 5 re-cut, every header on the title band, the round 6 re-cut, the picker's test-mode preview, the ledger reset prompt's headings and an open row menu following a switch |
 | PRESET-1 to 15 | [Toast presets](#toast-presets) | both | The first-run toast preset picker (#46 F62): offered first on a new profile, the preview and Not now, the first-run Apply, never on an upgrade, `/lh toast preset` on demand with its confirm, combat, the gear, the stand-down and a profile switch; then the apply surfaces (F63): `/lh toast preset <name>` and its alias, the Toasts page's Presets tab (#47) with its preview and every route that restores it, each preset's feeds, the presets on WoW Forever, and a preset replacing each feed whole, look and layouts included (#50 F76), and each preset's own toast layouts (PRESET-14, #51 F83) |
-| FARM-1 to 89 | [Farm mode](#farm-mode) | both | The farm session (#39): start, pause, resume and finish, AFK and idle pauses, `/reload`, `/logout`, a canceled `/camp`, Alt-F4 and a disconnect, gathering, fishing, AoE loot of three corpses, chests and bag containers, a repair cost and the ledger-off note, the panel's minimize, lock and visibility, where the farm windows' tooltips open, Details resize and the Log, the two key bindings, the launcher entry and the History mark, the Farm tab and the sessions list, test mode and the simulator's strips, the instance offer (D37): its Ka0s window and two shapes, no nagging, leaving and the switches, the coin icons (F7), and the panel redesign: the HUD, Gross / Net, the state colors and the Details toggle (F1-F6), the Details window's stripes, source colors and column fit (F8), the History window's farm mark badge (FARM-33, HB-LH), and the chips' and action row's geometry (FARM-34, #46 F59, F60), and gold in gold, silver and copper on every farm screen (FARM-35, #46 F64), and a pause keeping the panel as it was (FARM-36, #50 F72), and test mode filling every farm window (FARM-37, #51 F77), and the panel's one-color stopwatch and the sessions list's row hover (FARM-38, #51 F78, F79), and bests per zone and subzone (FARM-39, #51 F80), and the Farm tab's Insights view (FARM-40, FARM-41, #48), and the Details window's Export (FARM-42, LibKa0s#122), and Fish caught counting every catch, window or not (FARM-43, #58), and Insights: Farm apart from the Farm tab, that tab's switch gone and the history filters hidden on both (FARM-44 to FARM-46, #54), and the sessions list's Vendor / AH switch, groups and blue star (FARM-47 to FARM-49, #53), and the Details window's Kills tab: loot, AoE, unlooted kills, Group by and Export (FARM-50 to FARM-54, LH-FK), and the Details window's fold to its title bar and the panel's own small view kept (FARM-55 to FARM-57, MIN-LH), and Gross / Net painting at once (FARM-64, R8-LH1), and the Export buttons' mark clear of its label (FARM-65, R8-LH2), and the farm bars' Save / Reset / Clear block over Export (FARM-70, R8B-LH1), and row 1's Search filling up to Save (FARM-71, R8B-LH2), and the Details grip hidden while the farm is locked (FARM-72, R8B-GRIP), and the Auto start tab (FARM-74, LH#61), and a session starting by itself and where it must not (FARM-75, FARM-76, LH#61), and an instance starting one without asking, and leaving it and coming back (FARM-77, FARM-78, LH#61), and its ends and the quiet place (FARM-79 to FARM-81, LH#61), and its notice and chat link (FARM-82 to FARM-84, LH#61) |
-| SIM-1 to 22 | [Simulator](#simulator) | both | `/lh sim`: start and stop, the refusals, each scenario end to end, a real loot stopping it, saved data untouched after `/reload`, the panel, the destructive surfaces refused, starting opens the window, the step delay, the picker's dropdown, a started simulation playing on its own, the cyan simulation strip, the Master controls Sim mode checkbox, the box following the sim window, the alt and stranger as sample characters, every start showing the step panel, the craft scenario and the new steps (SIM-17), the panel pinned while a session runs (SIM-18), the sample "you" in place of your name (SIM-19), the farm scenario and a farm session's named kill during a simulation (SIM-20), the WoW Forever ammunition steps (SIM-21), a flight and a repair in the Gold tab (SIM-22) |
+| FARM-1 to 92 | [Farm mode](#farm-mode) | both | The farm session (#39): start, pause, resume and finish, AFK and idle pauses, `/reload`, `/logout`, a canceled `/camp`, Alt-F4 and a disconnect, gathering, fishing, AoE loot of three corpses, chests and bag containers, a repair cost and the ledger-off note, the panel's minimize, lock and visibility, where the farm windows' tooltips open, Details resize and the Log, the two key bindings, the launcher entry and the History mark, the Farm tab and the sessions list, test mode and the simulator's strips, the instance offer (D37): its Ka0s window and two shapes, no nagging, leaving and the switches, the coin icons (F7), and the panel redesign: the HUD, Gross / Net, the state colors and the Details toggle (F1-F6), the Details window's stripes, source colors and column fit (F8), the History window's farm mark badge (FARM-33, HB-LH), and the chips' and action row's geometry (FARM-34, #46 F59, F60), and gold in gold, silver and copper on every farm screen (FARM-35, #46 F64), and a pause keeping the panel as it was (FARM-36, #50 F72), and test mode filling every farm window (FARM-37, #51 F77), and the panel's one-color stopwatch and the sessions list's row hover (FARM-38, #51 F78, F79), and bests per zone and subzone (FARM-39, #51 F80), and the Farm tab's Insights view (FARM-40, FARM-41, #48), and the Details window's Export (FARM-42, LibKa0s#122), and Fish caught counting every catch, window or not (FARM-43, #58), and Farm: Insights apart from the Farm tab, that tab's switch gone and the history filters hidden on both (FARM-44 to FARM-46, #54), and the sessions list's Vendor / AH switch, groups and blue star (FARM-47 to FARM-49, #53), and the Details window's Kills tab: loot, AoE, unlooted kills, Group by and Export (FARM-50 to FARM-54, LH-FK), and the Details window's fold to its title bar and the panel's own small view kept (FARM-55 to FARM-57, MIN-LH), and Gross / Net painting at once (FARM-64, R8-LH1), and the Export buttons' mark clear of its label (FARM-65, R8-LH2), and the farm bars' Save / Reset / Clear block over Export (FARM-70, R8B-LH1), and row 1's Search filling up to Save (FARM-71, R8B-LH2), and the Details grip hidden while the farm is locked (FARM-72, R8B-GRIP), and the Auto start tab (FARM-74, LH#61), and a session starting by itself and where it must not (FARM-75, FARM-76, LH#61), and an instance starting one without asking, and leaving it and coming back (FARM-77, FARM-78, LH#61), and its ends and the quiet place (FARM-79 to FARM-81, LH#61), and its notice and chat link (FARM-82 to FARM-84, LH#61), and the farm panel's own scale, opacity and combat rule (FARM-91) and the Farm page's words (FARM-92) |
+| SIM-1 to 26 | [Simulator](#simulator) | both | `/lh sim`: start and stop, the refusals, each scenario end to end, a real loot stopping it, saved data untouched after `/reload`, the panel, the destructive surfaces refused, starting opens the window, the step delay, the picker's dropdown, a started simulation playing on its own, the cyan simulation strip, the Master controls Sim mode checkbox, the box following the sim window, the alt and stranger as sample characters, every start showing the step panel, the craft scenario and the new steps (SIM-17), the panel pinned while a session runs (SIM-18), the sample "you" in place of your name (SIM-19), the farm scenario and a farm session's named kill during a simulation (SIM-20), the WoW Forever ammunition steps (SIM-21), a flight and a repair in the Gold tab (SIM-22), a farm session split by a new zone (SIM-23), Retail's current dungeon, item levels and kill (SIM-24), a paused farm session (SIM-25) |
 | LOC-1 to 5 | [Non-English client](#non-english-client) | Retail | Bind lines, AH mail, deconstruct names on deDE or frFR |
-| SEEDS-LH-1 to 4 | [Item sources (ForeverDB)](#item-sources-foreverdb) | both | Removed on 2026-11-25 (IS-LH-01): SEEDS-LH-1 to 3 are superseded by ITEM-SEARCH; SEEDS-LH-4 checks the History item tooltip is back to what it was before Item sources, with no setting row and nothing loading ForeverDB |
+| SEEDS-LH-1 to 4 | [Item sources (ForeverDB)](#item-sources-foreverdb) | both | Removed on 2026-11-25 (IS-LH-01): SEEDS-LH-1 to 3 are superseded by ITEM-SEARCH; SEEDS-LH-4 checks the Loot item tooltip is back to what it was before Item sources, with no setting row and nothing loading ForeverDB |
 | FOREVER-1 to 25 | [WoW Forever](#wow-forever) | both | The Forever port on WoW Forever: the install and its listing (FOREVER-1), no Warband (FOREVER-2), no Mythic+, Bonus Roll, Milling or Prospecting (FOREVER-3), no keystone Insights, diagnostics line or `key` scenario (FOREVER-4), two-word names (FOREVER-5), the bank and the keyring (FOREVER-6), a group roll won (FOREVER-7), coin glyphs (FOREVER-8), the Wowhead link (FOREVER-9), test mode (FOREVER-10), the simulator (FOREVER-11), the probe session (FOREVER-12, both clients), running the `both` checks on Forever (FOREVER-13); then the Retail regression checks (ruling R8): the bank at a banker and a warband-only banker (FOREVER-14), money text and the roll-won line (FOREVER-15), everything Forever lacks still there on Retail (FOREVER-16); then the holdings tooltip on Forever: the item block and `GetItemCount` (FOREVER-17), the currency block or its documented absence (FOREVER-18); then reputation and appearances on Forever: no appearance capture, reputation still recorded (FOREVER-19); then the loot toasts on Forever: skill-ups from the profession lines only (FOREVER-20), the alert hiding and its probe (FOREVER-21); then farm mode on Forever: the logout routing (FOREVER-22); then appearance toasts on Forever: a toast of their own, no History row, nothing at login (FOREVER-23); then the toast elements' client gates: Proficiency, Expansion and money's Held by container (FOREVER-24), the XP sample's level (FOREVER-25) |
 | REL-LOAD-1 | [Release load check](#release-load-check) | both | The release build loads clean at login and after `/reload` on each client (releasing-§2.B7) |
 
@@ -187,7 +187,7 @@ never silently unfiltered. Result: pass (owner-marked 2026-10-10)
 
 **INSTALL-9. The gold record is filled once on upgrade.** Client: both. Log in with a profile from 2.2.0
 that has history. **Expected:** no Lua error; `/lh debug on` then `/reload` shows one `[Migrate]` line
-`v25 -> v26`; a second `/reload` shows none; the History list and Holdings are as before. Result: pass (owner-marked 2026-12-29)
+`v25 -> v26`; a second `/reload` shows none; the Loot list and Holdings are as before. Result: pass (owner-marked 2026-12-29)
 
 **INSTALL-10. Keep history for moves from 30 to 90 days once.** Client: both. Log in with a 2.2.0 install that never
 changed **Keep history for**. **Expected:** General > **History** reads **90 days**, no question is asked and no
@@ -291,8 +291,8 @@ not white-wrapped, and a white description. Result: pass (owner-marked 2026-10-1
 
 **PANEL-3. General header and strip.** Open **General** → header `Ka0s Loot History ▸ General`, a
 gold divider under it, a **Defaults** button top-right whose tooltip ends *Key bindings are not
-changed.*, and eight tabs: Master controls, Capture, Filters, AH price, Interface, History,
-Skin, Keybindings, opening on Master controls; the selected tab cannot be clicked. Click each: no section
+changed.*, and nine tabs: Master controls, Capture, Filters, AH price, Interface, History,
+Window, Skin, Keybindings, opening on Master controls; the selected tab cannot be clicked. Click each: no section
 heading appears, except the subsection headings Capture's **Loot** and **Ledger**, AH price's
 **Price sources** (above the table; the Enable AH pricing switch above it has none), and
 Interface's **History window** and **Simulator**, and Skin's **Skin source**, **Look**, **Font and
@@ -302,7 +302,8 @@ Skin, Keybindings last. (Procedure amended by LH-KB, 2026-10-24: the Keybindings
 Defaults tooltip; the 2026-10-10 pass covered six tabs. Amended again by LH-LY, 2026-10-24, item
 020: Filters third, AH price relabeled, the headings. Amended again by LH-01, 2026-10-25, skinning
 leg 1: the Appearance tab; the 2026-10-24 pass covered seven tabs. Amended again by LH-01, 2026-10-28,
-LibKa0s#63: the tab is labeled **Skin** and draws Font and texture and Scope.) Result: pass (owner-marked 2026-10-30)
+LibKa0s#63: the tab is labeled **Skin** and draws Font and texture and Scope. Amended again on
+2026-12-31: the Window tab, which PANEL-29 covers; the 2026-10-30 pass covered eight tabs.) Result: pass (owner-marked 2026-10-30)
 
 **PANEL-4. Strip wraps without overlap.** Narrow the Settings window until the strip wraps to a
 second row → the first control row still starts below the strip, and rows sit at the same height
@@ -314,20 +315,21 @@ the **Reset position** | **Reset all settings** pair. **Capture**: *Loot*, Minim
 quest items, Record currency alone, the full-width **Record data from** grid, then *Ledger*, Track
 holdings and losses | Record gold. **Filters**: see FILT-1. **AH price**: Enable AH pricing (no
 heading), *Price sources*, the eleven-row table with the columns Addon, Price module, On, Status.
-**Interface**: *History window*, Window scale | Row height, Timeline lines | Show transfers by
+**Interface**: *History window*, Window scale | Row height (px), Maximum Timeline lines | Show transfers by
 default, then *Simulator*, Simulation step delay (seconds). **History**: Keep history for | Keep
 Timeline history for, then the storage readout | **Purge history…**. (Label amended by LH-RV2,
 2026-10-24: LibKa0s OptionsCompose minor 9 renames *Master alpha* to *Master opacity*; the
 2026-10-10 pass saw *Master alpha*. Procedure rewritten by LH-LY, 2026-10-24, item 020: the
 2026-10-10 pass saw the old layout.) Result: pass (owner, 2026-10-24)
 
-**PANEL-6. The pooled strip survives re-dressing.** `/lh config` → General; cycle all seven tabs three
+**PANEL-6. The pooled strip survives re-dressing.** `/lh config` → General; cycle all nine tabs three
 times ending on Master controls, then cycle the Filters sub-strip three times → on every pass each
 tab shows its own label, the pressed tab is the selected one, and the band height does not move;
 the AH price rows are intact after the third pass. Fail: a label carried over from the previous
 tab, a highlight on the wrong button, a body under the wrong tab, or a band that changes height.
 (The headless case measures a mock that answers 0 for every height.) (Procedure amended by LH-KB,
-2026-10-24: seven tabs with Keybindings; the 2026-10-10 pass covered six.) Result: pass (owner, 2026-10-24)
+2026-10-24: seven tabs with Keybindings; the 2026-10-10 pass covered six. Amended again on 2026-12-31: nine
+tabs with Skin and Window; the 2026-10-24 pass covered seven.) Result: pass (owner, 2026-10-24)
 
 **PANEL-7. Master scale and opacity.** Drag **Master scale** → the History window and the export window
 both resize, and **Window scale** (Interface) still multiplies on top; drag **Master opacity** (*Master alpha*
@@ -337,7 +339,7 @@ Result: pass (owner-marked 2026-10-10)
 **PANEL-8. Window scale slider steps.** Drag **Window scale** → it moves smoothly in 0.05 steps
 across 0.6 to 1.6 (not only to the two ends). Result: pass (owner-marked 2026-10-10)
 
-**PANEL-9. Row height.** Drag **Row height** (Interface) from 18 to 14, then to 28 → table rows change
+**PANEL-9. Row height.** Drag **Row height (px)** (Interface) from 18 to 14, then to 28 → table rows change
 height and the visible row count follows, with no row clipped at the bottom; back at 18 the table
 looks as it did before the slider existed; `/lh get settings.rowHeight` echoes the value. Result: pass (owner-marked 2026-10-10)
 
@@ -395,15 +397,15 @@ Result: pass (owner, 2026-10-02)
 
 **PANEL-21. The item 020 layout keeps every setting (LH-LY; SM-LH-LY).** Before updating, note a
 handful of non-default values: Minimum quality, Record gold off, a ticked-off source under Record
-data from, Show transfers by default off, Row height 22, Keep Timeline history for 90 days, and an
+data from, Show transfers by default off, Row height (px) 22, Keep Timeline history for 90 days, and an
 id on each Filters list. Update, `/reload`, `/lh config` → General → each value reads as you left
 it, on its new tab: Show transfers by default is on **Interface** under *History window*, beside
-Timeline lines; nothing is missing and nothing is duplicated. Hover → Record gold ends *Needs Track
-holdings and losses.*; Record currency reads *Obeys Record data from; ignores Minimum quality.*;
-Window scale ends *Multiplied by Master scale on General > Master controls.*; both keep-for rows
-open *Account-wide: shared by every profile.* (Keep history for names *'Always'*); Simulation step
+Maximum Timeline lines; nothing is missing and nothing is duplicated. Hover → Record gold ends *Needs Track
+holdings and losses.*; Record currency says *Obeys Record data from; ignores Minimum quality.*;
+Window scale ends *Multiplied by Master scale on the General page > Master controls.*; both keep-for rows
+open *Account-wide: shared by every profile.* (Keep history for names *Always*); Simulation step
 delay (seconds) opens *Paces /lh sim:*; Test mode ends *It fills every tab of the History window:
-History, Insights, Holdings and Timeline.*; the header **Defaults** reads the same as **Reset all
+Loot, Insights, Holdings and Timeline.*; the header **Defaults** reads the same as **Reset all
 settings**, then *Key bindings are not changed.* `/lh list` → Show transfers is listed under
 `[Interface]` now, and every row prints the value it had. Change two values on different tabs,
 `/reload` → both survive. Fail: a value back at its default, a setting gone or on two tabs, or a
@@ -524,7 +526,7 @@ Result: owner reported pass (2026-12-25)
 **PANEL-32. Load-time indexing is announced in chat (LN-AD-LootHistory).** Client: both, run on each.
 `/lh config` → General → **Interface** → **Chat** → **Announce load-time indexing in chat** is ticked (the
 default). `/reload` with the setting on and wait out the loading screen → one `Indexing done: ...` line
-with times in chat, under this addon prefix (`History` with its seconds and steps), and no `Indexing: ...`
+with times in chat, under this addon prefix (`Loot` with its seconds and steps), and no `Indexing: ...`
 start line (LibKa0s v1.140.1). Untick the box and `/reload` → no lines. Fail: no line with the box on, any
 `Indexing: ...` start line, more than one done line, lines without the addon's prefix, any line with the box off, or a Lua error.
 Result: owner reported pass (2026-12-25)
@@ -548,13 +550,27 @@ Fail: no default, the default twice, or a Lua error. Result: pass (owner-marked 
 **PANEL-35. Tool window scale names this addon's windows (R2-LH, LibKa0s#179).** Client: both. `/lh config` → General →
 **Window** → hover **Tool window scale**. **Expected:** "Scales this addon's debug console, copy, export, simulator,
 performance, icon and skin picker windows. Separate from Master scale.", then its default, 1. **Fail:** another window, one
-of the seven missing, or no line on Master scale. Result:
+of the seven missing, or no line on Master scale. Result: pass (the owner's word, 2027-01-01)
 
 **PANEL-36. What the two keep-for settings say.** Client: both. General > **History**, hover **Keep history for** →
 it drops loot records older than this and clears the Log and Kills detail of older farm sessions, gold and farm
 session totals are always kept, default 90 days. Hover **Keep Timeline history for** → daily item and currency
 balances, gold is always kept. On **Farm > General** there is no **Sessions kept per character**, and
 `/lh set settings.farm.keep 50` is refused. Result: pass (owner, 2026-12-30)
+
+**PANEL-37. Date format and Time format (settings review 2026-12-31).** Client: both, run on each. Open the History
+window, group by **Day**, then `/lh config` → General → **Interface** → **Date format**: pick each entry. **Expected:** the
+Date cells and the day headings change at once, and so do the Gold and Farm tabs' full dates. Set **Time format** to
+12-hour → the Time cells read like 03:04 PM on one line. Export the Loot tab → the file still says 11-Jul-2026 and
+15:04. Set both back. **Fail:** a heading in the old form, a Time cell on two lines or cut, or an export that moved. Result: pass (the owner's word, 2027-01-01)
+
+**PANEL-38. The General page's words (settings review 2026-12-31).** Client: both. `/lh config` → General. Hover every
+control on **Capture**, **AH price**, **Interface** and **History**, and three of the source boxes. **Expected:** each
+tooltip says what the control does, then *Default: <value>.*, then what it needs. *Ignore ammunition used up in combat*
+says *Default: on.* on WoW Forever and *Default: off.* on Retail. **Interface** reads *Row height (px)* and *Maximum
+Timeline lines*. On **Capture** untick **Track holdings and losses** → **Record gold** grays and keeps its tick; tick it
+again → it is live. **Fail:** a label cut or on two lines, a tooltip with no default or a wrong one, or Record gold live
+while the ledger is off. Result: pass (the owner's word, 2027-01-01)
 
 ## Profiles
 
@@ -586,7 +602,7 @@ then switch to `Default` → the addon comes back up (loot records again); switc
 down as with `/lh disable`. Result: pass (owner-marked 2026-10-10)
 
 **PROFILE-7. `/lh profile` lists.** On Profiles, pick `Default` and **Delete** `Ret`, `Lists` and
-`Off`; create `alt` and then `Main` with **New**, set Main's **Row height** (General → Interface) to
+`Off`; create `alt` and then `Main` with **New**, set Main's **Row height (px)** (General → Interface) to
 24, and pick `Default` again. `/lh profile` → a `Profiles` header (no trailing colon), then `alt`,
 `Default (current)`, `Main`, sorted ignoring case (any other profile already on the account sorts in
 among them), only the current one suffixed `(current)`, then `/lh profile <name> switches profile`.
@@ -594,7 +610,7 @@ Result: pass (owner-marked 2026-10-10)
 
 **PROFILE-8. `/lh profile <name>` switches.** With Settings open on General → Interface (Row height
 reads Default's value), `/lh debug on`, then `/lh profile Main` → `Switched to profile 'Main'.`, the
-settings adopt as in PROFILE-2, the open panel's Row height moves to Main's 24 without reopening it,
+settings adopt as in PROFILE-2, the open panel's Row height (px) moves to Main's 24 without reopening it,
 and the console shows one `[Profile] switched to profile 'Main'` line. `/lh profile Main` again →
 `Already on profile 'Main'.` and nothing changes. Result: pass (owner-marked 2026-10-10)
 
@@ -674,14 +690,14 @@ keeps the old size); untick → the grip resizes again and `/reload` keeps the n
 
 **STATE-13. The test-mode strip (LootHistory#36).** `/lh test` → an amber strip with the info mark
 reading `TEST MODE: a sample loot history, not yours. Combat ends it.` sits directly under the title
-bar, above the tabs, and the tabs, the filter bar and the History table start under it. (Procedure
+bar, above the tabs, and the tabs, the filter bar and the Loot table start under it. (Procedure
 amended by LH-10, 2026-10-23: the red **TEST MODE** badge no longer shows beside the title while the
 strip does; STATE-17 checks that. Amended by AD-88-LH, 2026-11-17: the strip sat under the filter bar;
 HIST-45 checks its new place.) Result: pass
 (owner-marked 2026-10-23)
 
 **STATE-14. Every tab makes room for the strip.** Still in test mode, open **Insights**,
-**Timeline** and **Holdings** → each starts under the strip, shifted down the same way as History,
+**Timeline** and **Holdings** → each starts under the strip, shifted down the same way as Loot,
 with nothing hidden behind it. Result: pass (owner-marked 2026-10-23)
 
 **STATE-15. The strip goes with test mode.** Enter combat (hit a target dummy) → test mode ends, and
@@ -694,7 +710,7 @@ menu`; move off → it goes. Result: pass (owner-marked 2026-10-23)
 
 **STATE-17. The strip is the test-mode marker; no title badge.** `/lh test` → the amber strip sits
 under the title bar (under the filter bar before AD-88-LH) and there is **no** red **TEST MODE** beside the window title. Open each tab
-(History, Insights, Timeline, Holdings) → each pane starts under the strip. Hover the strip → its
+(Loot, Insights, Timeline, Holdings) → each pane starts under the strip. Hover the strip → its
 tooltip is titled `Test mode`. (OWNER_SCOPE A; LH-10; SM-LH-10) Result: pass (owner-marked 2026-10-23)
 
 **STATE-18. Combat takes the strip down, and no header word appears.** In test mode, enter combat
@@ -750,6 +766,12 @@ with `test mode off — combat started`; tick the box and enter combat → every
 ticking the box → refused with one line, nothing starts. Fail: a box out of step with the parts, a
 part left on after combat, or a start in combat. Result: owner reported pass (2026-12-25)
 
+**STATE-24. Disabling stops the probe (LH-106).** `/lh probe start` → `probe started`. `/lh disable`,
+then `/lh probe status` → the console's status line says `probe: stopped, N entries`. Loot something and
+run it again → the same N. `/lh probe start` → one line naming `/lh enable`, and the status still says
+stopped. `/lh enable`, then `/lh probe status` → still stopped, the same N; `/lh probe clear` empties it.
+Fail: a count that grows while disabled, a probe that starts while disabled or comes back by itself. Result: pass (the owner's word, 2027-01-01)
+
 **TM-1. Test mode fills Holdings and Timeline too.** `/lh test`, open **Holdings** → sample things
 held by four sample characters and the Warband (expand one to see the holders; the Character list
 offers the same five); open **Timeline** → with no Timeline pick saved (or one the sample lacks) it
@@ -757,18 +779,18 @@ opens on Everlight Crystal with lines already drawn, while a saved pick the samp
 is kept, and picking Gold draws a line per holder plus Total across about 120 days, and picking
 another sample item (Sunwell Cinder) draws at least two lines. `/lh test` again → both tabs are back
 on your own holdings and Timeline (your own pick, not the sample's), and nothing of the sample is
-left in either. While test mode is on, hover a **History** row → a tooltip with the item name in its
+left in either. While test mode is on, hover a **Loot** row → a tooltip with the item name in its
 quality color, its `Type · SubType`, and a gray `Test-mode sample` line; `/lh test` off → hovering your
 own rows shows the real item tooltip as before. Result: pass (owner-marked 2026-10-10)
 
-**TM-2. The History sample after its move (FX-LH-SIZE).** `modules/BrowserTableTestData.lua` now holds
-the sample, moved unchanged. `/lh test` → History fills with the sample rows and Insights draws its
+**TM-2. The Loot sample after its move (FX-LH-SIZE).** `modules/BrowserTableTestData.lua` now holds
+the sample, moved unchanged. `/lh test` → the Loot tab fills with the sample rows and Insights draws its
 charts; open **Holdings** and **Timeline** → the same sample items appear there; `/lh test` again → your
 own history is back. Fail: an empty window in test mode, a Lua error on `/lh test`, or a Holdings or
 Timeline tab that fails to fill. Result: owner reported pass (2026-12-25)
 
 **TM-3. Test mode's people are the shared sample characters (AD-87-LH, LibKa0s#87; preview-mode's
-*Sample characters*).** Client: Retail. `/lh test`, open the History **Character** dropdown → thirteen characters, one
+*Sample characters*).** Client: Retail. `/lh test`, open the Loot **Character** dropdown → thirteen characters, one
 per class, each named `Sample…` or `Mock…` on **Samplerealm** or **Mockrealm**: among them
 `Samplehunter-Samplerealm` (Hunter), `Sampleblade-Samplerealm` (Paladin), `Mockflame-Mockrealm` (Mage),
 `Samplemender-Samplerealm` (Priest) and `Mockshield-Mockrealm` (Warrior), each in its class color with
@@ -778,7 +800,7 @@ Warband; the Timeline's legend names the same. Fail: any `-Ravencrest` name, a n
 `Mock…`, or a class color that does not match the class. Result: owner reported pass (2026-12-25)
 
 **TM-4. Every sample person is the library's (FB2-LH-01; LibKa0s#104, LibKa0s v1.113.0's
-`SampleCrowd`).** Client: both. `/lh test`, open the History **Character** dropdown → one character
+`SampleCrowd`).** Client: both. `/lh test`, open the Loot **Character** dropdown → one character
 per class (thirteen on Retail, nine on WoW Forever), each in its class color with its class icon: the
 five shared ones as in TM-3, and every other class a person from the library's crowd. On Retail:
 `Mockfrost-Samplerealm` (Death Knight), `Samplepalm-Mockrealm` (Demon Hunter), `Mockrune-Samplerealm`
@@ -798,7 +820,7 @@ both. `/lh test`. Open **Holdings** and hover an item line → the tooltip is th
 tooltip naming the row's own item, never another item's tooltip. Open the **Farm** tab, open a sample
 session's **Details** and hover an item there → the same sample tooltip, without the right-click hint. On
 the toast feed, hover the currency toast → its own name and *1,910 / 2,000*, never a currency tooltip or
-an empty one. Open **History** → set **Type** to **Currency**: one gain of each sample currency (Retail:
+an empty one. Open **Loot** → set **Type** to **Currency**: one gain of each sample currency (Retail:
 Hero Mistcrest, Voidlight Marl, Undercoin; WoW Forever: Honor Points, Merchant's Favor) and a spend of the
 first, each in its quality color, and hovering one shows that currency's own tooltip, name and icon; on
 Retail set **Type** to **Reputation** → the renown row names *Silvermoon Court* (*Renown 11*); clear Type
@@ -829,9 +851,25 @@ group holding one session, no session straight under its zone, a star that moved
 session, no saved-before note, no Unknown creature row, no Mail or Auctions column, no iLvl column, an
 item level or AH price that changes between openings, or a Lua error. Result: pass (owner-marked 2026-12-16)
 
-**TM-7. Gold in test mode.** Client: both. `/lh test`, open the three Gold pages and Insights: Gold. **Expected:** sample
+**TM-7. Gold in test mode.** Client: both. `/lh test`, open the three Gold pages and Gold: Insights. **Expected:** sample
 characters only, every card, bar, line and map filled, a few Unexplained and moved amounts, the test strip up. End it:
-your own figures are back. The broker showed your real gold all along. Result: pass (owner-marked 2026-12-29)
+your own figures are back. The broker's text showed your real gold all along (its hover is GOLD-23's). Result: pass (owner-marked 2026-12-29)
+
+**TM-8. A farm session cleared by the retention (test-sim 2026-12-31 TS-1).** Client: both. `/lh test farm`, the
+**Farm** tab, Character All → a ninth sample session, dated about three months back (Retail Tirisfal Glades, WoW
+Forever Duskwood), with no star. Open its **Details** → **Kills** and **Log** read *Cleared with old history (Keep
+history for). The session's totals are kept.*; Items, Money, Currencies and Activity are filled, and the total at
+the top reads 300 gold. **Farm: Insights** → its trend has one more column, on the left. Fail: *This session was
+saved before kills were recorded* on it, an empty Items tab, or a Lua error. Result: pass (the owner's word, 2027-01-01)
+
+**TM-9. The newest settings in test mode (test-sim 2026-12-31-2 TS-3).** Client: both, run on each. `/lh test`.
+`/lh config` → **Tooltip** → General → set **Maximum characters (0 = no limit)** to 1 → the sample tooltip drops the
+second character for a "+1 more" line, and its **Total** does not move. General → **Interface** → **Time format**
+12-hour and another **Date format** → the sample's Loot rows, the Farm tab and a sample session's **Details** all
+follow. **Farm** → General → **Farm panel scale** and **Farm panel opacity** → the sample panel follows each. Tick
+**Hide in combat** there, close the farm panel, turn test mode off and on, then pull something → test mode ends and the
+panel goes; after the fight it stays closed. Set all of it back. **Fail:** a sample that ignores a setting, an empty farm
+panel after the fight, or a Lua error. Result: pass (the owner's word, 2027-01-01)
 
 ## Combat
 
@@ -874,7 +912,7 @@ Result: pass (owner-marked 2026-12-10)
 
 ## Capture, attribution and retention
 
-Loot, then `/lh show` → History and read the new row's **Source** and confidence. With debug on, the
+Loot, then `/lh show` → Loot and read the new row's **Source** and confidence. With debug on, the
 `[Attr]` and `[Loot]` lines in the console say why (see [data-flow.md](data-flow.md)).
 
 **CAP-1. Kill.** Kill a mob and loot it → **Kill**, CERTAIN. Result: pass (owner-marked 2026-10-10)
@@ -1018,7 +1056,7 @@ Subzone columns still fill. The loot-window, zone, map, class and hook reads now
 `core/Compat.lua` members so the simulator can answer them. Result: pass (owner-marked 2026-10-23)
 
 **CAP-34. One dispatch table (regression, LootHistory#37).** Play one ordinary session: loot a mob,
-sell to and buy from a merchant, take mail, post an auction, deposit to the bank → History records
+sell to and buy from a merchant, take mail, post an auction, deposit to the bank → the Loot tab records
 the same rows, with the same sources and reasons, as before the dispatch refactor. Then `/lh disable`
 and `/lh enable` → capture resumes (loot a mob: a row appears). Untick **Track holdings and losses** (General → Capture) →
 only loot rows appear (no ledger rows for a vendor sale or a bank deposit); tick it again. Every
@@ -1064,7 +1102,7 @@ goes. Result: pass (owner-marked 2026-12-16)
 
 **CUR-1. A hidden tracking currency never writes its own row (P7).** Loot a currency the client also
 tracks under a hidden id (the 2026-10-06 report: **Nebulous Voidcore**, hidden 3513 beside listed
-3418) → History shows **one** Gain row for it, SubType the Currency-tab header (here *Midnight*), not
+3418) → the Loot tab shows **one** Gain row for it, SubType the Currency-tab header (here *Midnight*), not
 two a second apart with one SubType blank. With `/lh debug on` a line naming no listed currency logs
 `[Drop] currency line reason=unlisted` and writes nothing. Rows recorded under the hidden id before
 this fix stay: delete them from the row menu. Result: pass (owner-marked 2026-10-10)
@@ -1077,7 +1115,7 @@ Reputation rows (`Type = Reputation`) are written on both clients, appearance ro
 not ([debug.md](debug.md)). The design is `docs/superpowers/specs/2026-11-27-rep-appearance-capture-design.md`.
 
 **REP-1. A quest turn-in gives a Quest reputation row.** Client: both. Turn in a quest that rewards
-reputation → History shows a **Gain** row, Type **Reputation**, the faction's name in the Name column
+reputation → the Loot tab shows a **Gain** row, Type **Reputation**, the faction's name in the Name column
 (in the skin's info blue), its new standing in SubType (for example **Honored** or **Renown 12**),
 the amount gained, and Source **Quest**, CERTAIN. Hovering the row shows the faction and the amount.
 Fail: no row, a row per reward line, Source Other, or the whole standing as the amount. Result: owner reported pass (2026-12-25)
@@ -1093,7 +1131,7 @@ faction, and Insights' **Reputation By Faction** shows a Lost bar for it. With T
 losses off, the same loss writes no row (`[Drop] rep <id> reason=ledger-off`), and the gains still
 record. Fail: a loss recorded as a gain, or a loss row with the ledger off. Result: owner reported pass (2026-12-25)
 
-**REP-4. `/reload` and login write no reputation rows.** Client: both. Note the History row count,
+**REP-4. `/reload` and login write no reputation rows.** Client: both. Note the Loot row count,
 then `/reload`, and log out and back in → no new Reputation row appears, and the next real gain is
 one row of the right size (the baseline was reseeded, not read as a gain from zero). Fail: a row per
 faction at load, or a gain the size of the whole standing. Result: owner reported pass (2026-12-25)
@@ -1106,7 +1144,7 @@ next gain is a row (no burst of old changes). Fail: rows still written while off
 **REP-6. Collecting an appearance gives an Appearance row.** Client: Retail. Loot or buy an item
 whose look you have not collected and learn it → an **Appearance** Gain row named for the item, in
 its quality color, Type **Appearance**, SubType the item's own subtype, marked as a new look
-(the History CSV's `newLook` column reads `true`). Hovering it shows the item's tooltip. Learn a
+(the Loot CSV's `newLook` column reads `true`). Hovering it shows the item's tooltip. Learn a
 second source of a look you already own → a row with `newLook` blank. Fail: no row, a value on the
 row, or every row marked new. Result: owner reported pass (2026-12-25)
 
@@ -1122,7 +1160,7 @@ Appearance **Loss** row. Fail: rows while off, or no removal row. Result: owner 
 **REP-9. Insights and the CSV.** Client: both. With reputation rows (and on Retail appearance rows)
 in range, Insights ends with a **PROGRESS** divider holding **Reputation By Faction** (gain and loss
 bars per faction) and, on Retail, **Appearances Collected By Character**. A range with none of them
-shows no PROGRESS block. The History CSV carries `factionID, repType, rank, standing, sourceID,
+shows no PROGRESS block. The Loot CSV carries `factionID, repType, rank, standing, sourceID,
 appearanceID, newLook` after `to`, filled on these rows and blank on item rows; the Insights CSV
 carries `Reputation Gained`, `Reputation Lost` and `Appearances` rows. The Type filter offers
 **Reputation** (and on Retail **Appearance**) once such rows exist. Fail: the block shown with no
@@ -1131,7 +1169,7 @@ data, or an item row's progress columns filled. Result: owner reported pass (202
 ## History window
 
 **HIST-1. Toggle, show and hide.** `/lh toggle` twice, then `/lh show`, `/lh hide` → toggle flips,
-show and hide are explicit; the window opens on History, and the last tab used is remembered within
+show and hide are explicit; the window opens on the Loot tab, and the last tab used is remembered within
 the session. Result: pass (owner-marked 2026-10-10)
 
 **HIST-2. Esc closes the window and its menu.** Open **Character**, leave its menu open, press Esc
@@ -1204,9 +1242,9 @@ opens on that same press (two presses is a regression). Result: pass (owner-mark
 name in class color (a character with no class token shows the bare name); a selected multi-select
 row shows a tick and goes gold; no row shows an empty box. Result: pass (owner-marked 2026-10-10)
 
-**HIST-18. Save, Reset, Clear.** On History set a group, sort and filters including a **Bound**
-pick, **Save** → "History view saved as default."; change filters, **Clear** → back to the saved view
-and the current player; **Reset** → "History view reset to stock defaults." and the stock view (no
+**HIST-18. Save, Reset, Clear.** On the Loot tab set a group, sort and filters including a **Bound**
+pick, **Save** → "Loot view saved as default."; change filters, **Clear** → back to the saved view
+and the current player; **Reset** → "Loot view reset to stock defaults." and the stock view (no
 group, newest first, no filters), and the saved view is deleted: **Clear** now also lands on stock.
 Save again, `/reload` → the Bound pick survived. Result: pass (owner-marked 2026-10-10)
 
@@ -1233,11 +1271,11 @@ in place of the close mark means the library did not load (DEGRADED-11). Result:
 legend uses the same padlock tinted per state; the bottom-right grip is Blizzard's ChatFrame
 three-line hatch, as on the rest of the collection. Result: pass (owner-marked 2026-10-10)
 
-**HIST-24. The export modal.** Drag the History window away from the screen center. On History,
+**HIST-24. The export modal.** Drag the History window away from the screen center. On the Loot tab,
 click **Export** (right of filter row 2) → the modal opens centered on the History window, not the
-screen, and reads **Export History**; on Insights → **Export Insights**. Result: pass (owner-marked 2026-10-10)
+screen, and reads **Export Loot**; on Insights → **Export Insights**. Result: pass (owner-marked 2026-10-10)
 
-**HIST-25. History CSV.** Export **All Data** → the header `ts,date,time,char,classFile,itemID,currencyID,itemName,quality,qualityRaw,itemLevel,bound,vendorPrice,vendorPriceRaw,auctionPrice,auctionPriceRaw,value,valueRaw,auctionSource,itemType,itemSubType,quantity,source,zone,auc_auctionator_minbuyout,auc_tsm_dbmarket,auc_tsm_dbminbuyout,auc_tsm_dbregionmarketavg,auc_tsm_dbregionminbuyoutavg,auc_tsm_dbhistorical,auc_tsm_dbrecent,auc_tsm_dbregionhistorical,auc_tsm_dbregionsaleavg,auc_oribos_market,auc_oribos_region,wowheadLink,dir,kind,holder,from,to`
+**HIST-25. Loot CSV.** Export **All Data** → the header `ts,date,time,char,classFile,itemID,currencyID,itemName,quality,qualityRaw,itemLevel,bound,vendorPrice,vendorPriceRaw,auctionPrice,auctionPriceRaw,value,valueRaw,auctionSource,itemType,itemSubType,quantity,source,zone,auc_auctionator_minbuyout,auc_tsm_dbmarket,auc_tsm_dbminbuyout,auc_tsm_dbregionmarketavg,auc_tsm_dbregionminbuyoutavg,auc_tsm_dbhistorical,auc_tsm_dbrecent,auc_tsm_dbregionhistorical,auc_tsm_dbregionsaleavg,auc_oribos_market,auc_oribos_region,wowheadLink,dir,kind,holder,from,to`
 and one row per record: `date` DD-MMM-YYYY, `time` HH:MM; `quality` a label beside `qualityRaw`;
 prices as `Ng Ns Nc` beside copper `*Raw` (auction blank when no price is selectable); `value` the
 higher of the picked auction price and `vendorPrice`; `auctionSource` the provenance tag (e.g.
@@ -1259,14 +1297,14 @@ Character or currency Summary rows. Result: pass (owner-marked 2026-10-10)
 **HIST-27. All Data and Current View.** Apply a filter on each tab, export **Current View** from each →
 each CSV honors that tab's own filter; **All Data** covers the whole visible history. Result: pass (owner-marked 2026-10-10)
 
-**HIST-28. The copy window opens right.** History → Export → **Export to CSV** → the copy window opens
+**HIST-28. The copy window opens right.** Loot → Export → **Export to CSV** → the copy window opens
 centered on the History window, above the modal (visible underneath), CSV pre-selected; it looks as
 it always has (640x420, `FULLSCREEN` strata, dark backdrop, 10pt monospace). Result: pass (owner-marked 2026-10-10)
 
 **HIST-29. Copy and Esc.** `Ctrl+C`, paste into an editor → the whole CSV with line breaks; `Esc` →
 the copy window closes and the export modal stays open. Result: pass (owner-marked 2026-10-10)
 
-**HIST-30. One copy window.** Export from Insights after History → the same window is reused (a
+**HIST-30. One copy window.** Export from Insights after Loot → the same window is reused (a
 different modal title, no second frame). Result: pass (owner-marked 2026-10-10)
 
 **HIST-31. The copy window follows its anchor.** Drag the History window elsewhere and export → the
@@ -1305,31 +1343,31 @@ drag the grip down to the minimum width. Check each of these:
 
 Result: pass (owner-marked 2026-10-10)
 
-**HIST-36. Per-tab views (P11).** `/lh show`. On **History** pick a Quality, type `ore` in Search and
+**HIST-36. Per-tab views (P11).** `/lh show`. On **Loot** pick a Quality, type `ore` in Search and
 **Save**. Go to **Holdings** → the bar is Holdings' own: no Quality pick, Search empty. There, group by
 **Character**, click the **Total** header and **Save** → "Holdings view saved as default.". Change the
 group to None and sort by Name, **Clear** → the list regroups by Character, sorted by Total (the
 reported bug: Save, Reset and Clear did nothing here). **Reset** → None, sorted by Name, filters
-cleared, and Holdings' saved view is gone. Back on **History** → the Quality pick and `ore` are still there, the group is History's
+cleared, and Holdings' saved view is gone. Back on **Loot** → the Quality pick and `ore` are still there, the group is the Loot tab's
 own. On **Insights** and **Timeline** set something different again and switch round all four tabs
 → each comes back exactly as left, Character scope included. **Clear** on the Timeline → its Search
 and Date return to its saved view (stock if none) and the charted thing stays. `/reload`, `/lh show` → each tab opens on its own
 saved view (Insights and Timeline on stock if never saved). On a profile saved before this release,
 every tab first opens on the one view you had saved. Result: pass (owner-marked 2026-10-10)
 
-**HIST-37. The Search box's gold focus line (LibKa0s#52).** `/lh toggle`, then on **History**,
+**HIST-37. The Search box's gold focus line (LibKa0s#52).** `/lh toggle`, then on **Loot**,
 **Insights**, **Timeline** and **Holdings** click into the Search box → its outline lights gold while
 it has focus; press **Esc**, click in again and press **Enter** → each time focus leaves and the
 outline returns to the dropdowns' gray. Type a few letters → the `Search items…` hint hides while
 text is present and the view filters as before; clear the text → the hint comes back. The
 autocomplete list (AC-1) still opens under the box. Result: pass (owner-marked 2026-10-23)
 
-**HIST-38. The row menu closes with its window (LH-ZS, LOO-Z01).** `/lh show`, right-click a History
+**HIST-38. The row menu closes with its window (LH-ZS, LOO-Z01).** `/lh show`, right-click a Loot
 row so its menu opens, press **Esc** → the window and the menu both close. Click anywhere in the
 world → the click lands (nothing invisible eats it). Repeat with `/lh hide`, then with the Holdings
 tab's row menu. Result: pass (owner, 2026-10-24)
 
-**HIST-39. One press dismisses the row menu and acts (LH-ZS, LOO-Z02).** Right-click a History row,
+**HIST-39. One press dismisses the row menu and acts (LH-ZS, LOO-Z02).** Right-click a Loot row,
 then left-click the **Quality** dropdown → the row menu closes and the Quality menu opens on that
 same click. Right-click a row, then right-click a different row → the menu moves to the second row.
 Right-click a row and pick **Link to chat** → the action still runs. Open **Export** so its copy
@@ -1348,21 +1386,21 @@ History window, and the copy window opened from Export draws over both. Result: 
 
 **HIST-42. The row menu stays on screen (LH-ZS, LOO-Z08).** Drag the History window down until its
 last rows sit at the bottom edge of the screen and right-click the lowest row → the whole menu is on
-screen (pushed up if needed), on History and on Holdings. Result: pass (owner, 2026-10-24)
+screen (pushed up if needed), on the Loot tab and on Holdings. Result: pass (owner, 2026-10-24)
 
 **HIST-43. The window chrome follows the skin (LH-02; SK-LH-WINDOW, SK-01, SK-03).** On **Ka0s
 Default**, `/lh show` and open **Export** from the filter bar → both windows look exactly as before
 the skinning run: the dark window with its black edge and gray inner line, the gold title, the gray close mark (red under the pointer), the tabs on a dark backing
 (lighter on the active one), the gold active tab with its gold underline and gray idle tabs, the dropdowns and Search box, the four bar buttons (white words,
 gold under the pointer, each tooltip), the gray footer lines, and in Export the gold **Export
-History** title, the Data Set dropdown and **Export to CSV** with its spreadsheet mark. With both
+Loot** title, the Data Set dropdown and **Export to CSV** with its spreadsheet mark. With both
 windows open, pick **Obsidian** on Settings → General → **Skin** → with no reload, every one of
 those surfaces repaints in Obsidian's colors (the window, both titles, the close
 mark, the tabs and underline, the dropdowns and Search box, the bar buttons and their hover, the
 footer, the Export modal and its button); click another tab and back → the tabs keep the new colors.
 Walk the other seven skins (Azeroth, Glass, High Contrast, Ember, WoW Default, WoW Midnight, WoW
 Forever) the same way: the title stays centered, every word stays readable, nothing moves. Pick
-**Ka0s Default** again → the first look comes back exactly. The History table, Insights, Timeline and
+**Ka0s Default** again → the first look comes back exactly. The Loot table, Insights, Timeline and
 Holdings repaint in later items (LH-03, LH-04), so their look is not part of this check. (Amended by
 FS-LH-FIX, 2026-11-01: the tabs' backing is new on Ka0s Default, cause A1, and Export's title bar is
 30 high, cause L9. Amended by R4-SEP, 2026-11-03: the gray line under the title bar is gone in every
@@ -1370,7 +1408,7 @@ skin, and SKIN-49 checks it.) Fail: a
 surface that keeps the old skin until `/reload`, a
 changed look on Ka0s Default, or a Lua error. Result: Passed (owner, 2026-11-02)
 
-**HIST-44. The History table follows the skin (LH-03; SK-LH-TABLE, SK-06).** On **Ka0s Default**,
+**HIST-44. The Loot table follows the skin (LH-03; SK-LH-TABLE, SK-06).** On **Ka0s Default**,
 `/lh show` with some history (or `/lh test`) → the table looks exactly as before the skinning run:
 gold column labels, gold Bound lock and gold sort arrow, the faint stripe on every other row and the
 gold wash under the pointer, white-gray cell text, quality-colored item names, class-colored
@@ -1390,7 +1428,7 @@ until `/reload`, a changed look on Ka0s Default, or a Lua error. Result: Passed 
 
 **HIST-45. The mode strip sits directly under the title bar (AD-88-LH; preview-mode's *Where the strip
 sits*, standard v2.110.0, LibKa0s v1.105.0).** `/lh show`, then `/lh test` → the amber strip spans the
-window's full width directly under the title bar, above the History / Insights / Timeline / Holdings
+window's full width directly under the title bar, above the Loot / Insights / Timeline / Holdings
 tabs; the tabs, the filter bar and the table all move down by the strip's height, and nothing is
 covered (the first table row and the filter bar's controls are whole). Click each tab → every pane
 starts under the filter bar as before. Hover the strip → its `Test mode` tooltip as before;
@@ -1406,7 +1444,7 @@ v2.110.0).** `/lh show` → along the bottom edge the footer is a little taller 
 **no dark band**: the window's own background shows through, under a thin hairline across its top.
 The left line reads *Showing X of Y*, the right one *Database ~<size>*, both in the same muted gray,
 both vertically centered in the footer. The resize grip sits in the bottom-right corner, inside the
-footer, and the *Database* line ends clear of it. Scroll the History table to the bottom → the last
+footer, and the *Database* line ends clear of it. Scroll the Loot table to the bottom → the last
 row ends above the hairline, never under it; do the same on Holdings and Insights. Drag the grip →
 the window resizes as before (HIST-34), and the footer stays across the full width. Pick **Obsidian**
 and **Azeroth** → the hairline and both lines take each skin's colors with no reload. Run a
@@ -1480,7 +1518,7 @@ a part locked, or a mark that only updates after `/reload`. Result: owner report
 **HIST-52. A cut-off character name is named whole on hover (owner ruling F2, K101-FU-02).** Client:
 both. Run it on Retail and on WoW Forever. With a character whose name is long enough to be cut off
 (a long `Name-Realm` on Retail, a long "First Surname" on Forever; drag the window to its minimum
-width if none is), open History. Hover a **Character** cell whose name ends in "..." → a tooltip
+width if none is), open the Loot tab. Hover a **Character** cell whose name ends in "..." → a tooltip
 beside the window names the character whole; move to another column of the same row → the row's
 item tooltip, as before, and the row stays highlighted throughout. Shift-click and right-click the
 cut-off cell → the item links to chat and the row menu opens, as on any other cell. Hover a Character
@@ -1527,7 +1565,7 @@ mark that keeps its old face after a click, a blank or resized face, or a Lua er
 **HIST-56. Tooltips stay placed as they fill in, and close only for their own element (RV124A-LH;
 LibKa0s v1.124.0, Tooltip 2's PlaceOr, FollowGrowth and HideFor).** Client: both. Right after a
 `/reload` (so few items are cached), `/lh show` with the window near the bottom of the screen, hover
-History rows of items you have not looked at this session → each tooltip opens beside the window,
+Loot rows of items you have not looked at this session → each tooltip opens beside the window,
 level with the row, and when it grows as the item data arrives it stays on the screen (it moves up
 rather than running off the bottom). Do the same on the Holdings tab and on a farm list. On Insights,
 hover a chart bar and a legend chip → the tooltip opens where it did before and stays on the screen
@@ -1537,7 +1575,7 @@ Fail: a tooltip that runs off the screen, opens at the cursor or a corner, one l
 wrong row, another addon's or the bag's tooltip hidden by leaving one of ours, or a Lua error.
 Result: owner reported pass (2026-12-25)
 
-**HIST-57. The export modal is the library's, with a Format picker (LibKa0s#122, RV-LootHistory).** History → **Export** → the modal reads **Export History** with a **Data set** row (All Data, Current View) and a **Format** row offering **CSV** and **TSV** only; the button reads **Export to CSV** with its spreadsheet mark, and **Export to TSV** once TSV is picked. Export TSV → paste into a spreadsheet: one column per header, the same headers as the CSV, money in its own columns. Insights: History → **Export** → **Export Insights: History** (#54), Format offering **CSV**, **TSV**, **Markdown** and **Plain text**: paste Markdown into Discord → a table renders, with single `|` separators (the pipes survive the copy box); Plain text → the columns line up in a monospace paste. Reopen the modal → the last format is still picked. Lock the History window → the modal does not drag. Press Escape with a menu open → modal and menu both close. Do the same in combat → no error, no taint report (`/console taintLog 1`). Fail: a Format row missing, a History Markdown option, a TSV header unlike the CSV's, doubled pipes, or a Lua error.
+**HIST-57. The export modal is the library's, with a Format picker (LibKa0s#122, RV-LootHistory).** Loot → **Export** → the modal reads **Export Loot** with a **Data set** row (All Data, Current View) and a **Format** row offering **CSV** and **TSV** only; the button reads **Export to CSV** with its spreadsheet mark, and **Export to TSV** once TSV is picked. Export TSV → paste into a spreadsheet: one column per header, the same headers as the CSV, money in its own columns. Loot: Insights → **Export** → **Export Loot: Insights** (#54), Format offering **CSV**, **TSV**, **Markdown** and **Plain text**: paste Markdown into Discord → a table renders, with single `|` separators (the pipes survive the copy box); Plain text → the columns line up in a monospace paste. Reopen the modal → the last format is still picked. Lock the History window → the modal does not drag. Press Escape with a menu open → modal and menu both close. Do the same in combat → no error, no taint report (`/console taintLog 1`). Fail: a Format row missing, a Loot Markdown option, a TSV header unlike the CSV's, doubled pipes, or a Lua error.
 Result: pass (owner-marked 2026-12-16)
 
 **HIST-58. The Timeline exports its chart (LibKa0s#122, RV-LootHistory).** Timeline → pick Gold, range 30 d → **Export** is enabled → the modal reads **Export Timeline**, no Data set row, Format offering **CSV**, **TSV**, **Markdown** and **Plain text**. Export CSV → paste into a spreadsheet: a **Holdings over time** block (Date, one column per line in the legend, Total last, each with its Raw copper column) and a **Flows** block (Date, In, Out), money as `Ng Ns Nc`, no coin icons. Hide a character in the legend, export again → its column is gone. Pick Today → the Date column carries the time too. Turn ledger tracking off (Settings, Capture) → Export prints why in chat and opens nothing. Fail: a texture code (`|T`) in a cell, a hidden line exported, or a Lua error.
@@ -1546,7 +1584,7 @@ Result: owner reported pass (2026-12-25)
 **HIST-59. Holdings exports every group and thing (LibKa0s#122, RV-LootHistory).** Holdings → Group by Type, collapse one group, leave every thing closed → **Export** is enabled → the modal reads **Export Holdings**, Data set **Current View** and **Current View, per character**. Current View → CSV → a Group column first, one row per thing, the collapsed group's things included, AH price, Total and Value as `Ng Ns Nc` with their Raw copper. Per character → one row per thing and holder, with Holder, Count, Containers and Scanned. Group None → the Group column is gone. Fail: a collapsed group missing, a Group column ungrouped, coin icons, or a Lua error.
 Result: owner reported pass (2026-12-25)
 
-**HIST-60. The Farm tab exports its sessions and its insights (LibKa0s#122, RV-LootHistory).** Farm → Sessions, with a Character filter on and the list sorted by Total → **Export** is enabled → the modal reads **Export Farm**, Data set **All Data** and **Current View**. Current View → CSV → the rows the list shows, in its order, scrolled-off rows included: Date (with the time), Name, Character as Name-Realm, Zone, Active, Total and Gross/h as `Ng Ns Nc` beside integer Raw columns, and Best reading `best` on the starred rows. All Data → every saved session, the filter ignored, in the same order. Open the **Insights: Farm** tab (#54) → Export → the modal reads **Export Insights: Farm**, one data set, a book of **Summary**, **By zone**, **Top items** and **Money**. Fail: a coin icon or star glyph in a cell, a fractional Raw, a filtered All Data, or a Lua error.
+**HIST-60. The Farm tab exports its sessions and its insights (LibKa0s#122, RV-LootHistory).** Farm → Sessions, with a Character filter on and the list sorted by Total → **Export** is enabled → the modal reads **Export Farm**, Data set **All Data** and **Current View**. Current View → CSV → the rows the list shows, in its order, scrolled-off rows included: Date (with the time), Name, Character as Name-Realm, Zone, Active, Total and Gross/h as `Ng Ns Nc` beside integer Raw columns, and Best reading `best` on the starred rows. All Data → every saved session, the filter ignored, in the same order. Open the **Farm: Insights** tab (#54) → Export → the modal reads **Export Farm: Insights**, one data set, a book of **Summary**, **By zone**, **Top items** and **Money**. Fail: a coin icon or star glyph in a cell, a fractional Raw, a filtered All Data, or a Lua error.
 Result: pass (owner-marked 2026-12-16)
 
 **HIST-61. Six tabs: History Insights and Farm Insights (LH-54, LootHistory#54).** Client: both.
@@ -1623,11 +1661,11 @@ Result: pass (owner-marked 2026-12-16)
 
 **HIST-68. Holdings opens on Character: All (R9-LH1).** Client: both. `/reload`, `/lh show`, open the
 **Holdings** tab → **Character** reads "Character: All" and every holder's holdings are listed;
-**History** still reads "Character: Current". On Holdings pick one character → only theirs; switch to
-History and back → the pick is still there. **Clear** → "Character: All" again. Pick a character,
+**Loot** still reads "Character: Current". On Holdings pick one character → only theirs; switch to
+the Loot tab and back → the pick is still there. **Clear** → "Character: All" again. Pick a character,
 **Save**, then **Reset** → "Character: All", and `/reload` → Holdings opens on All (the scope is never
 saved with the view). Fail: Holdings opening on Current, Clear or Reset landing on Current, a pick lost
-on a tab switch, History opening on All, or a Lua error.
+on a tab switch, Loot opening on All, or a Lua error.
 Result: pass (owner-marked 2026-12-16)
 
 **HIST-69. A locked window's footer closes the grip's gap (R9-LH2).** Client: both. Open the History
@@ -1649,14 +1687,14 @@ Result: pass (owner-marked 2026-12-19)
 
 **HIST-71. The first open after login is quick (PL-R-LootHistory, the idle warm-up).** Client: both.
 On a character with a large history (thousands of rows), `/reload`, wait ten seconds out of combat,
-then `/lh debug on` and `/lh show` → the window opens with the History list filled, without a visible
+then `/lh debug on` and `/lh show` → the window opens with the Loot list filled, without a visible
 hitch; the debug console has a `[TIMING]` line `History window open (first): <N> ms`. Close it and
 `/lh show` again → a `History window show` line. Fail: a hitch you can feel on the first open, no
 `[TIMING]` line, an empty list, or a Lua error.
 Result: owner reported pass (2026-12-25)
 
 **HIST-72. Tab switches, sorts, groups and searches stay smooth on a large history (PL-R-LootHistory).**
-Client: both. With a large history, `/lh show`, then switch through every tab and back to History, click
+Client: both. With a large history, `/lh show`, then switch through every tab and back to the Loot tab, click
 the Qty header and the Date header, pick Group: Zone then Group: None, and type a word into Search one
 letter at a time → each switch, sort, group and keystroke repaints without a visible hitch, and the
 list, footer count and suggestions match what is typed (a suggestion list narrows as the word grows;
@@ -1665,10 +1703,10 @@ deleting a letter widens it again). With `/lh debug on` each tab switch writes a
 Lua error.
 Result: owner reported pass (2026-12-25)
 
-**HIST-73. Insights: History builds behind a loading line (PL-R-LootHistory).** Client: both. With more
+**HIST-73. Loot: Insights builds behind a loading line (PL-R-LootHistory).** Client: both. With more
 than 4,000 rows in the history (the read walks every row and filters each, so the size of the whole
 history decides, not the rows the filter keeps), `/reload`, `/lh show`, pick 
-Insights: History → the pane shows **Reading N of M rows...** for a moment, the count climbing, then
+Loot: Insights → the pane shows **Reading N of M rows...** for a moment, the count climbing, then
 the cards and charts paint once, whole. Switch away and back → the totals paint at once, no loading line.
 Change the Character filter → it reads again, behind the loading line again on a history over 4,000
 rows, however few rows the new filter keeps. Drag another price source to the top of General → AH
@@ -1677,7 +1715,7 @@ values that keep the old price source, the loading line left on screen, or a Lua
 Result: owner reported pass (2026-12-25)
 
 **HIST-74. Loot while the window is open, in and out of combat (PL-R-LootHistory).** Client: both.
-`/lh show` on History (Date sort, no group), then loot a few items out of combat → each lands at the
+`/lh show` on the Loot tab (Date sort, no group), then loot a few items out of combat → each lands at the
 top at once, the footer count rising. Sort by Qty, pull a mob and loot it in combat → the list may hold
 until the fight ends, then shows the new rows within a moment of leaving combat. Fail: a new row missing
 after the fight, rows out of order, a hitch on the loot, or a Lua error.
@@ -1703,7 +1741,7 @@ ending they appear (a `[Prune]` line needs a retention other than Always). `/lh 
 tab switches timed this session. Fail: the login work running mid-fight, never running, or a Lua error.
 Result: owner reported pass (2026-12-25)
 
-**HIST-78. The Search box's clear mark (PL-R-LootHistory).** Client: both. `/lh show` on History, the
+**HIST-78. The Search box's clear mark (PL-R-LootHistory).** Client: both. `/lh show` on the Loot tab, the
 bar's Search box empty → no **x** in the box. Type a word → a small **x** shows at the box's right end,
 clear of the text and of the suggestion list, and the table narrows to the word. Click the **x** → the
 box empties, the **x** goes, and the table and footer count widen back at once. Type a word, pick
@@ -1712,8 +1750,8 @@ tab's view (the bar's Clear still resets the whole view). Fail: an **x** on an e
 the text or the suggestions, a click that leaves the table filtered, a missing **Clear**, or a Lua error.
 Result: owner reported pass (2026-12-25)
 
-**HIST-79. The History export gathers and writes in steps (LibKa0s#159, IR-R-LootHistory).** Client:
-both, run on each. With a few thousand rows, `/lh show` → History → **Export** →
+**HIST-79. The Loot export gathers and writes in steps (LibKa0s#159, IR-R-LootHistory).** Client:
+both, run on each. With a few thousand rows, `/lh show` → Loot → **Export** →
 Data set **All Data**, Format CSV → click **Export to CSV** → the button reads *Preparing... N% (click
 to cancel)* with N rising, the game keeps drawing frames, and the copy window opens with the CSV; its
 first line is the header and its row count matches the footer. Do it again and click the button
@@ -1723,11 +1761,12 @@ Preparing label that never ends, a copy window after a cancel, or a Lua error.
 Result: owner reported pass (2026-12-25)
 
 **HIST-80. One Insights tab with sub headers.** Client: both. `/lh show`, click **Insights**, then
-**Farm** under it, then the History tab, then **Insights** again. **Expected:** the tabs read History,
-Insights, Timeline, Holdings, Farm; under Insights two smaller buttons, History and Farm, sit on their
+**Farm** under it, then the Loot tab, then **Insights** again. **Expected:** the tabs read Loot,
+Insights, Timeline, Holdings, Farm; under Insights two smaller buttons, Loot and Farm, sit on their
 own row above the filters; coming back opens Farm. A view saved before the update on either page is still
-there. **Export** on them reads **Export Insights: History** and **Export Insights: Farm**. Fold and
+there. **Export** on them reads **Export Loot: Insights** and **Export Farm: Insights**. Fold and
 unfold the window: the row goes and comes back. Test mode: the strip pushes the whole row down. Result: pass (owner-marked 2026-12-29)
+Superseded on 2027-01-01 by HIST-85: each tab has its own Insights page.
 
 **HIST-81. Export says when the data is a sample.** Client: both. `/lh test`, open Export on any page, press an
 export button. **Expected:** the amber test strip sits under the title bar of the export dialog and the copy
@@ -1738,6 +1777,12 @@ strip is cyan. Result: pass (owner-marked 2026-12-29)
 **Expected:** the dialog is larger by both, keeps its center while you move either slider, and the copy window
 follows Tool window scale only. Result: pass (owner-marked 2026-12-29)
 
+**HIST-83. Insights is the last tab.** Client: both. `/lh show`. **Expected:** the tabs read Loot, Timeline,
+Holdings, Gold, Farm, Insights. Click each: the underline and the page follow the tab. Narrow the window to its
+minimum: no label is cut off or overlaps. This replaces the order HIST-80 names.
+Result: pass (the owner's word, 2027-01-01)
+Superseded by HIST-85 the same day: the tabs are Loot, Gold and Farm.
+
 **FB-1. The filter bar fills the window (P6).** `/lh show`, drag the grip down to the minimum width
 → both filter rows end the same distance in from the right border as they start from the left
 (about 6 px), with **Export** and **Clear** flush to that margin. Drag the window wider, then
@@ -1746,26 +1791,42 @@ keep the same right margin as the left at every width, **Group** stays exactly o
 **Direction** over **Bound**, and **Save / Reset / Clear** over **Export**. Open a dropdown's menu,
 then drag the grip → the menu closes rather than hanging off a moved control. Result: pass (owner-marked 2026-10-10)
 
-**AC-1. Search autocomplete on every tab (P9).** On each of **History**, **Insights**, **Timeline**
+**AC-1. Search autocomplete on every tab (P9).** On each of **Loot**, **Insights**, **Timeline**
 and **Holdings**, type a few letters of something you hold or looted into Search → a list opens
 directly under the box, exactly as wide as it, in the same gray border (the two outlines read as one),
-each name in its quality color, at most eight rows. History and Insights offer item and currency
+each name in its quality color, at most eight rows. Loot and Insights offer item and currency
 names from the rows the other filters show (the sample under `/lh test`), never Gold; Holdings
 offers what it lists, Gold included; Timeline offers things with **Gold** first when "gol" is typed.
 **Keys:** Down / Up move the highlight, Enter picks it, Esc closes the list and keeps what you typed,
-Tab picks the highlighted or first row, and focus never leaves the box. **Pick:** on History,
+Tab picks the highlighted or first row, and focus never leaves the box. **Pick:** on Loot,
 Insights and Holdings, Search reads exactly the picked name and the view filters to it; on Timeline,
 the chart switches to the thing and Search keeps its name. **Close:** click a table row, the chart,
 or another tab while the list is open → the list closes (if a row click leaves it open, note it: the
 host then needs to clear focus on its own clicks). Drag the window grip wider and narrower with the
 list open → it stays under the box at the box's width. Result: pass (owner-marked 2026-10-10)
 
+**HIST-84. The History tab is called Loot (the owner, 2027-01-01).** Client: both. Save a view on the first tab on the
+old build, update, then `/lh show`. **Expected:** the tabs read Loot, Timeline, Holdings, Gold, Farm, Insights, and under
+Insights: Loot, Farm, Gold. The saved view and its filters are as you left them. **Save** says "Loot view saved as
+default."; **Export** opens **Export Loot**, and **Export Insights: Loot** from Insights. **Gold** still has its own
+**History** page, and the window and its settings are still the History window. **Fail:** a tab still called History
+outside Gold, a saved view that is gone, or a label that does not fit its button. Result: pass (the owner's word, 2027-01-01) Superseded by HIST-85 the same day.
+
+**HIST-85. Three tabs, each with its pages (the owner, 2027-01-01).** Client: both. Save a view on the loot table on the
+old build, update, then `/lh show` and open every page; narrow the window to its smallest. **Expected:** the tabs read
+Loot, Gold and Farm. Under Loot: Browser, Timeline, Holdings, Insights; under Gold: Summary, Income & Expenses, Timeline,
+Insights; under Farm: Sessions, Insights. Coming back to a tab opens the page you left it on. The saved view and every
+page's filters are as you left them, and nothing overlaps at the smallest size. **Save** on the loot table says "Loot:
+Browser view saved as default."; **Export** opens **Export Loot: Browser**. `/lh gold timeline` opens Gold: Timeline, and so
+does the old `/lh gold history`. **Fail:** a page missing or under the wrong tab, a saved view that is gone, a label that does
+not fit its button, or Gold's controls drawn over its page buttons. Result: pass (the owner's word, 2027-01-01)
+
 ## Insights
 
 Open `/lh show` → **Insights** on a history spanning several days with currency loot (or `/lh test`).
 
 **INS-1. Insights' own filter scopes everything.** Change the Date dropdown, a column filter and the
-search on Insights → every card and chart re-scopes live; switch to History → it keeps its own,
+search on Insights → every card and chart re-scopes live; switch to the Loot tab → it keeps its own,
 unchanged slice, and back on Insights the slice you set is still there; a filter matching nothing
 hides the charts cleanly. Insights has no range selector of its own.
 Result: pass (owner-marked 2026-10-10)
@@ -1779,8 +1840,8 @@ the size of records; a long value stays on one line, shrinking to fit, never wra
 Result: pass (owner-marked 2026-10-10)
 
 **INS-4. Coin glyphs.** Look at a money string on Insights (the value card, richest drop, Value By
-Source), then at a Vendor or AH price cell on History → the Insights gold, silver and copper icons
-are smaller: a fixed 10 px, about 25% under the client's default of about 14 px, which the History
+Source), then at a Vendor or AH price cell on the Loot tab → the Insights gold, silver and copper icons
+are smaller: a fixed 10 px, about 25% under the client's default of about 14 px, which the Loot
 price cells use. The size does not follow the text: on a KPI card the coins sit well below the
 digits' height, and on a Value By Source row they are about as tall as the text. Result: pass (owner-marked 2026-10-10)
 
@@ -1891,51 +1952,51 @@ included. Fail: a card, bar or strip that keeps the old skin until `/reload`, a 
 Ka0s Default, or a Lua error. Result:
 
 **INS-26. The KPI cards look like the Farm Session boxes.** Client: both, run on each. `/lh show` →
-**Insights: History** with real history (or `/lh test`), the Farm Session panel open beside it → every
+**Loot: Insights** with real history (or `/lh test`), the Farm Session panel open beside it → every
 card has its small gray label on top and its larger white figure under it, centered, as the Vendor
 value and Auction value boxes do; gained, lost and net keep their green and red; the cards are the
 size they were. Narrow the window to its minimum → a long value (value, richest drop, date range,
 busiest day) shrinks to fit and stays centered under its label, never touching it. Switch skins with
 the tab open → the boxes, labels and figures follow with no reload. Fail: a gold figure, a figure over
 its label, the two overlapping, or a card that keeps the old skin.
-Result (Retail):
-Result (WoW Forever):
+Result (Retail): pass (the owner's word, 2027-01-01)
+Result (WoW Forever): pass (the owner's word, 2027-01-01)
 
 **INS-27. Insights opened in combat says why it waits.** Client: both, run on each. With several thousand
-rows of history, `/reload`, start a fight and open **Insights: History** in it → under the empty cards one
+rows of history, `/reload`, start a fight and open **Loot: Insights** in it → under the empty cards one
 line reads "Paused while you are in combat. Your totals show when the fight ends." Resize the window →
 still that line alone. End the fight → the totals come within a second or two. Then `/reload`, open the
 tab out of combat and pull at once → the same line if the read was still going, and the totals after.
 Change a filter during a fight → the old figures go and the line shows. Fail: "Reading 0 of ..." standing
 still, "No loot in this range." while it waits, two lines over each other, or totals that never come.
-Result (Retail):
-Result (WoW Forever):
+Result (Retail): pass (the owner's word, 2027-01-01)
+Result (WoW Forever): pass (the owner's word, 2027-01-01)
 
 **INS-28. The bars reach close to their names and numbers (LibKa0s v1.145.0).** Client: both, run on each.
-Open **Insights: History** with loot recorded (or test mode) → in every section the bars start a small gap
+Open **Loot: Insights** with loot recorded (or test mode) → in every section the bars start a small gap
 after the longest name and end a small gap before the numbers, all bars of a section start and end level, and
 a legend stands under its section's bars. Change the skin → the same at once. Fail: a wide empty strip beside
 the numbers, text over a bar, or a name newly cut with "…".
-Result (Retail):
-Result (WoW Forever):
+Result (Retail): pass (the owner's word, 2027-01-01)
+Result (WoW Forever): pass (the owner's word, 2027-01-01)
 
-**INS-29. When you loot (LH-12, LibKa0s#169).** Client: both. **Insights > History**, scroll to **When you loot**, right
+**INS-29. When you loot (LH-12, LibKa0s#169).** Client: both. **Loot > Insights**, scroll to **When you loot**, right
 after **Loot By Weekday**. **Expected:** seven rows, Monday to Sunday, and 24 columns; empty hours look like an empty
 bar, busy ones go from green through yellow to red; hovering a square, a day or an hour gives its count;
 changing the Character filter changes the map. Change the skin → the map recolors at once. Fail: a square with no
 hover, a map that ignores a filter, or a Lua error. Result: pass (owner-marked 2026-12-29)
 
-**INS-30. Insights: Gold.** Client: both. **Insights > Gold**. **Expected:** Period, Character and Export share the row
+**INS-30. Gold: Insights.** Client: both. **Gold > Insights**. **Expected:** Period, Character and Export share the row
 with the three buttons; five cards, then where gold comes from and goes, profit by character, average by weekday and
 **When you earn gold**, all with coin icons; Today hides the weekday chart; moving gold to an alt changes nothing. The
 Gold tab's own period does not change. Result: pass (owner-marked 2026-12-29)
 
-**INS-31. A large sum on a money bar is not cut (R2-LH, LibKa0s#178).** Client: both. **Insights > History** on a range
+**INS-31. A large sum on a money bar is not cut (R2-LH, LibKa0s#178).** Client: both. **Loot > Insights** on a range
 with a lot of vendor value (or `/lh test`), then read **Value By Source**, its **× Character** chart and **Gains Vs Losses
-By Character**; then **Insights > Gold** on All time. **Expected:** every amount shows its gold, silver and copper with
+By Character**; then **Gold > Insights** on All time. **Expected:** every amount shows its gold, silver and copper with
 their coins on one line, also past 10,000 gold; the bars start and end level, and the legend stands under them. The
 count charts (Loot By Source, By Quality) look as before. Repeat at the window's smallest size. **Fail:** an amount cut
-with "…", wrapped, or drawn over a bar. Result:
+with "…", wrapped, or drawn over a bar. Result: pass (the owner's word, 2027-01-01)
 
 ## Filter lists
 
@@ -1950,7 +2011,7 @@ on one list only; adding it here takes it off the other.* Leave for another tab 
 sub-tab; `/reload` → back on Blacklist. (Procedure amended by LH-LY, 2026-10-24, item 020: tab
 position, sub-tab name, Clear all… placement and the closing sentences.) Result: pass (owner, 2026-10-24)
 
-**FILT-2. Blacklist from a row.** In History, right-click a row → **Blacklist item** → the chat line
+**FILT-2. Blacklist from a row.** On the Loot tab, right-click a row → **Blacklist item** → the chat line
 `Manage in Settings > General > Filters > Blacklist.` ("blacklisted …"), a gold-bordered popup, and the
 row stays in the table. **Blacklist currency** on a currency row names **> Currency blacklist.**
 (Procedure amended by LH-LY, 2026-10-24, item 020: ASCII " > " and the renamed sub-tab.) Result: pass (owner, 2026-10-24)
@@ -1990,7 +2051,7 @@ with the ranks still listed. Same with two ranks only in your bags and never loo
 **FILT-12. Typing after an arrow submits the text.** Arrow to a row, type another letter and press
 Enter at once → the typed text is submitted, not the earlier highlight. Result: pass (owner-marked 2026-10-10)
 
-**FILT-13. History and list items resolve by name.** Type the name of an item not carried this
+**FILT-13. Loot and list items resolve by name.** Type the name of an item not carried this
 session but in your history or on the Whitelist → it resolves and adds. Result: pass (owner-marked 2026-10-10)
 
 **FILT-14. Unknown names and garbage.** Type an item name that no bag, history or list knows, then
@@ -2016,7 +2077,7 @@ browser's filter dropdowns offer no blacklist or whitelist option. Result: pass 
 **FILT-18. Refresh is instant.** With a dozen or more Blacklist ids, click away from Filters and back
 several times, and between its three sub-tabs → no stutter or freeze. Result: pass (owner-marked 2026-10-10)
 
-**FILT-19. An off-screen add repaints once.** With the panel closed, blacklist a row from History, then
+**FILT-19. An off-screen add repaints once.** With the panel closed, blacklist a row from the Loot tab, then
 open Filters → the new id is there. Result: pass (owner-marked 2026-10-10)
 
 **FILT-20. Two to a line.** With six or more Blacklist ids and two or more currencies → each list reads
@@ -2299,6 +2360,54 @@ close fades it out. Settings → General → **Window** → **Fade windows and d
 at once. Fail: a library window that ignores the Window tab, or a Lua error.
 Result: pass (owner-marked 2026-12-16)
 
+**DIAG-35. A mail's subject stays private (DC-1).** Client: both. `/lh debug on`, then take an item from a
+mail another player sent and one from auction house mail → two `[Mail] mail-take` lines: the player's one
+ends `sender=<name> -> MAIL` with no subject, the auction house one carries `subject=<text> -> AH`.
+Fail: the words another player wrote anywhere in the console.
+Result: pass (the owner's word, 2027-01-01)
+
+**DIAG-36. The scan line says what it wrote and what it refused (DC-3).** Client: both. `/lh debug on`,
+**Record gold** off, then sell an item to a vendor → one `[Holdings] flush: 1 holder(s) changed; rows: OUT
+<item id> x1 SELL; refused: gold +<copper> (recordGold off)` line. Turn the setting on again, sell another → the gold
+is named under `rows:`. Stand still for a minute → no more `[Holdings]` lines.
+Result: pass (the owner's word, 2027-01-01)
+
+**DIAG-37. Forget this character leaves a line (DC-4).** Client: both. `/lh debug on`, History window →
+Holdings → right-click an old character → **Forget this character** and confirm → one `[Data] forgot
+<name>: holdings yes, <n> day cells` line. Fail: no line, or a character name you did not pick.
+Result: pass (the owner's word, 2027-01-01)
+
+**DIAG-38. A wait names what it waits for (DC-6).** Client: both. `/lh debug on`, start a fight and loot or
+use an item in it, end the fight → `[Holdings] scan held: combat` once during the fight and `held scan ran after
+<n> s (combat)` once after it. Pull several more times without gaining anything → no line per pull. `/reload`
+in a fight with logging turned on at once → each `held: combat` line has its closing line after the fight.
+Result: pass (the owner's word, 2027-01-01)
+
+**DIAG-39. An empty page says why (DC-5, DC-12).** Client: both. `/lh debug on`, open the History window and step
+through Timeline, Holdings, the three Gold pages, Gold: Insights and Farm → one `[UI]` summary each, such as `gold
+history: 12 days, period month, character all`. Resize the window over Holdings → no more lines. Turn **Record gold**
+off and open Gold again → `gold summary: empty (gold recording off)`.
+Result: pass (the owner's word, 2027-01-01)
+
+**DIAG-40. The filters are named (DC-9).** Client: both. With logging on, pick a source and type a search on the Loot tab →
+the `[Table]` line ends `filters=search,source`. `/lh diagnostics` → `browser: tab Loot, range …, filters search set,
+source=…`. Fail: the text you typed anywhere in the console.
+Result: pass (the owner's word, 2027-01-01)
+
+**DIAG-41. A list setting shows its value (DC-7).** Client: both. With logging on, Settings → General → **Capture** → **Record data from** →
+untick a source → `[Set] settings.excludedSources = {MAIL}` with the source you picked. Fail: `table: 0x…`.
+Result: pass (the owner's word, 2027-01-01)
+
+**DIAG-42. The pickers and the missing toast (DC-10, DC-11).** Client: both. With logging on, `/lh skin`, then close it →
+`[UI] skin picker shown (by command)` and `skin picker closed`. Raise the Loot toasts' minimum quality to Epic and
+loot a common item → `[Feed] no toast for ITEM <id>: loot quality`, plus each other type that is on with its reason.
+Result: pass (the owner's word, 2027-01-01)
+
+**DIAG-43. The report's ledger and toast sections (DC-8).** Client: both. `/lh diagnostics` → `ledger: on, gold on, scan
+waiting=…; <n> holders, <n> partial`, `toasts: <n> of 3 types on (…)`, `history: by kind`, `history: by direction`, and
+each `tail:` row names its kind, direction and holder.
+Result: pass (the owner's word, 2027-01-01)
+
 ## Ledger and holdings
 
 The timeline ledger's Phase 1 (spec `docs/superpowers/specs/2026-10-06-timeline-ledger-design.md`).
@@ -2335,7 +2444,7 @@ one popup with the reset recommendation, showing your record count. Run all four
 saved copy each time. **Keep history** → prints `keeping your loot history.` and never asks again.
 **Esc** → closes without a choice and asks again at the next login. **Export first** → opens the
 window's export box; closing it shows the popup again. **Reset history** → asks `Delete N loot
-records permanently?`; **Yes** empties History (`/lh purge` would find nothing) and prints `history
+records permanently?`; **Yes** empties the Loot tab (`/lh purge` would find nothing) and prints `history
 reset; the ledger starts now.`, and the Holdings tab still lists everything it held. A character
 already on schema 11 gets no popup. Result: pass (owner-marked 2026-10-10)
 
@@ -2367,7 +2476,7 @@ listed, and check each of these:
 - The header row reads exactly `Name · iLvl · Quality · Type · SubType · AH price · Total · Value`,
   gold, one line each, over the right columns. **No other text sits in the header row.**
 - **No stray text after the Timeline (P5); closed 2026-10-07, not an addon bug.** The owner saw
-  faint green text (`Cou…`, `Coun… <Tr…`) over the Holdings header near **Total** and over History
+  faint green text (`Cou…`, `Coun… <Tr…`) over the Holdings header near **Total** and over Loot
   rows (under Item on a Gain row, and near Source), at different places on the two tabs. **Confirmed
   cause (2026-10-07):** the owner toggled nameplates and the text went with them, so it was world UI
   (nameplates and their names and guild tags) showing through the translucent window, which also
@@ -2375,9 +2484,9 @@ listed, and check each of these:
   needed. The headless guard stays as a regression check: `tests/region_trace.lua` records the
   parent each frame, FontString, Texture and Line is given when it is created, and with the pane
   hidden none of the Timeline tab's or the Insights chart layout's regions reads as visible (the
-  Timeline case visits Timeline, then History, then Holdings). To check: open the **Timeline**,
+  Timeline case visits Timeline, then the Loot tab, then Holdings). To check: open the **Timeline**,
   chart Gold, type in Search so the suggestion list opens, hover the chart, then switch to
-  **History** and to **Holdings**, and do the same from **Insights**. Neither tab shows any text
+  **Loot** and to **Holdings**, and do the same from **Insights**. Neither tab shows any text
   that is not its own. Text that moves with the camera, or goes away when nameplates are toggled
   off, is the world showing through the window, not a failure; anything else, hover it with
   `/fstack` and record the frame path.
@@ -2400,7 +2509,7 @@ disable` (or untick it in the AddOns list) and deposit or withdraw a few known i
 from another PC that has no copy of this SavedVariables file. Turn the addon back on, `/reload`, and
 visit a banker. Check each of these:
 
-- History gets `UNTRACKED` rows for **exactly** the difference: one IN or OUT per item that changed,
+- The Loot tab gets `UNTRACKED` rows for **exactly** the difference: one IN or OUT per item that changed,
   each with the changed count, on the character for the bank and on **Warband** for the tab. No row
   is a MOVE (⇄), and no row has a guessed reason such as Vendor or Loot.
 - Deposit one more item in the same visit → one MOVE row (bags → bank), not `UNTRACKED`.
@@ -2414,7 +2523,7 @@ bank before depositing, and record what a quick deposit shows if you test it.
 
 Result: pass (owner-marked 2026-10-10)
 
-**LED-11. History Direction column (P5).** Open History with the Direction dropdown on **All** so
+**LED-11. Loot Direction column (P5).** Open the Loot tab with the Direction dropdown on **All** so
 gains, losses and transfers all show. Check each of these:
 
 - The column header reads **Direction**, and the column is wide enough that `Transfer` is not cut off.
@@ -2431,7 +2540,7 @@ which the mono face draws; it was ⇄, a box.) Result: Owner reported pass, 2026
 
 **LED-13. Holdings follows the skin (LH-04; SK-LH-INSIGHTS, SK-03).** On **Ka0s Default**, `/lh
 show` → **Holdings** with gold on two characters and the Warband (or `/lh test`) → it looks exactly
-as before the skinning run, with the History table's faint header band behind the labels (new here
+as before the skinning run, with the Loot table's faint header band behind the labels (new here
 with FS-LH-FIX, cause A1): gold column labels and sort arrow, the faint stripe and the gold hover,
 white cells, quality-colored names, a character's holder line in its class color and the Warband's in
 its light blue, totals and fresh ages light gray, a day-old age dark gray, the gray container split,
@@ -2441,8 +2550,8 @@ so rows come back from the pool → none keeps the old stripe or hover. Pick **K
 the first look comes back exactly. Fail: a row or arrow that keeps the old skin until `/reload`, a
 changed look on Ka0s Default, or a Lua error. Result: Passed (owner, 2026-11-02)
 
-**LED-12. History's Qty column and tooltips, with no gold (P5; reworded for #60).** With **Record gold**
-ticked, loot an item, a currency and some money, then open History.
+**LED-12. The Loot tab's Qty column and tooltips, with no gold (P5; reworded for #60).** With **Record gold**
+ticked, loot an item, a currency and some money, then open the Loot tab.
 
 - The item and the currency are listed and the money is not (single gold gains are in **Export** →
   **All Data**).
@@ -2502,14 +2611,14 @@ Result: pass (owner-marked 2026-12-16)
 ## Ledger capture (timeline ledger Phase 2)
 
 The timeline ledger's Phase 2 (spec `docs/superpowers/specs/2026-10-06-timeline-ledger-design.md`):
-every gain, loss and transfer written as History rows. Run on the live account with **Track holdings
-and losses** and **Record gold** ticked, History's Direction filter set to **All** (Direction
+every gain, loss and transfer written as Loot rows. Run on the live account with **Track holdings
+and losses** and **Record gold** ticked, the Loot tab's Direction filter set to **All** (Direction
 dropdown, row 1 of the filter bar) so transfers show, and Quality left on its default. A move inside
 one holder is one `⇄` row; since Phase 7 a move between two holders is a loss on the sender and a
 gain on the receiver under the action's reason (TR-1 to TR-3). **Bracketed lines are API facts the headless suite could not verify**:
 when one fails, the fix is a Compat or mock correction in a follow-up commit, and the check is
 re-run. Phase 2 is signed off only when all of LED-P2-01 to LED-P2-24 are recorded. Since #60 the
-History list leaves gold out: read every gold row these checks name in **Export** → **All Data**.
+Loot list leaves gold out: read every gold row these checks name in **Export** → **All Data**.
 
 **LED-P2-01. Bank deposit and withdraw.** At a banker, deposit a stack from your bags, then withdraw
 half of it → only `⇄` rows (Direction filter, Transfers), `Bags` to `Bank` and back; no gain or loss
@@ -2525,7 +2634,7 @@ row chat-claimed), and the buyback as gold `OUT BUY`. [`RepairAllItems` and `Buy
 hookable globals on 12.x.] Result: pass (owner-marked 2026-10-08; not every scenario was exercised).
 
 **LED-P2-04. Loot.** Kill a mob that drops gold and two items, one of them gray → one claimed row per
-item and one claimed gold row, `source=KILL`. The gray item appears in History only after Quality →
+item and one claimed gold row, `source=KILL`. The gray item appears on the Loot tab only after Quality →
 Poor is selected (the minimum-quality view floor). [`CHAT_MSG_MONEY` arrives as "You loot ..." built
 from `GOLD_AMOUNT` / `SILVER_AMOUNT` / `COPPER_AMOUNT`.] Result: pass (owner-marked 2026-10-08; not every scenario was exercised).
 
@@ -2585,7 +2694,7 @@ if they do not.] Result: pass (owner-marked 2026-10-08; not every scenario was e
 **LED-P2-16. Resume drift.** `/lh disable`, loot something, `/lh enable` → the loot appears as
 `UNTRACKED` about one second after enabling. Result: pass (owner-marked 2026-10-08; not every scenario was exercised).
 
-**LED-P2-17. History display.** The glyphs ▲ ▼ ↔ render (no boxes) in the mono face, colored (green,
+**LED-P2-17. Loot display.** The glyphs ▲ ▼ ↔ render (no boxes) in the mono face, colored (green,
 red, gray); Qty reads `+3` / `-3`; gold rows show in pale gold; the Direction filter defaults to Gains +
 Losses; ticking **Show transfers by default** then **Clear** includes transfers; Group by Direction and
 by Holder both work. [JetBrains Mono carries U+2194; the Transfer glyph was U+21C4 until LH-02 of the
@@ -2596,7 +2705,7 @@ vs losses by reason / character / kind" charts above LOOT. Under the default Dir
 Transfers card reads 0 (tick Transfers to count them). With kept history and a range before the
 upgrade date, the yellow pre-ledger caveat line shows. Result: pass (owner-marked 2026-10-08; not every scenario was exercised).
 
-**LED-P2-19. Exports.** The History CSV ends `...,wowheadLink,dir,kind,holder,from,to`; legacy rows
+**LED-P2-19. Exports.** The Loot CSV ends `...,wowheadLink,dir,kind,holder,from,to`; legacy rows
 read `IN,ITEM,<char>,,`; the Insights CSV ends with `Ledger` sections when losses are in range.
 Result: pass (owner-marked 2026-10-08; not every scenario was exercised).
 
@@ -2621,11 +2730,11 @@ hookable global.] Result: pass (owner-marked 2026-10-08; not every scenario was 
 
 Owner decision 2026-10-06: a move between two **different** holders is a loss on the sender and a
 gain on the receiver, each under the action's reason; a move inside one holder stays one `⇄` row.
-History's **Character** column names the row's holder (the Warband reads **Warband**), and the
+The Loot tab's **Character** column names the row's holder (the Warband reads **Warband**), and the
 Character filter matches it. Same setup as above (Direction **All**).
 
 **TR-1. Warband withdraw, gold and an item.** Client: Retail. At a banker, withdraw some gold and one item stack from
-the warband bank → exactly two rows for each (the item's in History, the gold's in an All Data export, #60): a `▼ Loss` on **Warband** and a `▲ Gain` on the
+the warband bank → exactly two rows for each (the item's on the Loot tab, the gold's in an All Data export, #60): a `▼ Loss` on **Warband** and a `▲ Gain` on the
 character, both reason **Warband Withdraw**, same quantity; no `⇄ Transfer` row. With the Character
 filter on **Character: Current** only the gains show; pick **Warband** and only the losses show.
 Insights → Gains Vs Losses By Reason has a **Warband Withdraw** row with both sides. Result: pass (owner-marked 2026-12-29)
@@ -2654,7 +2763,7 @@ or a question mark where an icon should be, a header that reads *Ka0s Loot Histo
 wrong color, or a Total that does not add up. Result: owner reported pass (2026-12-25)
 
 **TIP-2. An item only this character holds.** Client: both. Hover an item no alt holds → one holder
-line and no Total line (the default **Show the Total only with 2 or more holders**). Fail: a Total
+line and no Total line (the default **Show a Total only for 2 or more holders**). Fail: a Total
 line. Result: owner reported pass (2026-12-25)
 
 **TIP-3. Currencies.** Client: both. Hover a character currency in the Currency tab → one line per
@@ -2676,14 +2785,14 @@ read today shows no age. Untick it. Fail: an age while the row is off, an age on
 none on the old bank, or a faded icon at a line's end. Result: owner reported pass (2026-12-25)
 
 **TIP-6. The General tab's switches.** Client: both. On Tooltip → General, the lead switch **Show
-holdings in item and currency tooltips** sits alone at the top with no heading; under **Lines** come
-**Show the per-container breakdown** | **Include the Warband** (WoW Forever: **Include the Account**),
-**Show the Total line** | **Show the Total only with 2 or more holders**, then **Show the "open in Loot
-History" hint**; under **Display** come **Only while holding** | **Separator line**, then **Header size
+holdings in tooltips** sits alone at the top with no heading; under **Lines** come
+**Show the per-container breakdown** | **Show the Warband** (WoW Forever: **Show the Account**),
+**Show the Total line** | **Show a Total only for 2 or more holders**, then **Show the "open in Loot
+History" hint**; under **Display** come **Only while holding** | **Show the separator line**, then **Header size
 increase (px, 0 = same)**. Each heading shows once. Untick the lead switch → no block anywhere; tick
-it. Untick **Show the per-container breakdown** → one count per holder, no icons. Untick **Include the
-Warband** (**Include the Account**) → no account line, and an account-wide currency shows no block.
-Untick **Show the Total only with 2 or more holders** → a Total line under a one-holder block too.
+it. Untick **Show the per-container breakdown** → one count per holder, no icons. Untick **Show the
+Warband** (**Show the Account**) → no account line, and an account-wide currency shows no block.
+Untick **Show a Total only for 2 or more holders** → a Total line under a one-holder block too.
 Untick **Show the Total line** → no Total line, even with two holders. Set **Only while holding** to
 **Shift** → no block until Shift is held, and it appears while held. Put each back. Fail: a row out of
 that order or under the wrong heading, a heading drawn twice, or a row that changes nothing until a
@@ -2726,11 +2835,11 @@ or a short line left on another tooltip. Result: owner reported pass (2026-12-25
 **TIP-12. The Tooltip page (#34b, D33).** Client: both. `/lh config` → the sidebar reads General,
 Tooltip, Toasts, Farm, Profiles. General → **Interface** has only *History window* and *Simulator*, with
 no *Holdings in tooltips* heading. **Tooltip** has two tabs, **General** and **Containers**. General
-lists, in order: Show holdings in item and currency tooltips, Show the per-container breakdown, Include
-the Warband (WoW Forever: Include the Account), Show the Total only with 2 or more holders, Only while
-holding, Show the Total line, Show the "open in Loot History" hint, Separator line, Header size increase
+lists, in order: Show holdings in tooltips, Show the per-container breakdown, Show
+the Warband (WoW Forever: Show the Account), Show a Total only for 2 or more holders, Only while
+holding, Show the Total line, Show the "open in Loot History" hint, Show the separator line, Header size increase
 (px, 0 = same). Values set before the update are kept. Hover any row → its tooltip carries *Needs Track holdings
-and losses (the General page > Capture).* Untick **Show holdings in item and currency tooltips** →
+and losses (the General page > Capture).* Untick **Show holdings in tooltips** →
 every other row on both tabs grays; tick it. Fail: a tooltip row still on Interface, a missing or
 extra row, a changed value, a row that does not gray, or a Lua error. Result: owner reported pass (2026-12-25)
 
@@ -2780,10 +2889,10 @@ browser left open while disabled, or a Lua error. Result: owner reported pass (2
 
 **TIP-17. Reset tooltip layout and the page Defaults.** Client: both. On Tooltip → Containers, drag a
 row, untick one, pick an icon and on another row a glyph with a color, set Icon size to 20 and Layout to *One line plus a key row*; on General
-untick **Separator line**. Click **Reset tooltip layout…** → it asks first; **Cancel** → nothing
+untick **Show the separator line**. Click **Reset tooltip layout…** → it asks first; **Cancel** → nothing
 changes. Click it again and accept → the order, the boxes, the icons (the glyph's color gone with
-it), Icon size 12 and *One line per holder* are back, and Separator line is still unticked. Press the page's **Defaults** → every Tooltip
-row is back (Separator line ticked), and the General and Toasts pages are unchanged. Fail: a reset
+it), Icon size 12 and *One line per holder* are back, and Show the separator line is still unticked. Press the page's **Defaults** → every Tooltip
+row is back (Show the separator line ticked), and the General and Toasts pages are unchanged. Fail: a reset
 that skips its confirm, a layout row left changed, a General-tab row moved by Reset tooltip layout, a
 Defaults that reaches another page, or a Lua error. Result: owner reported pass (2026-12-25)
 
@@ -2791,7 +2900,7 @@ Defaults that reaches another page, or a Lua error. Result: owner reported pass 
 tall, runs across the blank line above the **Loot History: Holdings** header, inset from both edges. Hold
 the mouse there for 10 seconds → the line stays still, with no blink. Move straight to an item no one
 holds, then to a spell → no stray line on either. Switch the skin to High Contrast and back → the
-line's color follows the skin. Untick **Separator line** → no blank line and no line above the header.
+line's color follows the skin. Untick **Show the separator line** → no blank line and no line above the header.
 Fail: a line that blinks or drifts, a line left on a tooltip with no block, or a Lua error. Result: owner reported pass (2026-12-25)
 
 **TIP-19. The larger header (D35).** Client: both. With the default, the **Loot History: Holdings** header
@@ -2803,8 +2912,8 @@ another tooltip, a header in another face, or a Lua error. Result: owner reporte
 **TIP-20. Test mode's placeholder tooltip (F13).** Client: both. `/lh test` → a stand-alone tooltip
 shows at the right of the screen: a purple *Sample item* line, then the holdings block for two sample
 characters. Open Settings > Tooltip and change the layout, the icon size, **Show the Total line** and
-the separator → the placeholder follows each change at once; untick **Show holdings in item and
-currency tooltips** → the name alone. It never covers a toast (#45, F51): unlock the Loot feed, drag it
+the separator → the placeholder follows each change at once; untick **Show holdings in
+tooltips** → the name alone. It never covers a toast (#45, F51): unlock the Loot feed, drag it
 to the right middle of the screen, lock it, then change a Tooltip setting → the placeholder moves to the
 left middle; drag a second feed there → it moves to the top center, then (a third feed at the top) to
 the bottom center; with the bottom covered too it takes whichever of the four spots is covered least
@@ -2902,7 +3011,7 @@ without its reason, or a Lua error. Result: owner reported pass (2026-12-25)
 **TIP-26. The placeholder shows each setting's effect (test-sim TS-6).** Client: both. `/lh tooltip
 test` → the placeholder's block lists the player (worn, bags, bank and auctions counts), the alt (bags
 and mail) and, on Retail, a **Warband** line holding warband-bank tabs. Settings > Tooltip: untick
-**Include the Warband** → the Warband line goes and the Total drops by its count; tick it → it is back
+**Show the Warband** → the Warband line goes and the Total drops by its count; tick it → it is back
 (on WoW Forever there is no Warband line either way). Tick **Show the age of old counts** → the alt's
 mail count turns gray with *3d* after it; untick → plain again. Untick each container's checkbox in
 turn → its mark and count leave the placeholder at once. Fail: a setting that does not change the
@@ -2929,7 +3038,7 @@ placeholder, a line in another class's color, or a Lua error. Result: pass (owne
 **TIP-29. Open in Loot History lists exactly the item (LH-55, LootHistory#55).** Client: both. Hold
 Thick Leather and a Thick Leather Ammo Pouch (or any item whose name starts another held item's
 name). Hover Thick Leather and press Ctrl-Alt-L → the Holdings tab lists one row, Thick Leather, open,
-and Search reads **Thick Leather (exact)**. Switch to History and back → still the one row. Type
+and Search reads **Thick Leather (exact)**. Switch to the Loot tab and back → still the one row. Type
 *Thick Leather* in Search by hand → both rows. Press the key again, then Clear → the tab's own view,
 no id filter left behind. Press it again, Save, then Clear → Search reads *Thick Leather* and both rows
 show (Save keeps the plain name, never the id filter). Fail: the Ammo Pouch listed after the press, Search empty or reading
@@ -2956,10 +3065,24 @@ Result: owner reported pass (2026-12-25)
 item you hold → a small gap sits under **Loot History: Holdings**, and the same small gap above
 *Ctrl-Alt-L: open in Loot History* (it was about half a line). With Search Master on (WoW Forever), both
 match the gap under its *Drops from* heading. Hover a currency → the gap under the header, none at the
-end. Untick **Separator line** and set **Header size increase** to 0 → the gap stays. `/lh test` → the
+end. Untick **Show the separator line** and set **Header size increase** to 0 → the gap stays. `/lh test` → the
 sample tooltip has both. Fail: a holder flush under the header, a full blank line, two gaps in a row, a
 squashed line on another tooltip, or a Lua error.
 Result: owner reported pass (2026-12-28)
+
+**TIP-33. A limit on the characters listed (settings review 2026-12-31).** Client: both. With an item four or more
+characters hold, `/lh config` → **Tooltip** → General → set **Maximum characters (0 = no limit)** to 2 and hover it →
+two characters, this one among them if it holds any, then "+2 more", and the same **Total** as before. The Warband line
+still shows on Retail. Set it back to 0 → everyone again. **Fail:** this character missing, a smaller Total, or a wrong
+count left out. Result: pass (the owner's word, 2027-01-01)
+
+**TIP-34. The Tooltip page's words (settings review 2026-12-31).** Client: both. `/lh config` → Tooltip. Hover every
+control on **General**, then **Icon size (px)**, **Layout** and **Show the age of old counts** on **Containers**.
+**Expected:** each tooltip says what the control does, then *Default: <value>.*, then what it needs. General opens with
+**Show holdings in tooltips** and has **Show the Warband** (WoW Forever: **Show the Account**), **Show a Total only for 2
+or more holders** and **Show the separator line**. On General → **Capture** untick **Track holdings and losses** → every
+Tooltip row grays, the container rows too, and no block draws; tick it again → they are live. **Fail:** a label cut or on
+two lines, a tooltip with no default or a wrong one, or a live row while the ledger is off. Result: pass (the owner's word, 2027-01-01)
 
 **API-1. The API answers what the tooltip shows.** Client: both. Hover an item this character holds
 and note its total, then `/dump LootHistory.API.v1.ItemCount(<itemID>)` → the same total, and a
@@ -2990,7 +3113,7 @@ TL-13 is a stop-and-fix before the release.
 **TL-1. Line regions draw.** Open the Timeline on Gold with two or more characters known → lines, y
 labels in gold (a `g` suffix), date labels, and no Lua error. Result: pass (owner-marked 2026-10-10)
 
-**TL-2. Line cap.** Set **Timeline lines** (Settings > General > Interface) to 2, 8 and 16 → the line
+**TL-2. Line cap.** Set **Maximum Timeline lines** (Settings > General > Interface) to 2, 8 and 16 → the line
 count follows (Total plus N), richest first. With the Character filter on one alt, only that alt and
 the Total draw. Result: pass (owner-marked 2026-10-10)
 
@@ -3003,7 +3126,7 @@ matching things (Gold first when "gol" is typed). Pick one → the chart switche
 thing's name. `/reload` → the pick is remembered. Result: pass (owner-marked 2026-10-10)
 
 **TL-5. Ranges.** **Today** and **Last 7 days** show intraday steps after a vendor sale and a loot.
-**Last 30 days**, **Last 90 days**, **Last year** and **All** show daily points. History and Insights
+**Last 30 days**, **Last 90 days**, **Last year** and **All** show daily points. Loot and Insights
 also offer **Last 90 days** and **Last year**. Result: pass (owner-marked 2026-10-10)
 
 **TL-6. Partial and marker.** A character created after the upgrade draws dashed until its bank is
@@ -3016,21 +3139,21 @@ logged in since the upgrade draws gray, which is expected). Result: pass (owner-
 **TL-8. Filter graying.** On the Timeline, Group, Bound, Quality, Type, SubType, Source, Zone and
 Export are grayed and **do not open** on click. On Holdings, Date, Direction, Source, Bound, Zone
 and Export are grayed; Group stays live and offers only None, Quality, Type, SubType, Type & SubType and Character,
-grouping the list under collapsible "<Prefix>: <Value> (N)" headers without changing History's own
-group. History and Insights gray nothing. Result: pass (owner-marked 2026-10-10)
+grouping the list under collapsible "<Prefix>: <Value> (N)" headers without changing the Loot tab's own
+group. Loot and Insights gray nothing. Result: pass (owner-marked 2026-10-10)
 
-**TL-9. Show in Timeline.** Right-click a History row → **Show in Timeline**. Right-click a Holdings
+**TL-9. Show in Timeline.** Right-click a Loot row → **Show in Timeline**. Right-click a Holdings
 thing → **Show in Timeline**. Both land on the Timeline charting that thing. Result: pass (owner-marked 2026-10-10)
 
 **TL-10. Forget.** Right-click an alt's holder line on Holdings → **Forget this character** →
-confirm. The alt leaves Holdings and the Timeline; its History rows remain. The option is grayed on
+confirm. The alt leaves Holdings and the Timeline; its Loot rows remain. The option is grayed on
 the logged-in character and on the Warband. Result: pass (owner-marked 2026-10-10)
 
 **TL-11. Rollup retention.** Set **Keep Timeline history for** to 90 days and `/reload` → after about
 five seconds the older days are gone (**All** starts no more than 90 days back) and every line still
 starts at its carried value. Result: pass (owner-marked 2026-10-10)
 
-**TL-12. Load.** **Last year** on Gold with 16 lines (**Timeline lines** 16, Character on **All**),
+**TL-12. Load.** **Last year** on Gold with 16 lines (**Maximum Timeline lines** 16, Character on **All**),
 then resize the window repeatedly → no visible hitch, and the in/out strip stays aligned under the
 plot. Result: pass (owner-marked 2026-10-10)
 
@@ -3090,7 +3213,7 @@ closes it. Hover **Warband** → the title is the Warband's blue. Hover **Total*
 sum of the lines charted; narrow Character to one character → it reads **Holding (all shown
 characters)** with that character's gold. Pick a currency → counts with commas (`12,345`). With
 `/lh test` on, the holdings are the sample's. Look along the legend → the gap after **Warband** is
-the same as between two characters, the gap after **Total** is as before, and with **Timeline lines**
+the same as between two characters, the gap after **Total** is as before, and with **Maximum Timeline lines**
 at 16 the legend wraps to a second row instead of running off the pane, with no Lua error. Then,
 with the cursor resting on a character's entry and not moving: click → the line hides, the entry
 dims and the tooltip stays up, re-drawn for that same character; click again → it shows and the
@@ -3128,7 +3251,7 @@ finish a short farm session, hover an item in Holdings, and open the Timeline on
 every amount shows gold, silver and copper coin icons, with no "g", "s" or "c" letters, in the toast,
 the chat lines, the tooltip and the chart's axis; the axis labels are not cut at the window's left
 edge, and the bars under the chart stay in line with its days. In Settings > Toasts, Layout, the Money
-type, the elements' example amounts are coins too. Export History: the file still has letters. Result: pass (owner-marked 2026-12-29)
+type, the elements' example amounts are coins too. Export Loot: the file still has letters. Result: pass (owner-marked 2026-12-29)
 
 **GOLD-2. The warband's gold does not drop to zero by itself.** Client: Retail. With gold in the
 warband bank, log in, wait ten seconds, open Holdings, then `/reload` twice. **Expected:** the Warband
@@ -3137,10 +3260,10 @@ Session change for the Warband bank. Withdraw all of it at a
 banker: it reads 0 at once. Result: pass (owner-marked 2026-12-29)
 
 **GOLD-3. A flight is Travel.** Client: both. Take a flight that costs money, then `/lh holdings gold`
-and export History (All Data). **Expected:** the newest gold row's source is Travel, not Other. Result: pass (owner-marked 2026-12-29)
+and export Loot (All Data). **Expected:** the newest gold row's source is Travel, not Other. Result: pass (owner-marked 2026-12-29)
 
 **GOLD-4. Gold: Summary.** Client: both. Click **Gold**. **Expected:** Summary, Income & Expenses and
-History buttons at the left, Character and Export at the right on the same row (only the pages built so
+Loot buttons at the left, Character and Export at the right on the same row (only the pages built so
 far); five cards with coins; one row per character, a Warband bank row on Retail only, and a Total that
 matches the footer's account total. Loot or spend money: Session, Today and the totals follow within a
 second. Result: pass (owner-marked 2026-12-29)
@@ -3159,15 +3282,15 @@ are back. Result: pass (owner-marked 2026-12-29)
 the left and a green bar to the right; Expenses and Income have no sign, Net has one and adds up to Summary's Today. Mail gold to your own alt: it appears
 only below, as not counted. Pick All time: a line says from which date details are kept. Result: pass (owner-marked 2026-12-29)
 
-**GOLD-8. Gold: History.** Client: both. Open **Gold > History** on Last 30 days, then This year, then one
+**GOLD-8. Gold: Timeline.** Client: both. Open **Gold > Timeline** on Last 30 days, then This year, then one
 character. **Expected:** a line of your gold over time with a bar per day under it, green for a gain and red
 for a loss; the axis shows coins, not letters; hovering a day shows its change and balance. With more than 92
 days recorded, This year shows a bar per month. Result: pass (owner-marked 2026-12-29)
 
-**GOLD-9. No gold in History or Insights: History.** Client: both. Loot money, open History, group by
-Source, then open **Insights > History**. **Expected:** no money rows, no Gold type, no Repair, Training or
+**GOLD-9. No gold on the Loot tab or Loot: Insights.** Client: both. Loot money, open the Loot tab, group by
+Source, then open **Loot > Insights**. **Expected:** no money rows, no Gold type, no Repair, Training or
 Travel source unless an item has it; the footer's two numbers match once every filter is cleared (the
-minimum-quality floor and the Direction default still hide rows). Export History, All Data: the money rows
+minimum-quality floor and the Direction default still hide rows). Export Loot, All Data: the money rows
 are in the file. Result: pass (owner-marked 2026-12-29)
 
 **GOLD-10. Where gold still shows, and the toast.** Client: both. Click a money toast. Open Timeline and type
@@ -3181,30 +3304,30 @@ session's change (a fat green up arrow or a fat red down arrow, no `+` or `-`); 
 character** or **This character and session** keeps it. **Account total** picked before this update was the default then
 and was never saved, so it shows the new default until it is picked once more; that pick then survives a `/reload`. With gold gained this session, `/reload`: the session's change is back a few seconds later.
 Left-click opens Gold: Summary, right-click opens the Gold settings page (GOLD-14). Disable the addon: it reads
-Off and a click says how to enable it. Result:
+Off and a click says how to enable it. Result: pass (the owner's word, 2027-01-01)
 
 **GOLD-12. Its hover window.** Client: both, on an EllesmereUI data bar and, if installed, another broker display. Hover
-it. **Expected:** a window in your Ka0s skin, above the bar or below it when the bar is at the top: the total, then
-three sections with a header and a clear gap between them. **Characters**: a bar for each character in its class color, the one you are on first and the others by gold (fifteen at most, then
+it. **Expected:** a window in your Ka0s skin, above the bar or below it when the bar is at the top:
+three sections with a header band each, the total at the right of the first. **Characters**: a bar for each character in its class color, the one you are on first and the others by gold (fifteen at most, then
 "+N more"). An Alliance or Horde badge stands before each name, and a name with no known faction still lines up. Gold
 in the mail between your characters has a line of its own. **Gold, last 30 days**: a gold line, filled under it, from **30 days ago** (or the day
 your record began) to **Today**, with no axis numbers and nothing drawn outside its box. **Change, everyone**:
 eight periods with a bar and a fat green up or fat red down arrow, a dash for no change. Move off the bar: it closes. Move
 fast between two bar items: no window stays behind. Hovering does not stutter. Switch the skin and hover again: the colors
-follow. **Fail:** two tooltips at once, text over a bar, cut-off amounts, a stray line outside the chart, or a green square. Result:
+follow. **Fail:** two tooltips at once, text over a bar, cut-off amounts, a stray line outside the chart, or a green square. Result: pass (the owner's word, 2027-01-01)
 
 **GOLD-16. The Warband bank in the hover window.** Client: Retail. Hover the gold broker, then move some gold into the
 Warband bank and hover again. **Expected:** **Warband bank** has its own bar after your characters, and that gold is in the
 total. After the move its bar is longer and yours shorter, the total and the line's right end stay the same, and **Change,
-everyone** does not count the move. On WoW Forever there is no such line. Result:
+everyone** does not count the move. On WoW Forever there is no such line. Result: pass (the owner's word, 2027-01-01)
 
 **GOLD-17. Gold's All time outlives the history.** Client: both. Note **Gold > Summary** and **History** on
-**All time**, and **Insights > Gold**'s **When you earn gold**, all characters. Set **Keep Timeline history for** to
+**All time**, and **Gold > Insights**'s **When you earn gold**, all characters. Set **Keep Timeline history for** to
 90 days and **Keep history for** to 7 days, answer **Yes**, `/reload` and wait ten seconds. **Expected:** every one of those
 figures and the first day of the History line are as before; the Timeline's gold line too. **Fail:** a smaller All time, a line that
 starts later, or an emptier week. Result: pass (owner, 2026-12-30)
 
-**GOLD-18. When you earn gold counts as it happens.** Client: both. **Insights > Gold** on All time, loot or sell for some gold,
+**GOLD-18. When you earn gold counts as it happens.** Client: both. **Gold > Insights** on All time, loot or sell for some gold,
 then look again → the square of this weekday and hour grew by it; gold mailed or traded to your own character adds
 nothing. **Session** shows this login's alone. Result: pass (owner, 2026-12-30)
 
@@ -3234,15 +3357,39 @@ Income & Expenses** → it opens on **Period: All time** and **Character: All**,
 stand on the row with no gray band behind them, a thin center line between them; **History** opens on the same
 two. Switch the skin → still no band. Right-click **Loot History: Gold** on the broker bar → Settings opens on
 **Ka0s Loot History > Gold**, with Gold broker text and Week starts on; the Interface tab of General no longer
-has them. **Fail:** a gray band, a white stopwatch beside gray marks, This month, or the General page. Result:
+has them. **Fail:** a gray band, a white stopwatch beside gray marks, This month, or the General page. Result: pass (the owner's word, 2027-01-01)
 
 **GOLD-15. A line per character, Account, and the Timeline's bars (the owner, 2026-12-29).** Client: both. Open
-**Gold > History** on All time and **Character: All** → a thick Total and a line per character in class colors, with
+**Gold > Timeline** on All time and **Character: All** → a thick Total and a line per character in class colors, with
 a legend under the bars; hover a day → each line's balance, then the change; click a name in the legend → its line
 goes and its name dims, click again → it is back. Pick **Account** → one line and no legend. Open **Timeline**, chart
 gold on Date: All and Character: All → every green and red bar is inside the window, under its day's point, today's
 too. Pick **Account** there → one line of the account's gold, no Total only box, and a footer that still counts rows.
-**Fail:** an empty chart, two entries named Account, or a bar past the right edge. Result:
+**Fail:** an empty chart, two entries named Account, or a bar past the right edge. Result: pass (the owner's word, 2027-01-01)
+
+**GOLD-21. What the gold tooltip shows (settings review 2026-12-31).** Client: both, on an EllesmereUI data bar and, if
+installed, a display that shows its own tooltip. `/lh config` → **Gold** → under **Gold tooltip** untick **Show characters**
+and hover the bar → no characters, the total still there. Tick it again, set **Maximum characters** to 1 → this character
+and "+N more". Untick **Show the 30-day chart**, then **Show changes by period**, hovering after each → each part goes and
+the window gets shorter, with no empty space. Set all four back. **Fail:** a part still drawn, a gap where it was, or a
+missing total. Result: pass (the owner's word, 2027-01-01)
+
+**GOLD-22. The gold tooltip looks like Character Ledger's (the owner, 2027-01-01).** Client: both, on an EllesmereUI data
+bar, with Character Ledger installed. Hover **Loot History: Gold**, then a Character Ledger feed. **Expected:** the same
+look: a title band with **Loot History · Gold** centered, a darker band behind **Characters**, **Gold, last 30 days** and
+**Change, everyone** in the same heading color, every second row lighter from edge to edge, and a gray line of hints at the
+bottom. The total is at the right of the **Characters** band. Untick **Show characters** under `/lh config` → **Gold** → that
+band reads **Total**; tick it again. Switch the skin and hover both again → they still match. **Fail:** a stripe over a
+name, an amount or a bar, a stripe that stops short of an edge, a heading that cannot be read, or the total missing. Result: pass (the owner's word, 2027-01-01)
+
+**GOLD-23. The gold tooltip in test mode (the owner, 2027-01-02).** Client: both, on an EllesmereUI data bar and, if
+installed, a display that keeps its own tooltip (Titan Panel, ChocolateBar). `/lh test` (or `/lh history test`), then hover
+**Loot History: Gold**. **Expected:** an amber strip under the title reads *TEST MODE: sample gold, not yours.*; the
+characters, the 30 day line and every change are the sample's, the same figures as **Gold > Summary** shows, and no
+character of yours is named. The bar's own text still shows your gold. On a display with its own tooltip the same words are
+the line under the title. End test mode and hover again → no strip, your own figures. In a simulation the hover shows your
+own gold, as before. **Fail:** your character's name or gold under the strip, a tooltip that flickers while the mouse is
+still, or the sample left after test mode ends. Result: pass (owner-marked 2027-01-02)
 
 ## Loot toasts
 
@@ -3277,7 +3424,7 @@ the Layout tab the Appearance type) → item, money, currency, reputation, an ap
 profession skill-up each toast. Fail: no Appearances row on the page, or a kind with no card. Result: owner reported pass (2026-12-25)
 
 **TOAST-4. Toasts are read before the capture filters.** Client: both. Set Capture's **Minimum
-quality** to Uncommon and loot a Common item → it toasts and writes no History row. Turn **Record
+quality** to Uncommon and loot a Common item → it toasts and writes no Loot row. Turn **Record
 currency** off and loot a currency → it toasts and writes no row. On the Toasts page set the Main
 feed's **Minimum toast quality** (Behavior › Details) to Rare → the Common item no longer toasts. Fail: the capture switch
 hiding the toast, or the feed's own floor not applied. Result: pass (owner-marked 2026-12-10)
@@ -3288,7 +3435,7 @@ after the card faded → a new card. Set **Merge repeats within (seconds, 0 = of
 Fail: two cards inside the window, or the entry animation replayed on a merge. Result: owner reported pass (2026-12-25)
 
 **TOAST-6. The nine slots and the nudge.** Client: both. On General, step **Screen slot** through all
-nine → the feed moves to each, Grow follows (down at the top and middle, up at the bottom) and the
+nine → the feed moves to each, Growth direction follows (down at the top and middle, up at the bottom) and the
 nudge resets to 0. Move **X offset (px)** and **Y offset (px)** to each end (±600) → the feed moves that far and
 stays on screen. Set **Text alignment** and **Icon side** to Right → each line and the icon flip.
 Fail: a slot that puts the feed off screen, or a nudge that does not move it. Result: owner reported pass (2026-12-25)
@@ -3296,7 +3443,7 @@ Fail: a slot that puts the feed off screen, or a nudge that does not move it. Re
 **TOAST-7. Unlock, drag and lock.** Client: both. Press **Unlock** in the header (the band's one row: Feed, New feed, Test feed, Unlock, Reset feed…; F32) → the feed shows a drag
 handle naming it, as wide as its toasts, on the side the feed grows away from (growing up: below the
 cards; growing down: above), and sample cards while it is empty, one per kind and all of them even
-with **Shown at once** at 1 (#43, the owner's follow-up to F41); a Test mode strip, if up, sits
+with **Maximum toasts** at 1 (#43, the owner's follow-up to F41); a Test mode strip, if up, sits
 outside the handle (F10). Right-click the handle → Settings > Toasts opens with that feed picked.
 Drag the feed across the screen, to the far side and right next to another feed, and press **Lock**
 → the handle and samples go and the feed stays exactly where it was dropped, no snap back (F11);
@@ -3321,7 +3468,7 @@ in combat. Result: owner reported pass (2026-12-25)
 
 **TOAST-10. Clicks.** Client: both. Shift-click an item card → the link goes into the chat box;
 shift-click a currency card → the currency link. Ctrl-click a gear card → the dressing room opens.
-Right-click a card → it goes. Plain-click an item card → the History window opens on the History tab
+Right-click a card → it goes. Plain-click an item card → the History window opens on the Loot tab
 with the item's name in Search; a money card opens **Gold: Summary** instead (#60). Plain-click an experience
 or skill-up card → nothing. Fail: any of these doing something else. Result: pass (owner-marked 2026-12-29)
 
@@ -3330,7 +3477,7 @@ bank marks with counts, the source tag on the right, the item level badge on gea
 step **Prices** through None, Vendor, AH, Vendor + AH and Highest (AH needs a pricing addon); turn
 **Items** off → **Prices** stays on the tab, grayed (its tooltip says *Needs Items.*). Loot a
 currency near its cap → its count reads `have / max` in the skin's warning color from 70% and its bad color from 90%. Turn
-**Counts**, **Source tag** and **Item level badge** off → each part goes. Fail: a price on None, or a
+**Show how many you hold**, **Show the source** and **Show item level** off → each part goes. Fail: a price on None, or a
 part that stays after its switch goes off. Result: owner reported pass (2026-12-25)
 
 **TOAST-12. Upgrades, highlights and sounds.** Client: both. Loot a piece of your armor type above
@@ -3352,17 +3499,17 @@ repaint at once. Fail: an override not drawn, a skin switch not repainting, or R
 Result: owner reported pass (2026-12-25)
 
 **TOAST-14. Motion.** Client: both. Step **Enter** through None, Fade and the four slides, with
-**Enter time (seconds)**, **Hold (seconds)** and **Exit time (seconds)** changed → each card enters,
+**Enter duration (seconds)**, **Hold duration (seconds)** and **Exit duration (seconds)** changed → each card enters,
 holds and fades as set; **Slide up** rises into place and **Slide down** drops into place, whichever
-way the feed grows (F14). Step **Exit** through None, Fade and the four slides with **Exit time (seconds)** changed → each card leaves as set (Slide up leaves upward, Slide to the right toward the right), a right-click dismiss leaves the same way, and None removes it at once with Exit time hidden (F31). With **Countdown** height 1 every card's bar is the same thickness, none thicker than another; height 2 (the default before #50) draws a bar twice as thick (F38, F39: the height is in UI units, snapped to whole pixels). On a fresh profile **Countdown timer bar** is already on → a bar runs down
-each card's hold, 1 px tall, and the cards touch (#50 F74: **Height (px)** defaults to 1; **Gap
-between toasts (px)** defaults to 0 since the owner's 2026-12-07 call, 1 from #50 F73); turn it off → the bar goes. Set **Gap between toasts (px)** to 0 and to 24 → the
+way the feed grows (F14). Step **Exit** through None, Fade and the four slides with **Exit duration (seconds)** changed → each card leaves as set (Slide up leaves upward, Slide to the right toward the right), a right-click dismiss leaves the same way, and None removes it at once with Exit duration hidden (F31). With **Countdown** height 1 every card's bar is the same thickness, none thicker than another; height 2 (the default before #50) draws a bar twice as thick (F38, F39: the height is in UI units, snapped to whole pixels). On a fresh profile **Show the countdown bar** is already on → a bar runs down
+each card's hold, 1 px tall, and the cards touch (#50 F74: **Height (px)** defaults to 1; **Toast
+spacing (px)** defaults to 0 since the owner's 2026-12-07 call, 1 from #50 F73); turn it off → the bar goes. Set **Toast spacing (px)** to 0 and to 24 → the
 cards touch, then spread (F15). Turn **Slide rows smoothly when
 they move** off → cards jump to their new place. Fail: a setting with no effect. Result: owner reported pass (2026-12-25)
 
 **TOAST-15. Hiding Blizzard's alerts.** Client: both. With the Loot feed on, take a reward the game
 shows its own loot pop-up for (a dungeon's end reward, a bonus roll, a world quest's money) → the
-pop-up shows (the hiding is off by default). Tick **Loot and money alert toasts** on General → the
+pop-up shows (the hiding is off by default). Tick **Hide loot and money alerts** on General → the
 next such reward shows no Blizzard pop-up, only the feed. Untick it → Blizzard's pop-up is back. Tick it
 again, then `/lh disable` → Blizzard's pop-up is back while disabled; `/lh enable` → hidden again. On
 WoW Forever, record `/lh probe` FOREVER-T1 first. Fail: a pop-up hidden with the box off or the
@@ -3375,16 +3522,16 @@ experience, a skill-up and, newest, an upgrade (item level badge and upgrade lin
 stack or reputation loss card. Each draws every part its
 layout places, from its own sample values (round 2's F37): the item cards their counts, *Kill* source and
 vendor price; the reputation gain its *Honored* standing; the
-experience card its level. With **Shown at once** at 1 and every kind on, a feed still shows all seven
+experience card its level. With **Maximum toasts** at 1 and every kind on, a feed still shows all seven
 samples at once (#43, the owner's follow-up to F41); loot one thing → one live card beside them, a
 second waits (live gains keep the cap). Untick it, or
 pull a dummy → the samples and the strip go, and loot shows one card at a time again. Fail: samples on a
-disabled feed, a sample missing under a low Shown at once, live cards past the cap, or samples left after
+disabled feed, a sample missing under a low Maximum toasts, live cards past the cap, or samples left after
 test mode ends. Result: owner reported pass (2026-12-25)
 
 **TOAST-17. The feed acts.** Client: both. Pick the Third feed in the Feed bar with it off and press
 **Test feed** → one sample card per kind shows, then fades, each drawn as test mode draws it (F37). With
-**Shown at once** at 1 and every kind on, press **Test feed** → all seven cards show at once (#43, F41);
+**Maximum toasts** at 1 and every kind on, press **Test feed** → all seven cards show at once (#43, F41);
 press it again while they are up → still seven, one per kind, never fourteen; press it once more and
 loot three things while the cards are up → one live card beside them, the other two waiting (live gains
 keep the cap); once they have all faded, loot two things → only one card shows (the cap is back). Press **New feed** → the next feed that is off
@@ -3405,7 +3552,7 @@ while disabled. Result: owner reported pass (2026-12-25)
 
 **TOAST-20. Without the Feed major.** Client: both. Remove the four `Feed*.lua` lines from
 `libs/LibKa0s/LibKa0s.xml` and `/reload`; put them back and `/reload` when done → no Lua error, no card
-for any gain, History still records, and the Toasts page still reads and writes its settings. Fail: a
+for any gain, the Loot tab still records, and the Toasts page still reads and writes its settings. Fail: a
 Lua error or a recording change. Result: owner reported pass (2026-12-25)
 
 **TOAST-21. Retail skill-ups on an expansion line.** Client: Retail. Raise a current expansion's
@@ -3426,7 +3573,7 @@ holdings block under it. Move away → the tooltip hides and the card fades as n
 card → the currency's tooltip; a reputation card → the faction's name with its standing and progress;
 a gold, XP or skill-up card → no tooltip. Right-click a hovered item card to dismiss it → the
 tooltip goes with the card. On that feed's Behavior tab, the **On screen** heading follows **Highlights and sounds**
-once, over Shown at once | Merge repeats within, Show in combat | Click-through in combat and Pin a row
+once, over Maximum toasts | Merge repeats within, Show in combat | Click-through in combat and Pin a row
 while hovered | Show tooltip on hover. Turn **Show tooltip on hover** off there → a hover shows nothing
 and Pin still holds. With **Click-through in combat** on, in combat a
 hover shows nothing. Fail: a hover that lets the card fade with Pin on, a tooltip at the cursor, one
@@ -3434,15 +3581,15 @@ left on screen after the card is gone, another addon's tooltip hidden by leaving
 On screen rows drawn under Highlights and sounds. Result: pass (owner-marked 2026-12-10)
 **TOAST-24. The Countdown tab (F25; #43 F48).** Client: both. Settings > Toasts, pick the Loot feed, open the
 new **Countdown** tab (between Motion and Behavior; Motion no longer has the switch). With
-**Countdown timer bar** on and test mode up: untick **Use the skin's texture** and **Use the skin's
+**Show the countdown bar** on and test mode up: untick **Use the skin's texture** and **Use the skin's
 color**, pick a texture, a color and 50% **Bar opacity** → the bar takes each; tick **Use class
 color** → your class color, still half see-through. Tick **Use the skin's color** back (class color
 off) with **Bar opacity** still at 50% → the skin's bar color goes half see-through too; at 100% it is
 solid again (F48: the opacity applies in every color mode). Set **Height (px)** to 1 and to 12 → thin, then thick, the toast's size
 unchanged. **Edge** Top → the bar runs along the top; **Side** From the right → it is anchored right;
-**Direction** Fills → it grows from empty instead of shrinking. Tick **Background track** → a dim
+**Direction** Fills → it grows from empty instead of shrinking. Tick **Show the background track** → a dim
 strip spans the full width behind the bar; untick its **Use the skin's color** and pick a color →
-the track takes it. Untick **Countdown timer bar** → the bar and track go, and the Shape rows gray.
+the track takes it. Untick **Show the countdown bar** → the bar and track go, and the Shape rows gray.
 Fail: a setting with no effect, a Bar opacity ignored under the skin's or the class color, a toast that
 changes size, or a track left without the bar. Result: owner reported pass (2026-12-25)
 
@@ -3496,10 +3643,10 @@ that leaves the live toast unchanged, Appearance offered on WoW Forever, or a Lu
 
 **TOAST-26. The Style tab's Icon group (#43, F47).** Client: both. Settings > Toasts, pick the Loot feed,
 open **Style**, test mode up so an item, a money and an XP toast show. The **Icon** subsection sits after
-Text and before Size: **Show icon**, **Icon size (px)**, **Zoom (%)**, **Opacity**, then the border block and
+Text and before Size: **Show icon**, **Icon size (px)**, **Icon crop (%)**, **Icon opacity**, then the border block and
 **Use the quality color**; Size no longer has Icon size. With nothing changed every icon looks as it did
-before this round (the 7% crop, opaque, the skin's edge). Set **Zoom (%)** to 0% → each icon shows its own
-edge art; 30% → a tight crop. Set **Opacity** to 50% → every icon is half see-through, the text not.
+before this round (the 7% crop, opaque, the skin's edge). Set **Icon crop (%)** to 0% → each icon shows its own
+edge art; 30% → a tight crop. Set **Icon opacity** to 50% → every icon is half see-through, the text not.
 Untick **Use the skin's border** → the style and thickness pickers and **Use the quality color** come live; pick **Solid**, 3 px →
 a 3 px black edge on every icon; set 1 px → a 1 px black edge on an epic item too, never purple while
 Use the quality color is off; untick **Use the skin's color** and pick red → red edges; tick **Use
@@ -3507,7 +3654,7 @@ class color** → your class color. Tick **Use the quality color** → an item's
 takes its quality's color (bring up an appearance toast, on both clients), money's and XP's stay red
 or the class color. Tick **Use the skin's border** again
 → the skin's edge is back and the pickers and Use the quality color gray. Untick **Show icon** → no icon on any toast, the text
-starting where the icon was, and Icon size, Zoom (%), Opacity and Use the quality color gray; set **Icon side** Right and **Text
+starting where the icon was, and Icon size, Icon crop (%), Icon opacity and Use the quality color gray; set **Icon side** Right and **Text
 alignment** Right on General → still no icon, the text reaching the right edge. Switch the skin with
 Use the skin's color on and the border off the skin → the icon edges take the new skin's icon border
 color. Press **Reset style to skin** → the icon follows the skin again. Fail: an icon that ignores a
@@ -3741,10 +3888,10 @@ chest are back. Fail: the sword or the plate chest in the edge state, a question
 state, or a Lua error. Result: pass (owner-marked 2026-12-16)
 
 **TOAST-42. The toast icon crop starts at 8% (IR-R-LootHistory).** Client: both, run on each. On a
-fresh profile, `/lh config` → Toasts → **Style** → **Zoom (%)** reads 8% and the slider stops at 8%; its
+fresh profile, `/lh config` → Toasts → **Style** → **Icon crop (%)** reads 8% and the slider stops at 8%; its
 tooltip says it never goes below 8%. `/lh toast test` → no gray rim around any item icon or container
-count icon. Set Zoom to 20% → the icons zoom in; drag the slider all the way left → 8%, not 0. A
-profile that had Zoom at 7% or lower reads 8% on the slider and draws at 8%. Fail: a slider that goes
+count icon. Set Icon crop to 20% → the icons zoom in; drag the slider all the way left → 8%, not 0. A
+profile that had Icon crop at 7% or lower reads 8% on the slider and draws at 8%. Fail: a slider that goes
 below 8%, a gray rim on an icon, or a Lua error.
 Result: owner reported pass (2026-12-25)
 
@@ -3755,6 +3902,23 @@ Remove one → the list shortens by one row; Add element puts it back at the end
 another toast type, then come back → each list shows its own elements, no row left over from the last
 one. Fail: a leftover or doubled row, a drag that does not stick, or a Lua error.
 Result: owner reported pass (2026-12-25)
+
+**TOAST-44. The sound's volume slider (settings review 2026-12-31).** Client: both. On a feed's Behavior tab tick
+**Legendaries**, give it a sound and set **Sound channel** to Effects; turn the game's Effects volume to 0 and play
+`/lh sim start loot` to its last step, *Loot: a legendary item* → no sound. Turn Effects up and play it again → it sounds. Back on Master with Effects at 0 → it plays. On **Farm** →
+Auto start tick **Play a sound**, set its **Sound channel** to Effects and let a session start by itself → the same.
+Set it all back. **Fail:** a sound with its slider at 0, or none with it up. Result: pass (the owner's word, 2027-01-01)
+
+**TOAST-45. The Toasts page's words (settings review 2026-12-31).** Client: both. `/lh config` → Toasts, the **Loot**
+feed. Hover every control on **General**, **Style**, **Motion**, **Countdown** and **Behavior**, then pick **Progress**
+and hover **Growth direction** and **Screen slot**. **Expected:** each tooltip says what the control does, then *Default:
+<value>.*, then what it needs, and Progress says its own defaults (*Down*, *Top*). A color swatch says no default. The
+new names are **Growth direction**, **Toast spacing (px)**, **Hide loot and money alerts**, **Background type**,
+**Secondary font size**, **Icon crop (%)**, **Icon opacity**, **Enter**, **Hold** and **Exit duration (seconds)**, **Show
+the countdown bar**, **Show the background track**, **Maximum toasts**, **Show item level**, **Show how many you hold**
+and **Show the source**. Then hover the header's **Defaults** on Tooltip, Toasts, Farm and Gold → each reads *Restore
+every <page> setting on this profile to its default:* and what that is. **Fail:** a label cut or on two lines, a tooltip
+with no default or a wrong one, or a tail naming an old label. Result: pass (the owner's word, 2027-01-01)
 
 ## Toast presets
 
@@ -3849,7 +4013,7 @@ your screen in test mode. Nothing is saved until Apply; leaving this tab or clos
 feeds back.* and What it sets names the Wallet. Press **Apply preset…** → the same confirm as PRESET-7;
 **Cancel** → the preview stays up. Press it again and **Apply** → `[LH] Toast preset applied: Expert.`,
 the sample toasts go (test mode off), every feed is locked, and the status line is back to *Pick a
-preset…*; `/reload` → Expert is kept. Set Loot's **Shown at once** to another number → the dropdown goes
+preset…*; `/reload` → Expert is kept. Set Loot's **Maximum toasts** to another number → the dropdown goes
 blank and What it sets reads *Pick a preset to see what it sets.*; **Apply preset…** with it blank →
 `[LH] Pick a toast preset first.` and no confirm. `/lh disable` → the tab grays its controls under the
 disabled notice, and a pick or a press prints the disabled line; `/lh enable`. Fail: a Presets row still
@@ -3997,7 +4161,7 @@ list ending when you left. Fail: a session resumed after 30 minutes, or one lost
 
 **FARM-8. Gathering herbs and ore.** Client: both. With a session running, gather an herb and mine an
 ore node → *Nodes gathered* rises by one per node (a node that takes several taps counts each tap),
-and History records the herbs and ore with the source **Gathering**, not Container. Skin a corpse you
+and the Loot tab records the herbs and ore with the source **Gathering**, not Container. Skin a corpse you
 looted → *Mobs looted* does not rise. On WoW Forever, also confirm the Herb Gathering and Mining casts
 are recognized (the source reads Gathering). Fail: Container on a node, or a skinned corpse counted
 again. Result: owner reported pass (2026-12-25)
@@ -4104,7 +4268,7 @@ instance, or a Start session button left up that does nothing. Result: owner rep
 
 **FARM-24. The Instances switches.** Client: both. On Farm → General two headings show, each once:
 **Session** (Pause when AFK | Pause after idle) and **Farm panel** (Show
-the panel when a session starts | Lock the farm panel, then Show in the HUD). The five offer rows are on
+the panel when a session starts | Lock the farm panel, then Gross or net values). The five offer rows are on
 Farm → **Auto start**, under **Instances**. With **Start farm sessions automatically** off, untick
 **Offer a farm session in instances** → the four kind rows gray out and their tooltips end *Needs Offer a
 farm session in instances or Start in instances without asking.*;
@@ -4136,7 +4300,7 @@ drawn over another. Result: owner reported pass (2026-12-25)
 
 **FARM-27. Gross / Net (F2, F3).** Client: both. With a repair or a vendor buy in the session, click
 **Net** on the HUD → it reads pressed, both boxes fall by the Costs total, and Settings › Farm ›
-General › **Show in the HUD** reads Net; set it back to Gross there → the HUD switch follows. Open the
+General › **Gross or net values** reads Net; set it back to Gross there → the HUD switch follows. Open the
 Sessions list → its totals and rates follow the same choice. The page has no **Headline value** row.
 After the update a profile that had **Headline** on Net opens on Net. Fail: one box moving and not the
 other, the setting and the switch disagreeing, or Headline value still on the page. Result: owner reported pass (2026-12-25)
@@ -4265,7 +4429,7 @@ sample with the docked **Farm sessions** list beside it, both under the amber Te
 six sample sessions over several days, zones and characters, with a star. Click a row → the Session
 summary on that sample session, marked Test; double-click → the Details window on it, marked Test. Open
 History → **Farm** → the same six sessions over every character, under the amber Test strip, which the
-Farm tab alone carries while History's part is off (switch to the History tab → no strip; back → it shows).
+Farm tab alone carries while History's part is off (switch to the Loot tab → no strip; back → it shows).
 `/lh farm test` → `farm test off`: the panel, the list, the summary and Details close, the Farm tab
 lists your own sessions again, and after a `/reload` it still lists no sample session. Open the panel and its list yourself, then
 `/lh farm test` twice → both stay open, on your own sessions after. Start a session while the farm part
@@ -4273,7 +4437,7 @@ is on → the panel draws yours, no strip; `/lh farm test` → the panel stays, 
 closes. `/lh farm test` again, then right-click the Test strip of the docked list → **End test** → the sample
 goes and every window test mode opened closes; repeat from the Session summary, the Details window and the
 History window's Farm tab, each ending the farm part alone. Then `/lh test`, close the farm panel with its close mark, right-click the History window's strip
-(History alone ends), close the History window, `/lh test` → `test mode on`, and the History window, the
+(Loot alone ends), close the History window, `/lh test` → `test mode on`, and the History window, the
 farm panel and its list are all back. Fail: a farm window with no sample, a window left on a sample
 after the part ends, a sample in the saved sessions, a farm strip whose **End test** leaves the sample, a player's window closed by test mode, or `/lh test`
 showing no farm window. Result: owner reported pass (2026-12-25)
@@ -4284,11 +4448,11 @@ the same color as the minimize, lock, gear and close marks on the right. Start, 
 and finish (the summary showing) → the stopwatch never changes color; the status chip under the title
 carries Running, Paused and the rest. Switch the skin (Settings › Appearance) → the stopwatch takes
 the new skin's header-icon color with the other marks. Open the docked **Farm sessions** list and move
-the pointer down its rows → each row lights under the pointer in the same tint as a History table row,
+the pointer down its rows → each row lights under the pointer in the same tint as a Loot table row,
 and goes dark when the pointer leaves; the row's tooltip still opens. Do the same on History → **Farm**.
 Switch the skin with the list open, then scroll it → the hover takes the new skin's tint. Fail: the
 panel's stopwatch tinted green, yellow, orange or gray by the state, a sessions row with no hover
-light, a light that stays after the pointer leaves, or a hover in another color than the History
+light, a light that stays after the pointer leaves, or a hover in another color than the Loot
 table's. Result: owner reported pass (2026-12-25)
 
 **FARM-39. Bests per zone and subzone (#51 F80).** Client: both. Start a session in a named subzone
@@ -4357,16 +4521,16 @@ Client: both. History → **Farm** → the header band reads **Saved sessions**,
 click hint; there is no **Sessions | Insights** switch and no Gross / Net switch. The filter bar shows
 only Search, Zone, Character, **Export** and Save / Reset / Clear; Group, Direction, Date, Bound,
 Quality, Type, SubType and Source are hidden (not grayed), and the controls left stay where they were.
-Switch to **History** → every control shows again; to **Timeline** → its unused controls are grayed as
+Switch to **Loot** → every control shows again; to **Timeline** → its unused controls are grayed as
 before. A profile that saved its Farm view on **Insights** before this build → **Farm** opens on the
-sessions list (the switch's saved value is gone), and **Insights: Farm** opens with that view's
+sessions list (the switch's saved value is gone), and **Farm: Insights** opens with that view's
 filters and Measure (FARM-46). Fail: the switch still drawn, a history filter showing on Farm, a
-control moved, History missing a control afterwards, or a Lua error.
+control moved, the Loot tab missing a control afterwards, or a Lua error.
 Result: pass (owner-marked 2026-12-16)
 
-**FARM-45. The Insights: Farm tab (LH-54, LootHistory#54).** Client: both. With three or more saved
-sessions in two or more zones (or `/lh farm test`), open History → **Insights: Farm** → the band reads
-**Farm insights**, **Measure: AH**, the hint "Click a zone to list its sessions on the Farm tab. Click
+**FARM-45. The Farm: Insights tab (LH-54, LootHistory#54).** Client: both. With three or more saved
+sessions in two or more zones (or `/lh farm test`), open History → **Farm: Insights** → the band reads
+**Farm insights**, **Measure: AH**, the hint "Click a zone to list its sessions on the Sessions page. Click
 the best tile for its summary." and a **Gross / Net** switch at its right end; below it the five tiles,
 the trend and the By zone, Top items and Money tables, as FARM-40 drew them. The filter bar shows only
 Search, Zone, Character and Export, as on Farm. Pick a character → the numbers count that character's
@@ -4374,18 +4538,18 @@ sessions alone, and **Farm** keeps its own Character pick. Cycle **Measure** her
 Measure is unchanged. Click **Net** → the numbers drop by the costs and the farm panel's own switch shows
 Net. Click a **By zone** row → the window switches to **Farm**, its Zone filter reads that zone and
 subzone, its Character and Search match the insights', and the list holds exactly the sessions that row
-counted. Back on **Insights: Farm**, its own filters are as you left them. Click the **best per hour**
+counted. Back on **Farm: Insights**, its own filters are as you left them. Click the **best per hour**
 tile → **Farm** opens filtered to that session's zone and the session's summary opens. **Save** on Farm
 Insights, `/reload`, reopen → it opens on the saved filters and Measure. Finish a farm session with the
-tab open → the new session shows within a moment. Fail: the click staying on Insights: Farm, a zone
+tab open → the new session shows within a moment. Fail: the click staying on Farm: Insights, a zone
 list missing a counted session, the two tabs sharing a Measure or filters, or a Lua error.
 Result: pass (owner-marked 2026-12-16)
 
-**FARM-46. An old saved Farm view on Insights moves to Insights: Farm (LH-54, schema v25).** Client:
+**FARM-46. An old saved Farm view on Insights moves to Farm: Insights (LH-54, schema v25).** Client:
 both. Before updating, on the old build: History → Farm → **Insights**, pick Measure **Vendor** and a
 Character, **Save**. Update, log in → the debug console's `[Migrate]` line reports the v24 to v25 step.
-Open **Insights: Farm** → Measure reads **Vendor** with that Character picked; open **Farm** → the
-sessions list, in the sort it had. A profile that saved Farm on **Sessions** → Insights: Farm opens on
+Open **Farm: Insights** → Measure reads **Vendor** with that Character picked; open **Farm** → the
+sessions list, in the sort it had. A profile that saved Farm on **Sessions** → Farm: Insights opens on
 its stock view. Fail: the saved Measure or filters lost, Farm opening on anything but the list, or a
 Lua error.
 Result: pass (owner-marked 2026-12-16)
@@ -4429,7 +4593,7 @@ hour in its zone and subzone. ★ best per hour of all the sessions listed." wit
 blue one. Hover the empty star column header → it explains both colors. Pick one zone in the zone
 filter → the blue star moves to that zone's best row. Switch Gross / Net and Vendor / AH → the blue
 star follows the best rate under each. History → **Farm** → the same blue star on the same session
-when no filter is set. **Insights: Farm** → the **best per hour** tile shows a blue star before its
+when no filter is set. **Farm: Insights** → the **best per hour** tile shows a blue star before its
 rate, and clicking it opens the summary of the blue-starred session. Switch skins (`/lh skin`) → both
 star colors follow the skin. Fail: two blue stars, none, a blue star that stays put under a zone
 filter, an Insights best tile naming another session, or a Lua error.
@@ -4563,11 +4727,11 @@ word on a real session, a strip under the folded bar, or a Lua error.
 Result: pass (owner-marked 2026-12-16)
 
 **FARM-64. Gross / Net answers at once (R8-LH1).** Client: both. With a few saved sessions, start a
-session and open the panel's **Sessions** list, then open the History window on its **History** tab.
+session and open the panel's **Sessions** list, then open the History window on its **Loot** tab.
 Click the list's **Net**, then **Gross**, several times → each click presses its half and moves the
 rows, totals and stars on the same frame, as quickly as the **Vendor** / **AH** switch does, and the
 panel's own Gross / Net switch and its two boxes follow at once. Do the same on the panel's switch and
-on Insights: Farm's → the same. Finish a session and flip the summary's switch → its boxes follow
+on Farm: Insights's → the same. Finish a session and flip the summary's switch → its boxes follow
 at once. The History window's table, filters and footer do not flicker or re-sort on any of these clicks.
 Fail: a click whose pressed half or rows trail it by a beat, a switch left showing the other basis, or a
 Lua error.
@@ -4587,9 +4751,9 @@ window at about 1400 wide and select **Farm** → no band above the list (no "Sa
 Measure button); the bar's row 1 reads, packed from the left with no gaps, Search ("Search sessions or
 zones…") · Date · Zone · Character · Group · Min. time, then Save · Reset · Clear at the right; row 2
 reads **Measure** Money | Vendor | AH · **Basis** Gross | Net · a muted hint (a gold star, a blue star,
-what they mean, then what a click does) · Export at the right. Select **Insights: Farm** → the same rows
+what they mean, then what a click does) · Export at the right. Select **Farm: Insights** → the same rows
 without Group, and its own hint. Narrow the window to its minimum → nothing overlaps, nothing leaves the
-bar, the hint cuts with an ellipsis. Select **History**, then **Timeline** and **Holdings** → each bar is
+bar, the hint cuts with an ellipsis. Select **Loot**, then **Timeline** and **Holdings** → each bar is
 exactly as before (its dropdowns in their old places, grayed or hidden where they were), with no Min.
 time, Measure or Basis showing; back to **Farm** → the farm rows again. Fail: a hole in a farm row, a
 control past the bar's edge, a history tab whose bar moved, a farm-only control on a history tab, or a
@@ -4597,16 +4761,16 @@ Lua error.
 Result: pass (owner-marked 2026-12-16)
 
 **FARM-67. Date and Min. time on the farm tabs (R8-LH3).** Client: both. `/lh test farm`, the Farm tab,
-Character All → eight sample sessions, one of them a 0:00 run yesterday. **Min. time: 5 m** → that run
+Character All → nine sample sessions, one of them a 0:00 run yesterday. **Min. time: 5 m** → that run
 goes; **Any** → it is back. **Date: Today** → only today's two runs; **7 d** → the runs of the last seven
-days. Do the same on **Insights: Farm** → its tiles and trend count follow (the 0:00 run never adds a trend
+days. Do the same on **Farm: Insights** → its tiles and trend count follow (the 0:00 run never adds a trend
 column). Fail: a filter that changes nothing, a run that should be hidden still listed, or a Lua error.
 Result: pass (owner-marked 2026-12-16)
 
 **FARM-68. Group on the Farm tab (R8-LH3).** Client: both. `/lh test farm`, the Farm tab, Character All →
 **Group: Zone** → a header per zone with its subzones nested under it, each with its active time, total
 and rate; click a header → it folds, click again → it opens. **Group: Day** → a header per day (today
-holds two runs); **Group: Week** → a header per week; **Group: None** → the flat list. The Insights: Farm
+holds two runs); **Group: Week** → a header per week; **Group: None** → the flat list. The Farm: Insights
 tab has no Group dropdown. Fail: a group that does not lay the list out, a header that does not fold, or
 a Lua error.
 Result: pass (owner-marked 2026-12-16)
@@ -4625,9 +4789,9 @@ Result: pass (owner-marked 2026-12-16)
 farm`, open the History window at its minimum width and select **Farm** → at the right of row 1, Save,
 Reset and Clear are three buttons of the same width side by side, one small gap apart, and Export on row
 2 directly below them starts under Save's left edge and ends under Clear's right edge. Select **Farm
-Insights**, then **History** → the same block, the same size. Widen the window to about 1650 → the block
+Insights**, then **Loot** → the same block, the same size. Widen the window to about 1650 → the block
 grows on all three tabs alike and stays aligned. Fail: buttons of different widths or spaced apart, an
-Export wider or narrower than the three buttons, a block that differs between the farm tabs and History,
+Export wider or narrower than the three buttons, a block that differs between the farm tabs and Loot,
 or a Lua error.
 Result: pass (owner-marked 2026-12-16)
 
@@ -4635,7 +4799,7 @@ Result: pass (owner-marked 2026-12-16)
 History window and select **Farm** → row 1's Search box is as wide as the row allows, so Min. time ends
 one small gap before Save, with no empty space between them. Widen the window to about 1650, then narrow
 it to its minimum → Search grows and shrinks with the window and Min. time stays one gap before Save;
-at the minimum Search is still wide enough to type in. Select **Insights: Farm** (no Group) → the same,
+at the minimum Search is still wide enough to type in. Select **Farm: Insights** (no Group) → the same,
 its Search wider by Group's room. Fail: a hole between Min. time and Save, a control overlapping Save,
 a Search box squeezed to nothing, or a Lua error.
 Result: pass (owner-marked 2026-12-16)
@@ -4660,12 +4824,12 @@ Result: owner reported pass (2026-12-25)
 **Out in the world**, **Instances**, **Ending** and **Notice**, two rows to a line, *Start farm sessions
 automatically* beside *Kills* at the top. On a new profile it is ticked. Untick it →
 every row is gray except it, **Offer a farm session in instances** and the offer's four kinds. Tick it again →
-the rows light up at once. Untick **Show a notice** → *Seconds on screen* alone grays. Untick both **Start
+the rows light up at once. Untick **Show a notice** → *Notice duration (seconds)* alone grays. Untick both **Start
 in instances without asking** and **Offer a farm session in instances** → the four kinds gray out; tick
 either → they light up. Hover each row → it says its default, then what it needs. The page's **Defaults**
 puts every row back. Fail: a row gray with its parent on or live with it off, a tooltip without its
 default, or a Lua error.
-Result:
+Result: pass (the owner's word, 2027-01-01)
 
 **FARM-75. A session starts by itself (LH#61).** Client: both. **Start farm sessions
 automatically** on (Settings → Farm → Auto start). Outside a rest area, loot three mobs within 5 minutes →
@@ -4690,8 +4854,8 @@ the dungeon → the panel reads *Paused: left the instance*. Return within 5 min
 and stay out 6 minutes → it ends, dated from when you left. Fail: a new session on return.
 Result: pass (owner-marked 2026-12-29)
 
-**FARM-79. It ends when you stop (LH#61).** Client: both. Set **End after idle** to 1 and **Shortest
-automatic session kept** to 0. Let a session start, then stand still → within about 90 seconds it ends,
+**FARM-79. It ends when you stop (LH#61).** Client: both. Set **End after idle** to 1 and **Minimum
+session kept** to 0. Let a session start, then stand still → within about 90 seconds it ends,
 and its length stops at your last loot. Put both settings back. Fail: the idle minute is in the total.
 Result: pass (owner-marked 2026-12-29)
 
@@ -4743,23 +4907,45 @@ and touch no farm setting. Outside a rest area, loot three mobs within 5 minutes
 its notice and chat line. Finish it, enter a dungeon → a session starts there and no question shows.
 Untick **Start farm sessions automatically**, `/reload`, loot three more mobs → nothing starts, and the
 switch is still off. Fail: nothing starts on the new profile, or the switch comes back on.
-Result:
+Result: pass (the owner's word, 2027-01-01)
 
 **FARM-88. An old session keeps its totals.** Client: both. After CAP-45 answered **Yes**, open the Details of a session
 older than the retention. **Expected:** **Log** and **Kills** are empty and say *Cleared with old history (Keep history
 for). The session's totals are kept.*, with no totals strip over Kills; Items, Money, Currencies, Costs and Activity
-are full; the session's row, its star and Insights: Farm read as before; Export works on every tab. A newer
+are full; the session's row, its star and Farm: Insights read as before; Export works on every tab. A newer
 session's Log and Kills are whole. **Fail:** *This session was saved before kills were recorded* on it, or a 0 total. Result: pass (owner, 2026-12-30)
 
 **FARM-89. No session is dropped by a count.** Client: both. Finish a farm session → it joins the list and none leaves it; the
 open session's log and kills are never cleared, however long ago it started. Delete one by hand → it goes. Result: pass (owner, 2026-12-30)
+
+**FARM-90. A table that fits reaches the window's right edge.** Client: both. Open a farm session's **Details** with
+only a few items → on **Items** the header band and the rows end exactly under the right edge of the **Export**
+button, with no empty strip beside them. Click through the other tabs → the same. Drag the window short enough
+that the rows no longer fit → the scroll bar appears beside the rows, inside the window, covering no column;
+drag it tall again → the bar goes and the table widens back. Do the same on the Farm tab's sessions list.
+Fail: a gap at the right with no scroll bar, a bar over the last column, or a column that jumps while scrolling.
+Result: pass (the owner's word, 2027-01-01)
+
+**FARM-91. The farm panel's own scale, opacity and combat rule (settings review 2026-12-31).** Client: both. Start a
+session with the panel up. `/lh config` → **Farm** → General → set **Farm panel scale** to 1.5 → the panel alone grows,
+the Sessions list and the History window do not. **Farm panel opacity** to 50% → the panel alone fades. Tick **Hide in
+combat** and pull something → the panel goes and comes back after the fight, the clock having run on. Close the panel,
+fight again → it stays closed. Set all three back. **Fail:** another window changed, the clock stopped, a closed panel
+came back, or a Lua error in combat. Result: pass (the owner's word, 2027-01-01)
+
+**FARM-92. The Farm page's words (settings review 2026-12-31).** Client: both. `/lh config` → Farm. Hover every control
+on **General**, **Auto start** and **Activity**. **Expected:** each tooltip says what the control does, then *Default:
+<value>.*, then what it needs. General has **Gross or net values**; Auto start has **End after idle (minutes, 0 =
+never)**, **Minimum session kept (minutes, 0 = all)** and **Notice duration (seconds)**, each on one line. Set **Gross
+or net values** to Net → the panel's switch follows. **Fail:** a label cut or on two lines, a tooltip with no default or
+a wrong one, or a value that moved on update. Result: pass (the owner's word, 2027-01-01)
 
 ## Simulator
 
 `/lh sim` runs the real capture engine against an invented world (LootHistory#37). It records into
 session stores only, so every check here also asks that nothing real moved. Run it solo, outside any
 instance and group, with test mode off, at least half a minute after login, and with **Track holdings
-and losses** on (General → Capture) unless a step turns it off. Before SIM-1, note the History row
+and losses** on (General → Capture) unless a step turns it off. Before SIM-1, note the Loot row
 count (`/run print(#LootHistoryDB.global.history)`) for SIM-5. A check fails on any Lua error.
 
 **SIM-1. Start and stop.** `/lh toggle`, then `/lh sim start loot` → the simulation panel opens
@@ -4779,7 +4965,7 @@ the one disabled line; `/lh enable` after. (SM-LH-21) Result: pass (owner-marked
 
 **SIM-3. Every scenario end to end.** For each of `loot`, `key`, `vendor`, `ah`, `bank` and `social`:
 `/lh sim start <name>` and let it play on its own until the last row finishes → the rows
-the scenario names appear in History (sources and reasons, for example Kill, Container and Quest for
+the scenario names appear on the Loot tab (sources and reasons, for example Kill, Container and Quest for
 `loot`; Mythic+ and Bonus Roll for `key`; Sell, Buy, Repair, Destroy and Disenchant for `vendor`;
 AH post fee, AH buy and AH sold for `ah`; warband deposit and withdraw for `bank`; alt mail, trades
 and the currency transfer for `social`), the Holdings tab shows the session's holders, and the
@@ -4788,13 +4974,13 @@ Timeline charts them. `/lh sim stop` between scenarios. (procedure amended for a
 
 **SIM-4. A real loot stops it.** `/lh sim start loot`, then kill and loot a real mob before the run
 ends → the simulation stops with *Simulation stopped: something real happened (a loot, a trade, a
-mail or a window), and it is recorded as usual.*, and the real item appears in History as a normal
+mail or a window), and it is recorded as usual.*, and the real item appears on the Loot tab as a normal
 row. (SM-LH-23) Result: pass (owner-marked 2026-10-23)
 
 **SIM-5. Saved data untouched.** After SIM-1 to SIM-4, `/reload` → `/run
 print(#LootHistoryDB.global.history)` prints the count noted before SIM-1, plus only the real rows
-SIM-4 recorded; History, Holdings and the Timeline show your real data and no simulated row
-(no Rookery Bat kill, no simulated alt holder: `Sampleblade-Samplerealm`, `Simalt-<realm>` before
+SIM-4 recorded; Loot, Holdings and the Timeline show your real data and no simulated row
+(no Mana Wyrm kill of the simulation's, no simulated alt holder: `Sampleblade-Samplerealm`, `Simalt-<realm>` before
 AD-87-LH). (SM-LH-24) Result: pass (owner-marked 2026-10-23)
 
 **SIM-6. The panel.** `/lh sim start vendor` → the panel's rows follow the run as steps play;
@@ -4807,7 +4993,7 @@ it injected and which rows it recorded. Drag the panel somewhere else, `/lh sim 
 **SIM-7. Destructive surfaces refuse.** With a simulation running: `/lh purge` → *Purge is not
 available while a simulation runs.* and no confirm; Holdings → right-click a character → **Forget
 this character**, confirm → *Forget this character is not available while a simulation runs.*,
-nothing forgotten; History → right-click a row → **Delete** →
+nothing forgotten; Loot → right-click a row → **Delete** →
 *Delete is not available while a simulation runs.*, the row stays. (SM-LH-26) Result: pass (owner-marked 2026-10-23)
 
 **SIM-8. Starting opens the window.** Close the History window, then `/lh sim start loot` → the
@@ -4902,7 +5088,7 @@ Result: owner reported pass (2026-12-25)
 
 **SIM-17. The craft scenario, the buyback and the loot scenario's new steps (test-sim TS-8, TS-9).**
 Client: both. `/lh sim start craft` → the step panel shows *Gather*, *Craft* and, on Retail, *Mill* and
-*Prospect*; History records the herbs as **Gathering**, the potion as **Crafted** with its two herbs out
+*Prospect*; the Loot tab records the herbs as **Gathering**, the potion as **Crafted** with its two herbs out
 as a crafting reagent, and on Retail Alabaster Pigment as **Milling** and Malachite as **Prospecting**,
 each stack out as Disenchanted. With a farm session running the Activity's Nodes gathered reads 1.
 `/lh sim start vendor` → a *Merchant: buy back 3* step returns the sold herbs as **Vendor**. `/lh sim
@@ -4934,24 +5120,24 @@ a catch with no window*, *Fish: a catch with a window*, *Kill: <mob> and <mob>*,
 *Farm: finish*, and plays to its end; the mobs are the client's own (Retail Mana Wyrm, Springpaw Cub and
 Tender; WoW Forever Defias Bandit, Harvest Watcher and Murloc Coastrunner) and the fish Raw Brilliant
 Smallfish, each read against the client and recorded if it does not resolve. The finish opens the
-session's summary; the **Farm** tab and **Insights: Farm** list it. Its **Details** > **Kills**: the two
+session's summary; the **Farm** tab and **Farm: Insights** list it. Its **Details** > **Kills**: the two
 named kills, the shared herb split 2 and 3 between them, the ore on the second, the coin on the first and
-experience on each, and the third mob *not looted*; Activity's **Fish caught** reads 2. History shows the
+experience on each, and the third mob *not looted*; Activity's **Fish caught** reads 2. The Loot tab shows the
 catches under **Fishing**. `/lh sim stop` → the session and its rows are gone, and the next real loot
 window is not read as a catch. Then `/lh farm start`, `/lh sim start loot`, let the kill step play →
-the session's Kills tab names the kill (Retail Rookery Bat, WoW Forever Defias Thug), never *Unknown
+the session's Kills tab names the kill (Retail Mana Wyrm, WoW Forever Defias Thug), never *Unknown
 creature (id …)*; `/lh sim stop`. Fail: a step that errors, a kill named *Unknown creature*, Fish caught
 other than 2, a farm session left after the stop, or a Lua error. Result: pass (owner-marked 2026-12-16)
 
 **SIM-21. Ignore ammunition in the vendor and social scenarios (test-sim 2026-12-16 TS-1, TS-2;
 R8B-LH3).** Client: WoW Forever. Leave **Ignore ammunition used up in combat** ticked (General ›
 Capture › Loot). `/lh sim start vendor` → the step panel's first step is *Shoot: arrows used up* and
-*Merchant: buy arrows* follows *Merchant: buy*; it plays to its end. History lists **Jagged Arrow**
+*Merchant: buy arrows* follows *Merchant: buy*; it plays to its end. The Loot tab lists **Jagged Arrow**
 bought (Vendor, 200) with its own arrow icon (the id read in game; an unknown item or a blank icon
 fails), the Buy gold row 10 silver larger, and no row for the arrows shot. `/lh sim stop`, untick the
 box, `/lh sim start vendor` again → the 12 arrows shot are one Loss row under **Other**. `/lh sim
 stop`, tick the box back. `/lh sim start social` → *Mail: send arrows to your alt* plays after *Mail:
-send to your alt*; History shows the 200 Jagged Arrow leaving under **Alt Mail**, and Holdings with
+send to your alt*; the Loot tab shows the 200 Jagged Arrow leaving under **Alt Mail**, and Holdings with
 **Character: All** lists them in the alt's Mail. `/lh sim stop` → none of the simulated arrow rows or
 the alt's mailed arrows remain. Fail: the bought stack missing, a row for the shots with the box
 ticked, no Loss row with it unticked, the mailed arrows missing, an unknown item, a simulated row left
@@ -4961,6 +5147,32 @@ after the stop, or a Lua error. Result: pass (owner-marked 2026-12-17)
 *Merchant: close*; look at Gold: Income & Expenses on Today. **Expected:** Travel (12 silver) and Repairs (1 gold 80
 silver) show the simulated amounts under the cyan strip; after the stop your own figures are unchanged, also after
 `/reload`. Result: pass (owner-marked 2026-12-29)
+
+**SIM-23. A farm session split by a new zone (test-sim 2026-12-31 TS-2).** Client: both. `/lh sim start farm` and let it
+play. After *Farm: automatic start*, *Farm: on to Eversong Woods* (WoW Forever: Elwynn Forest) → chat says a new
+farm session started in that zone, and the farm panel shows a new session there; *Farm: automatic end* ends it.
+The sessions list then holds three. Open **Details** on the second → its start line's hover says it ended because
+you looted in a new zone; on the third → it started by itself after 3 loots in a new zone. `/lh sim stop` → all three
+are gone and your own Auto start settings are as you left them. Fail: no new session, the second one read as
+idle, or a Lua error. Result: pass (the owner's word, 2027-01-01)
+
+**SIM-24. Retail's current dungeon, item levels and kill (test-sim 2026-12-31 TS-3).** Client: Retail. `/lh sim start key` →
+the panel's steps read *Enter: Den of Nalorakk*, *Pull: The Hoardmonger* and *Pull: Sentinel of Winter*, and
+the Loot tab's rows carry that zone. `/lh sim stop`; `/lh sim start loot` → the first step reads *Kill: Mana Wyrm*. `/lh sim
+stop`; `/lh test` → the Loot tab's gear reads item levels 231 to 330, the epics 279 to 318. Read the dungeon's and the
+bosses' names against the Dungeon Journal. Fail: Priory of the Sacred Flame, a Rookery Bat, an item level in the
+500s or 600s, or a Lua error. Result: pass (the owner's word, 2027-01-01)
+
+**SIM-25. A paused farm session (test-sim 2026-12-31 TS-4).** Client: both. `/lh sim start farm`, and press **Pause** in
+the step panel once *Farm: pause* has played → the farm panel reads as paused, its clock stands still and its button offers to
+resume; *Farm: resume* → the clock runs on. `/lh sim stop`. Fail: a clock that keeps running while paused, or a Lua
+error. Result: pass (the owner's word, 2027-01-01)
+
+**SIM-26. A simulated legendary (test-sim 2026-12-31-2 TS-4).** Client: both, run on each. With the Loot feed on and
+**Legendaries** ticked on its Behavior tab, `/lh sim start loot` and let it play → the last step reads *Loot: a legendary
+item*; Thunderfury, Blessed Blade of the Windseeker toasts in the legendary color with its icon and the highlight
+glow, and the Loot tab has it as a **Kill**. `/lh sim stop` → the row is gone. Fail: no glow, a question-mark icon, a long
+name drawn past the toast's edge, or a Lua error. Result: pass (the owner's word, 2027-01-01)
 
 ## Skins
 
@@ -5021,7 +5233,7 @@ table, Insights, Timeline and Holdings text too (2026-10-26: those take the skin
 sizes). No column truncates any differently than on Ka0s Default. Result: pass (owner-marked 2026-10-30)
 
 **SKIN-6. High Contrast (SK-06; LH-03).** Pick **High Contrast** → black, white and yellow,
-Doris PP on the primitives' text, and the History row whose right-click menu is open is outlined
+Doris PP on the primitives' text, and the Loot row whose right-click menu is open is outlined
 in yellow. Result: pass (owner-marked 2026-10-30)
 
 **SKIN-7. Fonts (SK-07; LK fonts; R5-03; SO-06).** On an English client each skin draws its own family,
@@ -5040,7 +5252,7 @@ Result: not run
 **SKIN-8. The tool windows follow the skin (SK-08; LH-05, SK-LH-TOOLS).** With a non-default skin
 (Azeroth reads clearest), open the debug console (`/lh debug`) and its **Copy** window, the perf panel
 (`/lh perf`), the sim panel and its strip (`/lh sim start loot`, then `/lh sim stop`), the test strip
-(`/lh test`, then `/lh test` again) and the Export copy window (History → Export → Export to CSV) →
+(`/lh test`, then `/lh test` again) and the Export copy window (Loot → Export → Export to CSV) →
 each wears LootHistory's skin: the window edge and title, the console's log lines, line counter and
 scroll bar, the copy windows' scroll bar and dense fill, the panels' buttons. Switch back to **Ka0s
 Default** with the console open → its lines recolor with no reload, and every window looks as before
@@ -5080,7 +5292,7 @@ button and its tooltip look as before the run (the record count in the same gray
 Result: pass (owner-marked 2026-10-30)
 
 **SKIN-16. Tooltips and popups (SK-16; LH-03, LH-04).** Under **Azeroth** and **High Contrast**, hover
-a History row, an Insights bar and a Timeline point → the tooltip lines are readable and the tooltip
+a Loot row, an Insights bar and a Timeline point → the tooltip lines are readable and the tooltip
 frame itself is Blizzard's; the reset and purge confirmation popups are stock. Result: pass (owner-marked 2026-10-30)
 
 **SKIN-17. The AH price table (SK-17; LH-04, LH-05).** With **Ignore settings panel** off on the
@@ -5097,7 +5309,7 @@ a non-default skin, open two other Ka0s addons' windows, debug consoles, sim pan
 settings pages → each looks and behaves exactly as before this run. Then disable LootHistory,
 `/reload` and compare → still unchanged. Result: pass (owner-marked 2026-10-30)
 
-**SKIN-19. Scroll bars (R5-01).** Under every skin, open the History table with enough rows to scroll,
+**SKIN-19. Scroll bars (R5-01).** Under every skin, open the Loot table with enough rows to scroll,
 and the settings panel's longest page → each scroll bar shows a corridor that stands apart from the
 window and one flat knob in the skin's color inside it, moving with the scroll. Fail: a bare line with
 no corridor, two knobs drawn over each other (High Contrast showed both before), or a knob that stays
@@ -5293,7 +5505,7 @@ like another's. Result: pass (owner-marked 2026-10-30)
 
 **SKIN-40. Every skin's window text is as wide as Ka0s Default's, outlined (LH-01; LibKa0s v1.82.0,
 D-08).** Fully restart the client (new font files). Keep **Font outline** on **All text** and clear any
-font override. On **Ka0s Default** open the History window on the History tab at its default size and
+font override. On **Ka0s Default** open the History window on the Loot tab at its default size and
 compare it with image-17 of the skin fonts and feedback run: the tabs, the two filter rows, the column
 headers, the day headers, the rows and the footer. Then pick each skin in turn (Obsidian, Azeroth,
 Glass, High Contrast, Ember, WoW Default, WoW Midnight, WoW Forever) → the text is about as wide as
@@ -5314,7 +5526,7 @@ monospace face, never outlined in any mode. Fail: a string that ignores the Font
 outlined mono glyph, or a KPI number overflowing its card. Result: Owner reported pass, 2026-10-31
 
 **SKIN-42. No box where a character should be, in any skin (LH-02; ruling D-19, image-19).** Have at
-least one Transfer row in History (a bank deposit). Pick each skin in turn, **Obsidian** and **WoW
+least one Transfer row on the Loot tab (a bank deposit). Pick each skin in turn, **Obsidian** and **WoW
 Default** above all, and read: the History window's footer → "Database ~1.6 MB" (your size), with no
 empty box; General → **History** tab → "Database size: ~… (estimated)"; the Direction column → every
 Transfer row reads `↔ Transfer`, a two-headed arrow in gray, never a box; hover the **Quality** column
@@ -5323,7 +5535,7 @@ character, or the old `≈`, `⇄` or `→`. Result: Owner reported pass, 2026-1
 
 **SKIN-43. The window tabs and header bands (FS-LH-FIX; cause A1).** `/lh show`. On **Ka0s Default** the
 tabs sit on a dark backing, the active one a little lighter with its gold underline and gold label, and
-the Holdings header wears the same faint band as the History header. Pick **Azeroth** and **Ember** →
+the Holdings header wears the same faint band as the Loot header. Pick **Azeroth** and **Ember** →
 with no reload each tab's backing, label and edge take the skin's colors and both header bands repaint;
 click another tab → the selection moves and the colors stay. **Obsidian** and **Glass** draw no idle tab
 backing by design, so their tabs read as labels with an underline. Fail: an unreadable tab label in any
@@ -5336,7 +5548,7 @@ the box still shows the button's tooltip and gold hover. Fail: a box that swallo
 hover, a tick that stays, a box with no edge, or a label overlapping the box. Result: Passed (owner, 2026-11-02)
 
 **SKIN-45. The row menu's marks, the grip and the Export title (FS-LH-FIX; causes L6, L8, L9).**
-Right-click a History row under Ka0s Default → the marks are gray, not white; pick Azeroth and right-click
+Right-click a Loot row under Ka0s Default → the marks are gray, not white; pick Azeroth and right-click
 again → they take Azeroth's icon tint. Labels stay readable in every skin (no shipped skin sets
 `menu.text` apart from its body text, so they read as they did). Under Azeroth the window's resize grip
 at the bottom right is tinted; under Ka0s Default it stays the client's art. Open **Export** → its title
@@ -5345,7 +5557,7 @@ tick labels read in the skin's face. Fail: a white mark on Azeroth, a stock grip
 title, or a Data Set dropdown crowding the bar. Result: Passed (owner, 2026-11-02)
 
 **SKIN-46. What arrived with LibKa0s v1.85.0 (FS-LH-RV).** Under Azeroth: the scroll bars' up and down
-buttons on History, Insights, Holdings and the copy window are Ka0s chevrons in the skin's arrow color,
+buttons on Loot, Insights, Holdings and the copy window are Ka0s chevrons in the skin's arrow color,
 brighter under the pointer; the minimap tooltip's lines take the skin's colors, the Yes and No words
 included; `/lh test` shows the strip's info mark in the skin's tint, and `/lh sim` a 30 high **Steps**
 title band with its title and close mark on the middle and a tooltip title in the skin's color; the
@@ -5367,13 +5579,13 @@ open the Export window → its close mark draws. Result: pass (owner-marked 2026
 **ICON-2. Debug console and perf panel marks.** `/lh debug` → the console's close, copy and clear
 marks draw; open the `/lh perf` panel → its close mark draws. Result: pass (owner-marked 2026-10-23)
 
-**ICON-3. Row menu marks.** Right-click a History row → Link to chat, Show in Timeline, Blacklist
+**ICON-3. Row menu marks.** Right-click a Loot row → Link to chat, Show in Timeline, Blacklist
 item (or Blacklist currency on a currency row) and Delete each show their mark; right-click a
 Holdings row → Show in Timeline and Forget this character show theirs. Result: pass (owner-marked 2026-10-23)
 
-**ICON-4. Table marks.** In the History and Holdings tables, sort a column both ways → the up and
+**ICON-4. Table marks.** In the Loot and Holdings tables, sort a column both ways → the up and
 down arrows draw; collapse and expand a group header → the right and down chevrons draw; the Bound
-lock draws in the History table and in its legend. Result: pass (owner-marked 2026-10-23)
+lock draws in the Loot table and in its legend. Result: pass (owner-marked 2026-10-23)
 
 **ICON-5. Dropdown and export marks.** Open a filter-bar dropdown → its chevron draws, and a
 multi-select entry shows its tick when selected; the Export window's Export to CSV button shows its
@@ -5394,7 +5606,7 @@ ticked, hover items you hold in each place → six icons on Retail, five on WoW 
 mark or a blank square. On Tooltip → Containers, each row's drag handle (the catalog's `segment`)
 and clear mark (the catalog's `close` on a Ka0s skin, the client's remove mark otherwise; IC-LH) draw. Fail: an empty square in place of any of them. Result: owner reported pass (2026-12-25)
 
-**SKIN-47. The sort arrow's own color (SF-FIX, not run).** Under a skin whose sort arrow differs from its header text (Obsidian), the History and Holdings sort arrows wear that arrow color; the group chevron keeps the header text color. Result: Passed (owner, 2026-11-02)
+**SKIN-47. The sort arrow's own color (SF-FIX, not run).** Under a skin whose sort arrow differs from its header text (Obsidian), the Loot and Holdings sort arrows wear that arrow color; the group chevron keeps the header text color. Result: Passed (owner, 2026-11-02)
 
 **SKIN-48. A stored pick of the deleted Friz lands on Ka0s Ubuntu (R3-FRIZ, schema v15).** Before updating, set the Skin tab's **Font** to *Ka0s Friz Quadrata TT* in two profiles and log out. Update and fully restart the client (a new font file) → the window draws in Ubuntu and the Font row reads *Ka0s Ubuntu*; switch to the other profile → the same. Fail: the window on the game's default face, or the row still naming Ka0s Friz Quadrata TT. Result: not run
 
@@ -5413,7 +5625,7 @@ and clear mark (the catalog's `close` on a Ka0s skin, the client's remove mark o
 **SKIN-55. The ledger reset prompt's headings follow the skin (SD-SK-LH.3; the owner's U-7 of Ka0sAddonsCommonTasks `docs/2026-11-20-SKIN_DEFAULTS_AUDIT/`, LibKa0s#97).** Log in on the schema 10 file LED-5 uses → about five seconds in, the "Loot History has become a full ledger" prompt opens; its four headings (the first line, **Recommended**, **If you keep it** and **If you reset**) are the gold they always were. Press Escape (the prompt is asked again next time). `/lh skin` → pick **High Contrast** → **Apply**, then `/reload` → the prompt opens again and its four headings are drawn in the skin's tooltip-title color, easy to read on the dark popup, with the record count still in the second paragraph. Press Escape, `/lh skin` → **Ka0s Default** → **Apply**, `/reload` → the headings are gold again. Fail: a heading hard to read on the dark popup, a heading still gold under High Contrast, a missing record count, or a Lua error. Result: PASS (owner, 2026-11-24) on Retail
 Result: PASS (owner, 2026-11-24) on WoW Forever
 
-**SKIN-56. An open row menu follows a skin switch (SD-SK-LH.2).** On **Ka0s Default**, `/lh show` → right-click a History row → the row menu opens. With it still open, type `/lh skin`, pick **Azeroth** and press **Apply** → the menu's frame, its hover and every entry's text take Azeroth's colors at once (a disabled entry stays the dim gray of disabled text), with no need to close and reopen it. Switch back to **Ka0s Default** the same way → the entries' text goes back too. Fail: entries keeping the previous skin's text color until the menu is reopened, or a Lua error. Result: PASS (owner, 2026-11-24) on Retail
+**SKIN-56. An open row menu follows a skin switch (SD-SK-LH.2).** On **Ka0s Default**, `/lh show` → right-click a Loot row → the row menu opens. With it still open, type `/lh skin`, pick **Azeroth** and press **Apply** → the menu's frame, its hover and every entry's text take Azeroth's colors at once (a disabled entry stays the dim gray of disabled text), with no need to close and reopen it. Switch back to **Ka0s Default** the same way → the entries' text goes back too. Fail: entries keeping the previous skin's text color until the menu is reopened, or a Lua error. Result: PASS (owner, 2026-11-24) on Retail
 Result: PASS (owner, 2026-11-24) on WoW Forever
 
 ## Degraded install
@@ -5505,7 +5717,7 @@ all set means the globals path carries the load; any nil means the English liter
 tests that failure directly. Result: pass (owner-marked 2026-10-10)
 
 **LOC-2. Bind classification.** Get a warbound and a warbound-until-equipped item, `/lh show` →
-History, read **Bound** → each reads its own state. Fail: the until-equipped item reads plain
+Loot, read **Bound** → each reads its own state. Fail: the until-equipped item reads plain
 warbound (the qualifier missed), or a cell empty where enUS fills it (`ScanBound` matched no line).
 Result: pass (owner-marked 2026-10-10)
 
@@ -5526,7 +5738,7 @@ Fail: any Lua error, which here means a localized string reached code that assum
 
 ## Item sources (ForeverDB)
 
-The History table's item tooltip read the optional ForeverDB addon on WoW Forever (SF-LH-02,
+The Loot table's item tooltip read the optional ForeverDB addon on WoW Forever (SF-LH-02,
 Ka0sAddonsCommonTasks `docs/2026-11-25-SEEDS_AND_FOREVERDB/`, LibKa0s#105). The feature was removed
 on 2026-11-25 (IS-LH-01, Ka0sAddonsCommonTasks `docs/2026-11-25-ITEM_SEARCH/`): an item's sources now
 come from Drop Watcher's Item Search, on every item tooltip. SEEDS-LH-1 to 3 are kept for the record
@@ -5536,7 +5748,7 @@ and are not run; SEEDS-LH-4 checks the removal. A check fails on any Lua error.
 Result: PASS (owner, 2026-11-25)
 Superseded on 2026-11-25 by ITEM-SEARCH (IS-LH-01): Item sources is removed; SEEDS-LH-4 checks it is gone.
 
-**SEEDS-LH-2. Without ForeverDB.** Client: WoW Forever. Disable ForeverDB in the AddOns list (or remove it) and log in. Hover the same History rows → each tooltip is the item's own with the click hint, exactly as before, with no Drops from or Sold by and no error. **Item sources (ForeverDB)** is still drawn and enabled, and its tooltip says the feature needs ForeverDB. `/lh diagnostics` → the `ForeverDB:` line reads `present=no` (removed) or `present=yes loaded=no` (disabled). Fail: an error, an empty heading, or any line ForeverDB would have supplied.
+**SEEDS-LH-2. Without ForeverDB.** Client: WoW Forever. Disable ForeverDB in the AddOns list (or remove it) and log in. Hover the same Loot rows → each tooltip is the item's own with the click hint, exactly as before, with no Drops from or Sold by and no error. **Item sources (ForeverDB)** is still drawn and enabled, and its tooltip says the feature needs ForeverDB. `/lh diagnostics` → the `ForeverDB:` line reads `present=no` (removed) or `present=yes loaded=no` (disabled). Fail: an error, an empty heading, or any line ForeverDB would have supplied.
 Result: PASS (owner, 2026-11-25)
 Superseded on 2026-11-25 by ITEM-SEARCH (IS-LH-01): Item sources is removed; SEEDS-LH-4 checks it is gone.
 
@@ -5562,28 +5774,28 @@ account. A check fails on any Lua error.
 
 **FOREVER-2. No Warband anywhere (ruling R1, LH-06).** Client: WoW Forever. Settings › General › Capture → **Track holdings and losses**' tooltip says what "every character and your account holds". Interface › History window → **Show transfers by default**' tooltip lists bank deposits and mail to your alts, with no warband moves. `/lh help` → the `holdings` line says "your characters and account". Visit a banker, then open **Holdings** → the container split is Bags, Equipped, Bank, Mail and AH, with no Warband column, and no holder has a Warband split. History's **Source** filter offers no Warband Deposit or Warband Withdraw, and Insights › Gains Vs Losses By Reason has no Warband row. An item that binds to the account reads **Account Bound** (or **Account Bound (UE)**) in the Bound column, its tooltip and the exports. If an account-wide currency ever lands, its holder reads **Account** in Holdings, the Timeline and History's Character column, never `Warband` or `§warband` (probe P5 says whether one exists). Fail: the word Warband or Warbound anywhere on Forever. Result: PASS (owner, 2026-11-24)
 
-**FOREVER-3. No Mythic+, Bonus Roll, Milling or Prospecting (ruling R2, LH-07).** Client: WoW Forever. Settings › General › Capture › **Record data from** lists Kill, Container, Roll, Quest, Trade, Mail, Auction House, Vendor, Disenchant, Craft, Refund and Other, with no Mythic+, Bonus Roll, Milling or Prospecting (CAP-24 is Retail's list). History's **Source** filter offers none of those four either, and no Deconstructed, Warband Deposit or Warband Withdraw. Clear a dungeon and loot its last boss → **Kill** (or **Container** for a chest), never Mythic+. Disenchant an item → the materials record as **Disenchant** (probe: `start.strings.disenchant` names spell 13262), and the disenchanted item's loss records as **Disenchanted**: an `OUT` row whose Source reads Disenchanted, stored as `DECONSTRUCT` (owner ruling F1, K101-FU-01). History's **Source** filter then lists Disenchant and Disenchanted once each, and Group by **Source** puts the materials under Disenchant and the item under Disenchanted. Fail: any of those sources offered or recorded on Forever, Disenchant materials recorded as anything else, the disenchanted item's loss reading Other, Deconstructed or Disenchant, or two Source filter entries or groups with the same name. Result: PASS (owner, 2026-11-24)
+**FOREVER-3. No Mythic+, Bonus Roll, Milling or Prospecting (ruling R2, LH-07).** Client: WoW Forever. Settings › General › Capture › **Record data from** lists Kill, Container, Roll, Quest, Trade, Mail, Auction House, Vendor, Disenchant, Craft, Refund and Other, with no Mythic+, Bonus Roll, Milling or Prospecting (CAP-24 is Retail's list). The Loot tab's **Source** filter offers none of those four either, and no Deconstructed, Warband Deposit or Warband Withdraw. Clear a dungeon and loot its last boss → **Kill** (or **Container** for a chest), never Mythic+. Disenchant an item → the materials record as **Disenchant** (probe: `start.strings.disenchant` names spell 13262), and the disenchanted item's loss records as **Disenchanted**: an `OUT` row whose Source reads Disenchanted, stored as `DECONSTRUCT` (owner ruling F1, K101-FU-01). The Loot tab's **Source** filter then lists Disenchant and Disenchanted once each, and Group by **Source** puts the materials under Disenchant and the item under Disenchanted. Fail: any of those sources offered or recorded on Forever, Disenchant materials recorded as anything else, the disenchanted item's loss reading Other, Deconstructed or Disenchant, or two Source filter entries or groups with the same name. Result: PASS (owner, 2026-11-24)
 
 **FOREVER-4. No keystone Insights, diagnostics line or `key` scenario (ruling R2, LH-07).** Client: WoW Forever. `/lh test`, then open **Insights** → By Source, its legend and its By Character × Source companion have no Mythic+ slice or key, and no chart, KPI card or tooltip names a keystone. Export the Insights CSV → no Mythic+ row in By Source and no By Keystone section. `/lh test` off. `/lh diagnostics` → the attribution block has no `attribution: keystone` line. `/lh sim start key` → refused as an unknown scenario, and the simulation panel's picker lists loot, vendor, ah, bank and social only. Fail: a Mythic+ or keystone word on any of these, or a `key` scenario that starts. Result: PASS (owner, 2026-11-24)
 
-**FOREVER-5. Two-word names (ruling D6, LH-03, LH-12).** Client: WoW Forever. On the character with a surname, loot an item → History's **Character** cell reads the whole "First Surname", with no realm and no hyphen; hover the Character column's header → the tooltip speaks of the "full name and surname". Log in on the second character and loot again → both show whole in the Character dropdown, on Holdings and in the Timeline legend. Mail an item to the alt, typing its "First Surname" → an **Alt Mail** loss on the sender and gain on the alt, never a plain Mail Sent (probe P7). Trade with another player → the row names them whole (probe P7). Insights › Loot By Character → hover a bar whose name is cut short → the tooltip shows the whole name. Fail: a realm on a Forever name, a surname read as a realm (`First-Surname`, or `First` alone), or a cut name with no full-name hover. Result: PASS (owner, 2026-11-24)
+**FOREVER-5. Two-word names (ruling D6, LH-03, LH-12).** Client: WoW Forever. On the character with a surname, loot an item → the Loot tab's **Character** cell reads the whole "First Surname", with no realm and no hyphen; hover the Character column's header → the tooltip speaks of the "full name and surname". Log in on the second character and loot again → both show whole in the Character dropdown, on Holdings and in the Timeline legend. Mail an item to the alt, typing its "First Surname" → an **Alt Mail** loss on the sender and gain on the alt, never a plain Mail Sent (probe P7). Trade with another player → the row names them whole (probe P7). Insights › Loot By Character → hover a bar whose name is cut short → the tooltip shows the whole name. Fail: a realm on a Forever name, a surname read as a realm (`First-Surname`, or `First` alone), or a cut name with no full-name hover. Result: PASS (owner, 2026-11-24)
 
 **FOREVER-6. The bank and the keyring (rulings R5 and R8, LH-08 to LH-10; probes P1, P2 and P3).** Client: WoW Forever. `/lh probe start`. At a banker, open the bank → Holdings' **Bank** column fills to what the bank shows. Deposit one item stack from your bags → one `↔ Transfer` row (Bags to Bank) and no gain or loss (TR-2 on Forever). Close the bank, open it again in the same session, then once more after a relog → no **Untracked** row appears when nothing changed, even on the first open after login. With keys in the keyring → they are counted in **Bags** on Holdings, and moving one in or out of the keyring writes no gain or loss. Record whether a key can be put in the bank (probe P3). A bag in a bank socket is ignored for now (ruling R6): note what Holdings shows for it. Fail: an empty Bank column after the bank opened, Untracked rows on an unchanged bank, or keys missing from Bags. Result: PASS (owner, 2026-11-24)
 
-**FOREVER-7. A group roll won (LH-11; probe P8).** Client: WoW Forever. With the probe running, in a group on group loot, win a Need or Greed roll → the item's History row reads **Roll**, not Kill or Other, and its name is the item, never `[Loot]`. Fail: a Lua error at the "You won" line, or the item recorded under another source. Result: PASS (owner, 2026-11-24)
+**FOREVER-7. A group roll won (LH-11; probe P8).** Client: WoW Forever. With the probe running, in a group on group loot, win a Need or Greed roll → the item's Loot row reads **Roll**, not Kill or Other, and its name is the item, never `[Loot]`. Fail: a Lua error at the "You won" line, or the item recorded under another source. Result: PASS (owner, 2026-11-24)
 
-**FOREVER-8. Money shows coin glyphs (ruling R8, LH-11; probe P9).** Client: WoW Forever. Sell an item to a vendor and loot some coin → History's money values, Holdings' gold, the Timeline's gold tooltips and Insights' money all show gold, silver and copper coin glyphs, never `1g 2s 3c` text. The CSV exports still write `Ng Ns Nc` (HIST-26). Fail: plain text money in any window. Result: PASS (owner, 2026-11-24)
+**FOREVER-8. Money shows coin glyphs (ruling R8, LH-11; probe P9).** Client: WoW Forever. Sell an item to a vendor and loot some coin → the Loot tab's money values, Holdings' gold, the Timeline's gold tooltips and Insights' money all show gold, silver and copper coin glyphs, never `1g 2s 3c` text. The CSV exports still write `Ng Ns Nc` (HIST-26). Fail: plain text money in any window. Result: PASS (owner, 2026-11-24)
 
-**FOREVER-9. The Wowhead link (ruling R7, LH-12).** Client: WoW Forever. Export the History CSV → `wowheadLink` reads `https://www.wowhead.com/forever/item=<id>` (with `?bonus=…` when the item has bonus ids). Open one in a browser → Wowhead's WoW Forever page for that same item. Fail: the Retail root URL `https://www.wowhead.com/item=`, or the wrong item. Result: PASS (owner, 2026-11-24)
+**FOREVER-9. The Wowhead link (ruling R7, LH-12).** Client: WoW Forever. Export the Loot CSV → `wowheadLink` reads `https://www.wowhead.com/forever/item=<id>` (with `?bonus=…` when the item has bonus ids). Open one in a browser → Wowhead's WoW Forever page for that same item. Fail: the Retail root URL `https://www.wowhead.com/item=`, or the wrong item. Result: PASS (owner, 2026-11-24)
 
-**FOREVER-10. Test mode (LH-05 to LH-07).** Client: WoW Forever. TM-1 and TM-3 on Forever. `/lh test` → History's **Character** dropdown holds Forever's nine classes alone (Warrior, Paladin, Hunter, Rogue, Priest, Shaman, Mage, Warlock, Druid), each a whole "First Surname" such as `Sampleblade Mockvale`, with no realm. The zones are Stormwind City, Elwynn Forest, Westfall, Redridge Mountains, Duskwood and Teldrassil, and the item names are WoW Forever's. No row reads Mythic+, Bonus Roll, Milling, Prospecting, Warband Deposit or Warband Withdraw. Holdings' sample holders are characters only, with no Warband. The Timeline, with no saved pick, opens on **Arcane Crystal** with lines drawn. `/lh test` again → your own data is back. Fail: an Evoker, Death Knight, Monk or Demon Hunter, a Retail zone or item name, a realm on a sample name, or any of those sources. Result: PASS (owner, 2026-11-24)
+**FOREVER-10. Test mode (LH-05 to LH-07).** Client: WoW Forever. TM-1 and TM-3 on Forever. `/lh test` → the Loot tab's **Character** dropdown holds Forever's nine classes alone (Warrior, Paladin, Hunter, Rogue, Priest, Shaman, Mage, Warlock, Druid), each a whole "First Surname" such as `Sampleblade Mockvale`, with no realm. The zones are Stormwind City, Elwynn Forest, Westfall, Redridge Mountains, Duskwood and Teldrassil, and the item names are WoW Forever's. No row reads Mythic+, Bonus Roll, Milling, Prospecting, Warband Deposit or Warband Withdraw. Holdings' sample holders are characters only, with no Warband. The Timeline, with no saved pick, opens on **Arcane Crystal** with lines drawn. `/lh test` again → your own data is back. Fail: an Evoker, Death Knight, Monk or Demon Hunter, a Retail zone or item name, a realm on a sample name, or any of those sources. Result: PASS (owner, 2026-11-24)
 
-**FOREVER-11. The simulator (LH-05 to LH-07, LH-10).** Client: WoW Forever. SIM-3 on Forever, with `key` left out (FOREVER-4). `/lh sim start loot` → the kill is a **Defias Thug** in Stormwind City. `/lh sim start bank` → the scenario is the character bank alone, labeled **Bank**, with no warband deposit or withdraw. `/lh sim start social` → the alt mail, the alt trade and the currency transfer name the alt `Sampleblade Mockvale` and read as Alt Mail and Alt Trade; the stranger's trade names `Mockflame Samplewick` and reads as a plain trade (SIM-15 on Forever). `/lh sim start vendor` → its Disenchant step's materials read Disenchant. Then SIM-5: after `/reload`, no simulated row is left. Fail: a Rookery Bat, a Retail sample name, a warband step, or a simulated row left behind. Result: PASS (owner, 2026-11-24)
+**FOREVER-11. The simulator (LH-05 to LH-07, LH-10).** Client: WoW Forever. SIM-3 on Forever, with `key` left out (FOREVER-4). `/lh sim start loot` → the kill is a **Defias Thug** in Stormwind City. `/lh sim start bank` → the scenario is the character bank alone, labeled **Bank**, with no warband deposit or withdraw. `/lh sim start social` → the alt mail, the alt trade and the currency transfer name the alt `Sampleblade Mockvale` and read as Alt Mail and Alt Trade; the stranger's trade names `Mockflame Samplewick` and reads as a plain trade (SIM-15 on Forever). `/lh sim start vendor` → its Disenchant step's materials read Disenchant. Then SIM-5: after `/reload`, no simulated row is left. Fail: a Mana Wyrm, a Retail sample name, a warband step, or a simulated row left behind. Result: PASS (owner, 2026-11-24)
 
 **FOREVER-12. The probe session (ruling R4, LH-13).** Client: both. On WoW Forever, run the session [`forever-probes.md`](forever-probes.md) describes: `/lh probe start`, two banker visits, solo and dungeon loot, a group roll won, a trade, a mail to an alt, a currency transfer if any is transferable, a dungeon zone-in, then `/lh probe stop` and log out. `/lh probe status` before the stop answers running, with an entry count under the cap of 500. The file's `LootHistoryDB.global.probe` holds the client stamp (`forever`, the version and build, the addon version) and at least the `start`, `interaction`, `bank`, `cue`, `chat` and `stop` kinds. On Retail, do the P1, P2 and P9 parts again (a banker visit and the `start` entry) → stamped `retail`. `/lh sim start loot` while the probe runs → the probe records nothing during the simulation, and `/lh probe start` during a simulation is refused. Fail: no record, a missing stamp, or a probe entry written during a simulation. Result: PASS (owner, 2026-11-24) on Retail
 Result: PASS (owner, 2026-11-24) on WoW Forever
 
-**FOREVER-13. Running the `both` checks on Forever.** Client: WoW Forever. Every check in a theme whose Index row reads `both`, and not tagged `Client: Retail.`, runs on Forever too: record its Forever result on its own `Result:` line in that check, not here. Read Account where a check says Warband, and Account Bound where it says Warbound. Skip the steps that need something FOREVER-2 to FOREVER-4 list as absent: the warband bank and its gold (LED-2's warband half, and TL-7 and TL-17's Warband line unless an account holder exists), Mythic+ and the keystone (`M+ chests` in *Before you start*, SIM-3's `key`), bonus rolls, Milling and Prospecting (LOC-4). LED-P2-12 runs, and reads as FOREVER-3 says: the item's `OUT DECONSTRUCT` row shows Disenchanted. A skipped step is no fail. Where a check names a Retail item, currency, zone or sample character (TM-1's Everlight Crystal and Sunwell Cinder, CAP-21's Timewarped Badge and Nebulous Voidcore, SIM-5's Rookery Bat, `Sampleblade-Samplerealm`), use Forever's as FOREVER-10 and FOREVER-11 give them, or any Forever item of the same kind. Run the SKIN checks under the WoW Forever skin as well as the others. The checks tagged `Client: Retail.` are the SavedVariables upgrades, which a Forever install never meets because its database is born fresh (INSTALL-4, INSTALL-6 to INSTALL-8), Retail's sample names (TM-3, whose Forever form is FOREVER-10), Mythic+, the bonus roll and the keystone (CAP-7, CAP-8, CAP-14) and the warband bank (LED-6, LED-P2-02, TR-1). The LOC theme stays Retail's. Result: PASS (owner, 2026-11-24)
+**FOREVER-13. Running the `both` checks on Forever.** Client: WoW Forever. Every check in a theme whose Index row reads `both`, and not tagged `Client: Retail.`, runs on Forever too: record its Forever result on its own `Result:` line in that check, not here. Read Account where a check says Warband, and Account Bound where it says Warbound. Skip the steps that need something FOREVER-2 to FOREVER-4 list as absent: the warband bank and its gold (LED-2's warband half, and TL-7 and TL-17's Warband line unless an account holder exists), Mythic+ and the keystone (`M+ chests` in *Before you start*, SIM-3's `key`), bonus rolls, Milling and Prospecting (LOC-4). LED-P2-12 runs, and reads as FOREVER-3 says: the item's `OUT DECONSTRUCT` row shows Disenchanted. A skipped step is no fail. Where a check names a Retail item, currency, zone or sample character (TM-1's Everlight Crystal and Sunwell Cinder, CAP-21's Timewarped Badge and Nebulous Voidcore, SIM-5's Mana Wyrm, `Sampleblade-Samplerealm`), use Forever's as FOREVER-10 and FOREVER-11 give them, or any Forever item of the same kind. Run the SKIN checks under the WoW Forever skin as well as the others. The checks tagged `Client: Retail.` are the SavedVariables upgrades, which a Forever install never meets because its database is born fresh (INSTALL-4, INSTALL-6 to INSTALL-8), Retail's sample names (TM-3, whose Forever form is FOREVER-10), Mythic+, the bonus roll and the keystone (CAP-7, CAP-8, CAP-14) and the warband bank (LED-6, LED-P2-02, TR-1). The LOC theme stays Retail's. Result: PASS (owner, 2026-11-24)
 
 ### Retail regression checks (ruling R8)
 
@@ -5591,9 +5803,9 @@ R8 changed three things on both clients, each in its own commit: the bank part a
 
 **FOREVER-14. The bank at a banker and a warband-only banker (R8, LH-09, LH-10; probe P1).** Client: Retail. LED-2 and TR-2 again: at a banker, open the bank → the Bank and Warband columns fill; a stack deposited from your bags is one `↔ Transfer` row. Close the bank, open it again in the same session, then once more after a relog → no Untracked row when nothing changed, and a deposit made in the first seconds after opening still lands as one Transfer row. With `/lh probe start` running, open the warband bank where only it opens (the `AccountBanker` interaction, which the probe's `interaction` entry names) → the warband tabs read, and the character's Bank column keeps its old count and age, with no Untracked row on the bank (`CanViewBank` answers false for the character bank there). Fail: Untracked rows on an unchanged bank, a character bank emptied or re-dated by a warband-only visit, or a deposit lost. Result: PASS (owner, 2026-11-24)
 
-**FOREVER-15. Money text and the roll-won line (R8, LH-11; probes P8 and P9).** Client: Retail. History's money values, Holdings' gold, the Timeline's gold tooltips and Insights' money show gold, silver and copper coin icons at the text's own height, the gold grouped (`Compat.CoinMarkup`, LH-02); the CSV exports still write `Ng Ns Nc`. In a group, win a Need or Greed roll → the item reads **Roll**, as CAP-9 says. Fail: plain text money in a window, coins larger than their text, or a won roll recorded under another source. Result: pass (owner-marked 2026-12-29)
+**FOREVER-15. Money text and the roll-won line (R8, LH-11; probes P8 and P9).** Client: Retail. The Loot tab's money values, Holdings' gold, the Timeline's gold tooltips and Insights' money show gold, silver and copper coin icons at the text's own height, the gold grouped (`Compat.CoinMarkup`, LH-02); the CSV exports still write `Ng Ns Nc`. In a group, win a Need or Greed roll → the item reads **Roll**, as CAP-9 says. Fail: plain text money in a window, coins larger than their text, or a won roll recorded under another source. Result: pass (owner-marked 2026-12-29)
 
-**FOREVER-16. Everything Forever lacks is still on Retail (clients-§6).** Client: Retail. The presence side of FOREVER-2 to FOREVER-5 and FOREVER-9 to FOREVER-11: the settings tooltips speak of the warband; Holdings has its Warband column and split, and its Warband holder reads **Warband**; the Source filter and **Record data from** offer Mythic+, Bonus Roll, Milling and Prospecting (CAP-24's list), and the Source filter also Warband Deposit and Warband Withdraw; bound items read **Warbound**; `/lh diagnostics` carries the `attribution: keystone` line; `/lh sim start key` runs; the History CSV's `wowheadLink` reads `https://www.wowhead.com/item=<id>`; keys and the Character column read `Name-Realm`, and the Character tooltip speaks of the "full Name-Realm"; a new profile wears **Ka0s Default**; `/lh test` shows TM-3's sample and opens the Timeline on Everlight Crystal; `/lh sim start loot` kills a Rookery Bat. Fail: any of these missing or changed on Retail. Result: PASS (owner, 2026-11-24)
+**FOREVER-16. Everything Forever lacks is still on Retail (clients-§6).** Client: Retail. The presence side of FOREVER-2 to FOREVER-5 and FOREVER-9 to FOREVER-11: the settings tooltips speak of the warband; Holdings has its Warband column and split, and its Warband holder reads **Warband**; the Source filter and **Record data from** offer Mythic+, Bonus Roll, Milling and Prospecting (CAP-24's list), and the Source filter also Warband Deposit and Warband Withdraw; bound items read **Warbound**; `/lh diagnostics` carries the `attribution: keystone` line; `/lh sim start key` runs; the Loot CSV's `wowheadLink` reads `https://www.wowhead.com/item=<id>`; keys and the Character column read `Name-Realm`, and the Character tooltip speaks of the "full Name-Realm"; a new profile wears **Ka0s Default**; `/lh test` shows TM-3's sample and opens the Timeline on Everlight Crystal; `/lh sim start loot` kills a Mana Wyrm. Fail: any of these missing or changed on Retail. Result: PASS (owner, 2026-11-24)
 
 ### The holdings tooltip on WoW Forever (#34)
 
@@ -5619,7 +5831,7 @@ Reputation rows serve both clients; appearance rows are Retail-only by declarati
 (`C.FEATURE.appearances`), though WoW Forever exposes `C_TransmogCollection` (rep/appearance spec §3.6).
 
 **FOREVER-19. No appearance capture; reputation still recorded (D7; probe P13).** Client: WoW Forever.
-Settings › General › Capture has no **Record appearances** box, and History's **Type** filter never
+Settings › General › Capture has no **Record appearances** box, and the Loot tab's **Type** filter never
 offers **Appearance**, after collecting an appearance-bearing item. Gain reputation (a quest turn-in,
 or a kill that gives some) → a **Reputation** row with the faction's name and its standing in SubType.
 The appearance toasts are FOREVER-23's: they write no row either.
@@ -5658,13 +5870,13 @@ which route missed, for the per-client table. A Lua error fails it outright. Res
 
 ### Appearance toasts on WoW Forever (#43)
 
-The toasts take appearances on WoW Forever (`toastAppearances`, F43) while the History rows stay
+The toasts take appearances on WoW Forever (`toastAppearances`, F43) while the Loot rows stay
 Retail's (`appearances`) until probe P13 verifies the transmog events there.
 
-**FOREVER-23. An appearance toast, no History row, nothing at login (F43).** Client: WoW Forever.
+**FOREVER-23. An appearance toast, no Loot row, nothing at login (F43).** Client: WoW Forever.
 With the Loot feed's **Appearances** kind on, collect an appearance from a looted item →
 an appearance toast of its own, beside the item's card, never merged into it; the item's card has no
-*New look* or *New source* line. History gains no Appearance row and the Type filter still offers none. Run
+*New look* or *New source* line. Loot gains no Appearance row and the Type filter still offers none. Run
 `/lh debug on`, then `/reload` and log out and in → no appearance toast and no `[Drop] appearance`
 line other than `reason=login` in the first seconds after login. Refund an appearance → no toast, and a
 `[Drop] appearance … reason=feature` line; a collect that toasts prints no `[Drop]` line. Log out and in, `/lh disable` inside the first 20 seconds,
@@ -5673,7 +5885,7 @@ collect one → a toast (the re-enable settles on its own clock). Tick the Loot 
 the appearance toast only, never an item. Loot a BoE whose look you lack → no glow on its card; collect a
 new look → its appearance toast glows. Start a farm session and collect a new look → no New
 appearances line. Turn the Loot feed's **Appearances** kind off and collect another → no toast. Fail: a
-History row, a merged card, a toast at login or reload, no toast after the re-enable has settled, a
+Loot row, a merged card, a toast at login or reload, no toast after the re-enable has settled, a
 tooltip promising an item glow, a farm New appearances line, or a Lua error.
 Result: owner reported pass (2026-12-25)
 
@@ -5745,7 +5957,7 @@ no-icon look) and SIM-20, new (the farm scenario and a farm session's named kill
 
 Added by the 2026-12-13 issue batch's minimize rollout (MIN-LH, Ka0sAddonsCommonTasks
 `docs/2026-12-13-ISSUE_BATCH/M6_MINIMIZE_ROLLOUT.md`, 2026-12-14), awaiting the owner, on both clients:
-HIST-62 to HIST-64 and FARM-55 to FARM-57, new (the History and Details windows fold to their title bars
+HIST-62 to HIST-64 and FARM-55 to FARM-57, new (the Loot and Details windows fold to their title bars
 through the stock minimize mark; the farm panel keeps its own small view).
 
 Added by the 2026-12-13 issue batch (LH-16, LootHistory#16, 2026-12-14), awaiting the owner, on both
@@ -5785,7 +5997,7 @@ settings rework above), TM-5, TIP-26, TOAST-38, SIM-17 and FOREVER-25 (the test 
 above), COMBAT-9 and SIM-18.
 
 Added by the LibKa0s v1.129.0 re-vendor's Export adoption (RV-LootHistory, ISS-LK122, 2026-12-08), awaiting the
-owner, on both clients: HIST-57, new (the library's export modal on History and Insights: the Format picker,
+owner, on both clients: HIST-57, new (the library's export modal on Loot and Insights: the Format picker,
 TSV, Markdown and plain text), HIST-58, new (the Timeline
 export: the chart's lines and flows as a book) HIST-59, new (the Holdings export: every group and thing,
 per thing or per character), HIST-60, new (the Farm tab's sessions and insights export) and FARM-42, new (the
@@ -5820,7 +6032,7 @@ and FARM-19 amended (its two sessions in the same zone and subzone).
 
 Added by feedback round 7's farm header and sessions list (#51, F78, F79, F2, 2026-12-06), awaiting the
 owner, on both clients: FARM-38, new (the panel's title stopwatch in the header icons' one color in every
-state; a sessions-list row, docked and on the Farm tab, lit on hover in the History table's tint), and
+state; a sessions-list row, docked and on the Farm tab, lit on hover in the Loot table's tint), and
 FARM-28 amended (the state colors are the History mark's and the badge's, not the panel's stopwatch),
 and FARM-33 amended (the History mark no longer matched against the panel's stopwatch, which keeps the
 header icons' color).
@@ -5991,7 +6203,7 @@ Added by the loot toasts (#38, M3, 2026-11-28), awaiting the owner: TOAST-1 to T
 FOREVER-21, new (TOAST-9, TOAST-11, TOAST-12 and TOAST-22 amended or added by the M3.7 review fixes).
 
 Added or amended by the LibKa0s v1.105.0 adoption (wave A, 2026-11-17), awaiting the owner: HIST-45 and
-HIST-46, new (AD-88-LH, the mode strip docked directly under the title bar; AD-89-LH, the History
+HIST-46, new (AD-88-LH, the mode strip docked directly under the title bar; AD-89-LH, the Loot
 footer as the library's `W.Footer`). STATE-13, STATE-15, STATE-17, SIM-1 and SIM-12 now name the strip's
 new place and keep their results; HIST-45 checks it.
 
@@ -6157,23 +6369,23 @@ counted as yours. Move an item bags → bank: that still writes its Transfer row
 **CAP-40. Ammunition used up is ignored on WoW Forever (amended 2026-12-16, R8B-LH3).** Client: WoW
 Forever. Settings › General › Capture › Loot shows **Ignore ammunition used up in combat**, ticked; its
 tooltip says buying, selling, looting, mailing, trading and banking are still recorded. Shoot a target
-dummy for a while → History gets no Loss row for the arrows or bullets spent. Untick it and fire again →
+dummy for a while → the Loot tab gets no Loss row for the arrows or bullets spent. Untick it and fire again →
 the Loss rows come back. On Retail the box is there, unticked. Fail: a Loss row per shot with the box
 ticked, the old label, or a Lua error. Result: pass (owner-marked 2026-12-16)
 
 **CAP-42. Ammunition bought from a vendor is recorded (R8B-LH3).** Client: WoW Forever. Leave **Ignore
 ammunition used up in combat** ticked. Buy a stack of 200 Jagged Arrow (or any arrows or bullets) from a
-vendor → History shows the arrows as a gain, Source **Vendor**, quantity 200, beside the gold row for the
+vendor → the Loot tab shows the arrows as a gain, Source **Vendor**, quantity 200, beside the gold row for the
 price (Buy). `/lh debug` shows no `[Drop] ... reason=ammo` line for it. Fail: only the gold row, a
 `reason=ammo` drop, or a Lua error. Result: pass (owner-marked 2026-12-16)
 
 **CAP-43. Ammunition mailed to an alt is recorded (R8B-LH3).** Client: WoW Forever. With the box still
-ticked, mail a stack of arrows to one of your own characters → History shows the arrows leaving, Source
+ticked, mail a stack of arrows to one of your own characters → the Loot tab shows the arrows leaving, Source
 **Alt Mail** (Mail Sent when the recipient is not your own character), beside the Mail Sent postage row.
 Fail: only the postage row, or a Lua error. Result: pass (owner-marked 2026-12-16)
 
 **CAP-44. Ammunition received from an alt is recorded (R8B-LH3).** Client: WoW Forever. Log on to the
-alt from CAP-43, box ticked there too, and take the arrows from the mailbox → History shows them arriving
+alt from CAP-43, box ticked there too, and take the arrows from the mailbox → the Loot tab shows them arriving
 on the alt, Source **Alt Mail**. Fail: no row for the arrows on the alt, or a Lua error. Result: pass (owner-marked 2026-12-16)
 
 Added by the side-findings run (SF 2026-12-10), signed off by the owner on 2026-12-10: TIP-27, new, on both clients
@@ -6202,7 +6414,7 @@ gray labels now).
 Added by the 2026-12-28 issue batch (Ka0sAddonsCommonTasks `docs/2026-12-28-ISSUE_BATCH/`), awaiting the
 owner, new, on both clients unless noted: GOLD-1, GOLD-2 (Retail), GOLD-3 to GOLD-8, INSTALL-9, HIST-80 to HIST-82,
 PANEL-33, PANEL-34, INS-29, FARM-74 to FARM-86. HIST-61 is superseded by HIST-80; the rows that
-open "History Insights" or "Farm Insights" now say Insights: History and Insights: Farm (words only, their
+open "History Insights" or "Farm Insights" now say Loot: Insights and Farm: Insights (words only, their
 passes stand). Amended, their Results cleared: FARM-25 and FARM-35 (the farm chat
 lines and the Timeline's axis draw coins), FOREVER-15 (one coin drawing on both clients),
 TOAST-34 (Money as has no letters choice), and FARM-21 and FARM-24 (the Instances switches are on Farm → Auto start).
@@ -6223,13 +6435,39 @@ clients: INSTALL-10, PANEL-36, CAP-45, GOLD-17, GOLD-18, FARM-88 and FARM-89; an
 GOLD-11 and GOLD-12 reworded for them. FARM-24 no longer names Sessions kept
 per character, words only, so its pass stands.
 
+Added by the test and sim mode re-look of 2026-12-31 (docs/test-sim/2026-12-31/, TS-1 to TS-4), awaiting the owner, new:
+TM-8, SIM-23 and SIM-25 on both clients, SIM-24 on Retail. Retail's simulated kill is a Mana Wyrm now (was a Rookery
+Bat) and the farm sample holds nine sessions (was eight): SIM-5, SIM-20, FARM-67, FOREVER-11, FOREVER-13 and
+FOREVER-16 changed in those words only, which SIM-24 and TM-8 read, so their passes stand.
+
+Added by the settings review of 2026-12-31 (docs/settings/2026-12-31/), awaiting the owner, new, on both clients:
+PANEL-37, PANEL-38, FARM-91, FARM-92, TIP-33, TIP-34, GOLD-21, TOAST-44 and TOAST-45.
+
+Added by the debug coverage review of 2026-12-31 (docs/debug-coverage/2026-12-31/), awaiting the owner, new, on both
+clients: DIAG-35 to DIAG-43.
+
+Added by the gold tooltip's restyle of 2027-01-01, awaiting the owner, new, on both clients: GOLD-22. GOLD-12 is reworded
+for the header bands; GOLD-19 and GOLD-20 read as before, so their passes stand.
+
+Added by the tab rename of 2027-01-01 (History to Loot, Insights: History to Insights: Loot), awaiting the owner, new, on
+both clients: HIST-84. Every row that names the tab says Loot now, words only, so their passes stand.
+
+Added by the gold tooltip's test mode of 2027-01-02, passed by the owner the same day, new, on both clients: GOLD-23. TM-7 names the
+broker's text, words only, so its pass stands.
+
+Added by the three tabs of 2027-01-01 (Loot, Gold and Farm, each with its pages), awaiting the owner, new, on both clients:
+HIST-85. It replaces HIST-84. Rows that name a page follow its new place, words only, so their passes stand.
+
+Added by the test and sim mode re-look of 2026-12-31, second run (docs/test-sim/2026-12-31-2/), awaiting the owner, new,
+on both clients: TM-9 and SIM-26. TOAST-44, still unrun, now plays the simulated legendary.
+
 ## Release load check
 
 - **REL-LOAD-1. The release build loads clean on each client (releasing-§2.B7).** With Lua errors on
   (`/console scriptErrors 1`, or BugSack), log in to the world on Retail, then `/reload`; repeat on WoW
   Forever. No Lua error and no taint warning at login or after the reload, on either client. **Fail:**
   any Lua error naming this addon or LibKa0s, at login or after the reload.
-  Result: Retail: owner reported pass (2026-12-25); Forever: owner reported pass (2026-12-25)
+  Result: Retail: owner reported pass (2027-01-01); Forever: owner reported pass (2027-01-01)
 
 Added by the tooltip gaps (the owner, 2026-12-27; LibKa0s v1.147.0's `block:Header` and `block:Hint`),
 signed off by the owner on 2026-12-28, on both clients: TIP-32, new; TIP-11's words on the space above the hint now point to

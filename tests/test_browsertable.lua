@@ -284,7 +284,7 @@ test("BrowserTable: test mode filters the synthetic dataset", function()
   -- preview seeds one loss/transfer per ledger reason, so it is the dataset less those rows. The IN
   -- half of a holder move is a move, not loot, so it stays out of that count too, and so do the
   -- sample's reputation and appearance rows (progress, not loot).
-  local stats = NS.Database:Stats({ noGold = true })   -- as Insights: History asks (#60)
+  local stats = NS.Database:Stats({ noGold = true })   -- as Loot: Insights asks (#60)
   local gains = 0
   for _, r in ipairs(NS.State.testRecords) do
     local kind = NS.Util.RowKind(r)
@@ -319,11 +319,11 @@ test("BrowserTable: OrderedFilteredRecords returns filtered rows in order, no he
 end)
 
 test("BrowserTable.RenderSummary is a single coalesced line", function()
-  local s = NS.BrowserTable.RenderSummary(84, 1423, 2, "zone", "date", false)
+  local s = NS.BrowserTable.RenderSummary(84, 1423, "search,source", "zone", "date", false)
   assertTrue(s:find("84/1423 rows", 1, true) ~= nil, "reports matched/total")
   assertTrue(s:find("group=zone", 1, true) ~= nil, "reports group")
   assertTrue(s:find("sort=date desc", 1, true) ~= nil, "reports sort key + direction")
-  assertTrue(s:find("filters=2", 1, true) ~= nil, "reports active filter count")
+  assertTrue(s:find("filters=search,source", 1, true) ~= nil, "names the filters set")
   assertTrue(s:find("\n") == nil, "one line only, no newline")
 end)
 

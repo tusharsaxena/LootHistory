@@ -79,7 +79,9 @@ if not Pool or (Pool.MINOR or 0) < NEEDS_POOL then return end
 -- Minor 49 (LK-168, LibKa0s#168): a row a composer stamped (`defaultAfter`) says its default at the
 -- hover, through OptionsDefaultLine.lua; the enum reader is lib.__enumList, so that file reads the
 -- list the dropdown draws. A row with no stamp draws as at minor 48.
-local WIDGETS_MINOR = 49
+-- Minor 52 (SB-LK-06): this file as it was at minor 49. A `dialogControl = "EditBox"` row is AceGUI's own box, with
+-- its Okay button; the save box of minors 50 and 51 is for an addon's own windows alone (the owner, 2026-12-31).
+local WIDGETS_MINOR = 52
 -- Paired on the SHELL's minor as well as this file's own — see OptionsScroll.lua for why the
 -- file's own counter is not enough.
 if lib.__widgetsMinor and lib.__widgetsMinor >= WIDGETS_MINOR

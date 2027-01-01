@@ -59,6 +59,18 @@ local function traceDrop(what, reason)
   if NS.State.debug and NS.Debug then NS.Debug("Drop", "%s reason=%s", what, reason) end
 end
 
+-- An unreadable skill list repeats at every loading screen, so its line is written once until a read
+-- answers (debug-logging-§9, DC-12).
+local UNREADABLE_KEY = "Progress.skillUnreadable"
+local function traceUnreadable()
+  NS.DebugOnce(UNREADABLE_KEY, "Drop", "skill reason=unreadable")
+end
+
+-- The skill read's combat hold (WoW Forever): one line when it is held, one when it ends (DC-6).
+local function traceSkillHold(when, line)
+  if when and NS.State.debug and NS.Debug then NS.Debug("State", line) end
+end
+
 -- source, sourceDetail, confidence (the M2 reputation rule): a fresh QUEST stamp is the turn-in's,
 -- with its quest id; experience in combat is a kill's; anything else is OTHER. Peek, never Consume.
 local function progressSource()
@@ -113,7 +125,6 @@ function Progress:OnXP(unit, eventLevel)
   xpEvent(self, unit, eventLevel)
   if t0 then Perf.Note("xpEvent", debugprofilestop() - t0) end
 end
-Progress._xpEvent = xpEvent   -- the unbracketed body
 
 --- The XP baseline from a plain read now; a secret or absent read leaves it unseeded.
 local function seedXP()
@@ -151,13 +162,19 @@ local function scanBody(self)
   for _, e in pairs(cur) do e.rank = nil end
   local got
   if NS.Compat.IsForever() then
-    if NS.Compat.PlayerInCombat() then self._scanOwed = true; return end
+    if NS.Compat.PlayerInCombat() then
+      traceSkillHold(not self._scanOwed, "skill read held: combat")
+      self._scanOwed = true
+      return
+    end
     got = NS.Compat.ListSkillLines(cur)
   else
     got = NS.Compat.ProfessionSkills(cur)
   end
+  traceSkillHold(self._scanOwed, "held skill read ran, combat is over")
   self._scanOwed = nil
-  if not got then return traceDrop("skill", "unreadable") end
+  if not got then return traceUnreadable() end
+  NS.DebugForget(UNREADABLE_KEY)
   diffSkills(self)
 end
 

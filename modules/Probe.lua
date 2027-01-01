@@ -25,7 +25,7 @@ local P = NS.Probe
 -- every zone-in (P11); and each reputation and appearance event with its arguments (P13).
 --
 -- WHAT IT IS NOT. Session-only: a reload or relog stops it (the record stays; start it again), like
--- the debug flag. It is not a capture path: it registers on a private frame, never through
+-- the debug flag, and so does standing the addon down (LH-106), where `start` refuses. It is not a capture path: it registers on a private frame, never through
 -- core/Dispatch.lua's rows, so it changes nothing the addon records, and it records nothing while a
 -- simulation runs (the start refuses; an entry during one is dropped), so every fact is the live
 -- client's. Every value passes `plain` first: a secret, a function or a table never reaches the
@@ -438,9 +438,11 @@ end
 
 function P.IsRunning() return state.running end
 
---- Start recording. Answers false and a reason when it cannot.
+--- Start recording. Answers false and a reason when it cannot, a stood-down addon among them: it
+--- registers nothing for a game event (slash-commands-§7, LH-106).
 function P.Start()
   if state.running then return false, "already running" end
+  if NS.IsStoodDown and NS.IsStoodDown() then return false, "stood down" end
   if NS.SimBlocks and NS.SimBlocks("The probe") then return false, "simulation" end
   local store = P.Store(true)
   local f = frame()
@@ -506,6 +508,7 @@ local VERBS = {
   start = function()
     local ok, why = P.Start()
     if ok then return NS.Print("probe started; /lh probe stop ends it. The record is saved at logout.") end
+    if why == "stood down" then return NS.Print(NS.RefusalLine()) end
     if why ~= "simulation" then NS.Format("probe not started: %s", why) end
   end,
   stop = function()

@@ -82,9 +82,28 @@ end
 --- is a timer, not the PLAYER_REGEN_ENABLED handler). Every handle is NS.After's, so a stand-down
 --- cancels a held one with the rest. Returns the first handle.
 NS.COMBAT_RETRY = 2
+-- Whether the log has said a fight holds some of them: one [State] line when the first is held and one
+-- when the first of them runs (DC-6), never one per piece of work or per retry.
+local heldTold = false
+local function traceHeld(line)
+  if NS.State.debug and NS.Debug then NS.Debug("State", line) end
+end
+
 function NS.AfterOutOfCombat(delay, fn)
+  local held = false
   local function run()
-    if NS.Compat and NS.Compat.InCombatLockdown() then NS.After(NS.COMBAT_RETRY, run); return end
+    if NS.Compat and NS.Compat.InCombatLockdown() then
+      if not held then
+        if not heldTold then traceHeld("login work held: combat") end
+        held, heldTold = true, true
+      end
+      NS.After(NS.COMBAT_RETRY, run)
+      return
+    end
+    if held and heldTold then
+      heldTold = false
+      traceHeld("held login work runs now, combat is over")
+    end
     fn()
   end
   return NS.After(delay, run)
@@ -103,6 +122,7 @@ function NS.CancelDeferrals()
     live[h] = nil
     n = n + 1
   end
+  heldTold = false
   return n
 end
 
@@ -232,6 +252,8 @@ local STAND_DOWN_STEPS = {
   method("HoldingsTally", "Disable"), method("HoldingsTip", "Disable"), method("HoldingsAPI", "Disable"),
   method("Attribution", "DisableOut"),
   call("DropLedgerResetOffer"),
+  -- The key-binding repair held for the end of combat (core/LauncherSetup.lua, LH-107).
+  call("DropBindingRepair"),
   -- The first-run skin picker is a frame this addon shows; it goes down unmarked, so it comes back
   -- on the next login the addon stands up for (core/SkinSetup.lua). The toast preset picker too
   -- (settings/ToastPresetPicker.lua, #46 F62), its preview restored and the test mode and lock it
@@ -247,6 +269,9 @@ local STAND_DOWN_STEPS = {
   -- Feed's row outside any feed, handed back (the next draw of the tab takes a fresh one), and its Icon
   -- picker's openers grayed on the lease the step above stood down (#43 F46).
   method("ToastLayoutPage", "StandDown"),
+  -- A probe the player started (modules/Probe.lua, LH-106): its events are on its own frame, so no step
+  -- above reaches them. Its record is closed, and the stand-up does not start it again.
+  method("Probe", "Stop"),
   cancelDeferralsStep,
   -- Hidden here as well as refused in the ladder, and both are needed: the ladder stops the window
   -- coming back, this takes down the one that is already up.
@@ -335,7 +360,7 @@ end
 -- two steps below); the library prints nothing while no host is registered. An older winning copy of
 -- the library has no Announce: then nothing is hosted and nothing prints.
 NS.ANNOUNCE_HOST = "LootHistory"
-local ANNOUNCE_LABELS = { historyWarm = "History" }
+local ANNOUNCE_LABELS = { historyWarm = "Loot" }
 
 --- The host's enabled(): the "Announce load-time indexing in chat" setting AND not stood down AND
 --- not perf-held AND not in test mode. The library reads it at each Begin and when each line is due.

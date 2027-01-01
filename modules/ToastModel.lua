@@ -8,7 +8,7 @@ local C = NS.Constants
 -- This file decides WHICH feed takes a gain and WHAT it keeps of it:
 --
 --   M.Config(fid)        the host's flat snapshot of one feed's settings (M.Rebuild drops it)
---   M.LiftShown(fid, n)  the Test act's lift of the feed's Shown at once cap (#43, F41); nil clears it
+--   M.LiftShown(fid, n)  the Test act's lift of the feed's Maximum toasts cap (#43, F41); nil clears it
 --   M.LiftPreview(fid, n)  test mode's and the unlock's lift of the same cap, by the samples shown
 --   M.LayoutFor / MotionFor / StyleFor(fid)
 --                        the Feed descriptor's `layout`, `motion` and `style` getters: one reused table
@@ -46,7 +46,7 @@ local cfgCache = {}
 local lifts = {}   -- fid -> how many of the Test act's toasts are up (M.LiftShown); Rebuild keeps it
 local previewLifts = {}   -- fid -> how many sticky samples test mode or the unlock shows (M.LiftPreview)
 
--- The Shown at once the Feed is handed: the stored cap plus the Test act's toasts still up and the
+-- The Maximum toasts the Feed is handed: the stored cap plus the Test act's toasts still up and the
 -- samples test mode or the unlock shows, so they take slots of their own and a live gain still meets
 -- the stored cap (never past the Feed's SHOWN_MAX).
 local function shownOf(fid, stored)
@@ -81,6 +81,7 @@ local function fillConfig(c, f)
   setOf(f.hideSources, c.hideSources)
   c.price, c.ilvl, c.counts, c.source = f.price, f.ilvl ~= false, f.counts ~= false, f.source ~= false
   c.hl, c.colors = type(f.hl) == "table" and f.hl or {}, type(f.colors) == "table" and f.colors or {}
+  c.soundChannel = f.soundChannel   -- Compat.SoundChannel reads an unknown word as Master
   c.showInCombat, c.clickThrough = f.showInCombat ~= false, f.clickThrough == true
   c.hoverTip = f.hoverTip ~= false
   -- The icon (#43, F47): drawn unless Show icon is off; its edge in the quality color; its own edge
@@ -114,7 +115,7 @@ function M.Config(fid)
   return c
 end
 
---- Lift feed `fid`'s Shown at once by `n`, the Test act's toasts up (#43, F41: every kind it pushes
+--- Lift feed `fid`'s Maximum toasts by `n`, the Test act's toasts up (#43, F41: every kind it pushes
 --- shows at once, and live gains keep the cap): Config(fid).shown and LayoutFor(fid).shown answer
 --- stored + n, capped at C.TOAST_SHOWN_MAX. nil clears it. The host Refresh()es the feed after, so the Feed re-reads it; a
 --- settings write (Rebuild) keeps it.
@@ -124,7 +125,7 @@ function M.LiftShown(fid, n)
   if c then c.fresh = nil end
 end
 
---- Lift feed `fid`'s Shown at once by `n`, the sticky samples test mode or the unlock shows (#43, the
+--- Lift feed `fid`'s Maximum toasts by `n`, the sticky samples test mode or the unlock shows (#43, the
 --- owner's follow-up to F41: the preview shows every kind at once, as the Test act does), on top of
 --- any Test act lift. nil clears it. The host Refresh()es the feed after, as for M.LiftShown.
 function M.LiftPreview(fid, n)
@@ -355,6 +356,15 @@ function M.Accepts(cfg, g)
   if g.source and cfg.hideSources[g.source] then return false end
   if IN_ONLY[g.kind] and g.dir ~= "IN" then return false end
   return true
+end
+
+--- Why feed config `cfg`, which is on, turns gain `g` away, in a word for the log (DC-11): the first of
+--- M.Accepts' tests that fails. Asked only while logging is on.
+function M.WhyNot(cfg, g)
+  if not cfg.kinds[g.kind] then return "type off" end
+  if g.kind == C.GainKind.ITEM and (tonumber(g.quality) or 0) < (cfg.minQuality or 0) then return "quality" end
+  if g.source and cfg.hideSources[g.source] then return "source hidden" end
+  return "a loss"
 end
 
 -- ── Keys, payloads and the merge reducer (§7.3) ──────────────────────────────────────────────

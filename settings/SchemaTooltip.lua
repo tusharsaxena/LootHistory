@@ -29,9 +29,11 @@ ST.LINES_SUBGROUP, ST.DISPLAY_SUBGROUP = LINES, DISPLAY
 -- The location clauses (options-ui-§21): the ledger switch is on the General PAGE (this page has a
 -- General tab of its own), and the Containers rows' parents are on this page's General tab.
 local NEEDS_LEDGER = "Needs Track holdings and losses (the General page > Capture)."
-local NEEDS_ENABLED = "Needs Show holdings in item and currency tooltips."
+local NEEDS_ENABLED = "Needs Show holdings in tooltips."
+local NEEDS_ENABLED_TAB = "Needs Show holdings in tooltips (Tooltip > General)."
 local NEEDS_BREAKDOWN_TAB = "Needs Show the per-container breakdown (Tooltip > General)."
 ST.NEEDS_LEDGER, ST.NEEDS_ENABLED, ST.NEEDS_BREAKDOWN_TAB = NEEDS_LEDGER, NEEDS_ENABLED, NEEDS_BREAKDOWN_TAB
+ST.NEEDS_ENABLED_TAB = NEEDS_ENABLED_TAB   -- the segment editor's, on the Containers tab
 
 local function tipDefault(key) return PD.settings.tooltip[key] end
 
@@ -45,11 +47,13 @@ local function isOff(path)
   return not (NS.Schema and NS.Schema:Get(path) ~= false)
 end
 
--- Dependent rows gray out (options-ui-§22: disabledIf for a boolean parent): every row needs the
--- block itself, and the Containers rows need the breakdown too.
-local function offBlock() return isOff("settings.tooltip.enabled") end
+-- Dependent rows gray out (options-ui-§22: disabledIf for a boolean parent): the lead switch needs the
+-- ledger, every other row needs the block itself, and the Containers rows need the breakdown too.
+local function offLedger() return isOff("settings.trackLedger") end
+local function offBlock() return offLedger() or isOff("settings.tooltip.enabled") end
 local function offBreakdown() return offBlock() or isOff("settings.tooltip.containers") end
-ST._offBlock, ST._offBreakdown = offBlock, offBreakdown   -- tests only
+-- The segment editor's (settings/PanelTooltip.lua), and the tests'.
+ST._offLedger, ST._offBlock, ST._offBreakdown = offLedger, offBlock, offBreakdown
 
 local function row(group, leaf, spec)
   spec.path = "settings.tooltip." .. leaf
@@ -69,47 +73,54 @@ local function generalRows(out)
   -- The lead switch draws unheaded (options-ui-§7); every other row sits under Lines or Display
   -- (settings rework 2026-12-09, D4). Each subgroup's rows stay contiguous, so no heading draws twice,
   -- and the Total line sits beside the 2-or-more rule that qualifies it.
-  r("enabled", { type = "bool", widget = "CheckBox", label = "Show holdings in item and currency tooltips",
-    tooltip = "List who on your account holds the item or currency under the mouse, and how many. "
-      .. NEEDS_LEDGER })
+  r("enabled", { type = "bool", widget = "CheckBox", label = "Show holdings in tooltips",
+    tooltip = "List who on your account holds the item or currency under the mouse, and how many. Default: on. "
+      .. NEEDS_LEDGER,
+    disabledIf = offLedger })
   r("containers", { type = "bool", widget = "CheckBox", label = "Show the per-container breakdown",
     tooltip = "Split each holder's count into bags, equipped, bank, mail and auction house"
       .. (C.FEATURE.warbandBank and ", and the warband bank" or "")
-      .. ", each shown as an icon and a count. " .. NEEDS_LEDGER .. " " .. NEEDS_ENABLED,
+      .. ", each shown as an icon and a count. Default: on. " .. NEEDS_LEDGER .. " " .. NEEDS_ENABLED,
     disabledIf = offBlock }, LINES)
-  r("warband", { type = "bool", widget = "CheckBox", label = "Include the " .. C.ACCOUNT.holder,
+  r("warband", { type = "bool", widget = "CheckBox", label = "Show the " .. C.ACCOUNT.holder,
     tooltip = "Add a line for what your " .. C.ACCOUNT.holder:lower() .. " holds"
       .. (C.FEATURE.warbandBank and ": the warband bank and account-wide currencies" or ": account-wide currencies")
-      .. ". " .. NEEDS_LEDGER .. " " .. NEEDS_ENABLED,
+      .. ". Default: on. " .. NEEDS_LEDGER .. " " .. NEEDS_ENABLED,
     disabledIf = offBlock }, LINES)
   r("showTotal", { type = "bool", widget = "CheckBox", label = "Show the Total line",
-    tooltip = "Close the block with the count over every holder. Show the Total only with 2 or more "
-      .. "holders still applies. " .. NEEDS_LEDGER .. " " .. NEEDS_ENABLED,
+    tooltip = "Close the block with the count over every holder. Show a Total only for 2 or more "
+      .. "holders still applies. Default: on. " .. NEEDS_LEDGER .. " " .. NEEDS_ENABLED,
     disabledIf = offBlock }, LINES)
-  r("totalMin2", { type = "bool", widget = "CheckBox", label = "Show the Total only with 2 or more holders",
-    tooltip = "Off: a Total line closes every block, even with one holder. " .. NEEDS_LEDGER .. " "
+  r("totalMin2", { type = "bool", widget = "CheckBox", label = "Show a Total only for 2 or more holders",
+    tooltip = "Off: a Total line closes every block, even with one holder. Default: on. " .. NEEDS_LEDGER .. " "
       .. NEEDS_ENABLED,
+    disabledIf = offBlock }, LINES)
+  -- A player with many characters gets a line for each on every tooltip (settings review 2026-12-31).
+  r("maxCharacters", { type = "number", widget = "Slider", min = 0, max = 30, step = 1,
+    label = "Maximum characters (0 = no limit)",
+    tooltip = "The most characters the block lists; the rest are counted on one line. The Total still counts "
+      .. "them all. Default: 0. " .. NEEDS_LEDGER .. " " .. NEEDS_ENABLED,
     disabledIf = offBlock }, LINES)
   -- The Open in Loot History hint (#34, D28).
   r("showHint", { type = "bool", widget = "CheckBox", label = "Show the \"open in Loot History\" hint",
     tooltip = "End an item's block with the key that opens it in Loot History. "
-      .. "Shows nothing while Open in Loot History has no key (Ctrl-Alt-L by default; the General page > Keybindings). "
+      .. "Shows nothing while Open in Loot History has no key (Ctrl-Alt-L by default; the General page > Keybindings). Default: on. "
       .. NEEDS_LEDGER .. " " .. NEEDS_ENABLED,
     disabledIf = offBlock }, LINES)
   r("modifier", { type = "string", widget = "Dropdown", values = C.TOOLTIP_MODIFIER_OPTIONS,
     label = "Only while holding",
-    tooltip = "Show the block only while this key is held. None: always. " .. NEEDS_LEDGER .. " "
+    tooltip = "Show the block only while this key is held. None: always. Default: None. " .. NEEDS_LEDGER .. " "
       .. NEEDS_ENABLED,
     disabledIf = offBlock }, DISPLAY)
   -- The separator and the header's size (#34b, D34, D35; modules/HoldingsTip.lua).
-  r("separator", { type = "bool", widget = "CheckBox", label = "Separator line",
+  r("separator", { type = "bool", widget = "CheckBox", label = "Show the separator line",
     tooltip = "Draw a thin line above the Loot History header, between the tooltip's own text and the "
-      .. "block. " .. NEEDS_LEDGER .. " " .. NEEDS_ENABLED,
+      .. "block. Default: on. " .. NEEDS_LEDGER .. " " .. NEEDS_ENABLED,
     disabledIf = offBlock }, DISPLAY)
   r("headerSize", { type = "number", widget = "Slider", min = C.TIP_HEADER_SIZE_MIN, max = C.TIP_HEADER_SIZE_MAX,
     step = 1, label = "Header size increase (px, 0 = same)",
     tooltip = "How many pixels larger than the tooltip's text the Loot History header is drawn. "
-      .. "0: the same size. " .. NEEDS_LEDGER .. " " .. NEEDS_ENABLED,
+      .. "0: the same size. Default: 2 px. " .. NEEDS_LEDGER .. " " .. NEEDS_ENABLED,
     disabledIf = offBlock }, DISPLAY)
 end
 
@@ -185,16 +196,17 @@ local function containerRows(out)
     validate = ST.ValidIconColors })
   r("iconSize", { type = "number", widget = "Slider", min = C.TIP_ICON_SIZE_MIN, max = C.TIP_ICON_SIZE_MAX,
     step = 1, label = "Icon size (px)",
-    tooltip = "How large the container icons are drawn. " .. NEEDS_BREAKDOWN_TAB,
+    tooltip = "Width and height of the container icons, in pixels. Default: 12 px. " .. NEEDS_BREAKDOWN_TAB,
     disabledIf = offBreakdown })
   r("layout", { type = "string", widget = "Dropdown", values = C.TIP_LAYOUT_OPTIONS, label = "Layout",
     tooltip = "One line per holder; or each holder's total with the breakdown on a second line; or the "
       .. "line plus a key line naming the icons; or the line with the holder's total at its end. "
+      .. "Default: One line per holder. "
       .. NEEDS_BREAKDOWN_TAB,
     disabledIf = offBreakdown })
   r("showAge", { type = "bool", widget = "CheckBox", label = "Show the age of old counts",
     tooltip = "A container count from a scan at least a day old is drawn gray, with its age after it. "
-      .. "Off: an old count draws like any other. " .. NEEDS_BREAKDOWN_TAB,
+      .. "Off: an old count draws like any other. Default: off. " .. NEEDS_BREAKDOWN_TAB,
     disabledIf = offBreakdown })
 end
 

@@ -206,7 +206,7 @@ test("Panel: the Interface tab holds the two size sliders, and the minimap toggl
   local ctx = NS.Panel.general
   local created = clickTab(mocks.__subcategories["General"], ctx, tabAt("Interface"))
   assertEqual(ctx.activeTab, "Interface", "tab 5 is Interface")
-  for _, label in ipairs({ "Window scale", "Row height" }) do
+  for _, label in ipairs({ "Window scale", "Row height (px)" }) do
     assertTrue(findByLabel(created, label) ~= nil, label .. " was not drawn on Interface")
   end
   -- "Hide minimap button" left with the launcher adoption. It is the Master controls tab's
@@ -377,7 +377,7 @@ test("Tooltip page: the strip is General then Containers, each drawing its rows"
   assertEqual(#ctx.__tabLayout.buttons, 2, "two tabs")
   assertEqual(table.concat(NS.SchemaTooltip.TABS, ","), "General,Containers")
   assertEqual(ctx.activeTab, "General", "General first")
-  assertTrue(findByLabel(created, "Show holdings in item and currency tooltips") ~= nil, "the lead switch")
+  assertTrue(findByLabel(created, "Show holdings in tooltips") ~= nil, "the lead switch")
   assertTrue(findByLabel(created, "Show the per-container breakdown") ~= nil, "the renamed breakdown row")
   assertTrue(findByLabel(created, "Show the Total line") ~= nil, "Show the Total line")
   assertTrue(findByLabel(created, "Show the \"open in Loot History\" hint") ~= nil, "the hint row")
@@ -452,7 +452,7 @@ test("Tooltip page: the dependent rows gray out under their parents (options-ui-
   for _, k in ipairs({ "containers", "warband", "totalMin2", "modifier", "showTotal", "showHint", "iconSize" }) do
     assertTrue(dis("settings.tooltip." .. k), k .. " under the block off")
   end
-  assertEqual(NS.Schema:FindRow("settings.tooltip.enabled").disabledIf, nil, "the lead switch never grays")
+  assertFalse(dis("settings.tooltip.enabled"), "the lead switch grays for the ledger alone")
   NS.Schema:Set("settings.tooltip.enabled", true)
   assertTrue(ST._offBlock() == false)
 end)
@@ -470,27 +470,34 @@ test("Tooltip page: Defaults restores every Tooltip row and no other page's", fu
   assertEqual(NS.db.profile.settings.farm.hudBasis, "net", "the Farm page is not this page's")
   NS.Schema:Set("settings.farm.hudBasis", farm)
   assertEqual(NS.TooltipPage.DEFAULTS_TOOLTIP,
-    "Restores every setting on the Tooltip page to its default. Other pages are not changed.")
+    "Restore every Tooltip setting on this profile to its default: the block's lines, its look and the containers. "
+      .. "Other pages are not changed.")
   tooltipPanel():Hide()
 end)
 
 -- ── the Gold page (#60; settings/PanelGold.lua) ──────────────────────────────────────────────
 
-test("Gold page: one tab draws the broker text and the week, and its Defaults restores both", function()
+test("Gold page: one tab draws the broker and tooltip rows, and its Defaults restores them", function()
   -- red under: the page unregistered, a row left on General > Interface, or a Defaults on another page's rows.
   local panel = mocks.__subcategories["Gold"]
   assertTrue(panel ~= nil, "the Gold page is registered")
   local created = show(panel)
-  for _, label in ipairs({ "Gold broker text", "Week starts on" }) do
+  for _, label in ipairs({ "Gold broker text", "Week starts on", "Show characters", "Maximum characters",
+    "Show the 30-day chart", "Show changes by period" }) do
     assertTrue(findByLabel(created, label) ~= nil, "the Gold page draws " .. label)
   end
   NS.Schema:Set("settings.gold.text", "char")
   NS.Schema:Set("settings.gold.weekStart", "monday")
+  local maximum = NS.Schema:FindRow("settings.gold.tipMaxCharacters")
+  assertFalse(maximum.disabledIf(), "live while Show characters is on")
+  NS.Schema:Set("settings.gold.tipCharacters", false)
+  assertTrue(maximum.disabledIf(), "grayed under Show characters")
   local rowHeight = NS.Schema:Get("settings.rowHeight")
   NS.Schema:Set("settings.rowHeight", rowHeight + 1)
   NS.GoldPage.ctx.panel.defaultsOnClick()
   assertEqual(NS.Schema:Get("settings.gold.text"), "charSession")
   assertEqual(NS.Schema:Get("settings.gold.weekStart"), "reset")
+  assertEqual(NS.Schema:Get("settings.gold.tipCharacters"), true)
   assertEqual(NS.Schema:Get("settings.rowHeight"), rowHeight + 1, "a General row is left alone")
   NS.Schema:Set("settings.rowHeight", rowHeight)
   panel:Hide()
@@ -510,7 +517,7 @@ test("Farm page: the strip is General, Auto start, then Activity, each drawing i
   assertEqual(#ctx.__tabLayout.buttons, 3, "three tabs")
   assertEqual(table.concat(NS.SchemaFarm.TABS, ","), "General,Auto start,Activity")
   assertEqual(ctx.activeTab, "General", "General first")
-  assertTrue(findByLabel(created, "Show in the HUD") ~= nil, "General draws Show in the HUD")
+  assertTrue(findByLabel(created, "Gross or net values") ~= nil, "General draws Gross or net values")
   assertTrue(findByLabel(created, "Headline value") == nil, "and no retired Headline value (F3)")
   assertTrue(findByLabel(created, "Sessions kept per character (0 = all)") == nil, "and no cap")
   assertTrue(findByLabel(created, "Mobs looted") == nil, "but no activity line")
@@ -518,7 +525,7 @@ test("Farm page: the strip is General, Auto start, then Activity, each drawing i
   local auto = clickTab(panel, ctx, 2)
   assertEqual(ctx.activeTab, "Auto start")
   for _, label in ipairs({ "Start farm sessions automatically", "Loots before starting", "Dungeons",
-                           "End after idle (minutes)", "Seconds on screen", "Open the farm panel too" }) do
+                           "End after idle (minutes, 0 = never)", "Notice duration (seconds)", "Open the farm panel too" }) do
     assertTrue(findByLabel(auto, label) ~= nil, "Auto start draws " .. label)
   end
   local act = clickTab(panel, ctx, 3)
@@ -538,7 +545,8 @@ test("Farm page: Defaults restores every Farm row", function()
   NS.FarmPage.ctx.panel.defaultsOnClick()
   assertEqual(f.hudBasis, "gross", "a General row back to its default")
   assertEqual(f.activity.deaths, false, "an Activity row too")
-  assertEqual(NS.FarmPage.DEFAULTS_TOOLTIP, "Restores every setting on the Farm page to its default.")
+  assertEqual(NS.FarmPage.DEFAULTS_TOOLTIP, "Restore every Farm setting on this profile to its default: the session, the "
+    .. "farm panel, automatic sessions, the instance offer and the activity lines. Other pages are not changed.")
   farmPanel():Hide()
 end)
 
@@ -758,7 +766,7 @@ test("Panel: releasing a slider writes the stored value", function()
   -- Promoted from `local ROW_H = 18` in modules/BrowserTable.lua and writable through the same
   -- seam as every other row, which is the whole point of promoting it rather than adding a second
   -- way to store a number.
-  local rh = findByLabel(created, "Row height")
+  local rh = findByLabel(created, "Row height (px)")
   rh:__fire("OnMouseUp", 24)
   assertEqual(NS.Schema:Get("settings.rowHeight"), 24)
   NS.Schema:Set("settings.rowHeight", 18)
@@ -792,6 +800,15 @@ test("Panel: the muted-source picker is INVERTED — a ticked box means 'record 
     local group = widgetsOfType(created, "InlineGroup")[1]
     assertTrue(group ~= nil, "the set picker draws as an InlineGroup")
 
+    -- red under: the boxes drawn with no tooltip, as they were before the settings review of 2026-12-31.
+    local boxes = 0
+    for _, opt in ipairs(NS.Constants.SOURCE_OPTIONS) do
+      for _, w in ipairs(created) do
+        if w.type == "CheckBox" and w.labelText == opt.text and w.callbacks and w.callbacks.OnEnter then boxes = boxes + 1 end
+      end
+    end
+    assertEqual(boxes, #NS.Constants.SOURCE_OPTIONS, "every source box has its tooltip")
+    assertTrue(NS.Schema:FindRow("settings.excludedSources").boxTooltip:find("Default: on.", 1, true) ~= nil)
     local kill
     for _, w in ipairs(created) do
       if w.type == "CheckBox" and w.labelText == NS.Constants.SourceLabel.KILL then kill = w end

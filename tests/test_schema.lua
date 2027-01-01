@@ -279,7 +279,7 @@ test("Schema: recordReputation row exists, defaults true, sits in Loot and fires
   assertEqual(row.label, "Record reputation"); assertEqual(row.subgroup, "Loot")
   assertEqual(NS.Schema:Default("settings.recordReputation"), true)
   assertEqual(NS.defaults.profile.settings.recordReputation, true)
-  assertTrue(row.tooltip:find("Obeys Record data from; losses need Track holdings and losses.", 1, true) ~= nil)
+  assertTrue(row.tooltip:find("Losses are recorded only while Track holdings and losses is on.", 1, true) ~= nil)
   local seen
   local t = NS.NewBusTarget()
   t:RegisterMessage(NS.MSG.SETTINGS_CHANGED, function(_, reason) seen = reason end)
@@ -298,7 +298,7 @@ test("Schema: recordAppearances row is Retail's, defaults true, sits in Loot and
   assertTrue(row.clients == NS.Constants.FEATURE_CLIENTS.appearances, "gated by the feature's declaration")
   assertEqual(row.label, "Record appearances"); assertEqual(row.subgroup, "Loot")
   assertEqual(NS.defaults.profile.settings.recordAppearances, true)
-  assertTrue(row.tooltip:find("Obeys Record data from; removals need Track holdings and losses.", 1, true) ~= nil)
+  assertTrue(row.tooltip:find("Removals are recorded only while Track holdings and losses is on.", 1, true) ~= nil)
   local at = {}
   for i, r in ipairs(NS.Schema.Schema) do at[r.path] = i end
   assertEqual(at["settings.recordAppearances"], at["settings.recordReputation"] + 1, "it pairs with Record reputation")
@@ -650,27 +650,36 @@ test("Schema.Get on an unknown path reads through rather than erroring", functio
 end)
 
 test("Schema: every setting round-trips through Set then Get", function()
-  for _, row in ipairs(S.Schema) do
-    if not row.sessionOnly then
-      local before = S:Get(row.path)
-      if row.type == "bool" then
-        S:Set(row.path, not before)
-        assertEqual(S:Get(row.path), not before, row.path .. " did not round-trip")
-      elseif row.type == "number" then
-        local probe = row.values and row.values[#row.values].value
-          or (row.min and (row.min + row.max) / 2) or 7
-        -- A row that validates its steps (settings.sim.stepDelay: half seconds) is probed one step
-        -- above its floor when the midpoint is not a value it takes.
-        if row.validate and not row.validate(probe) then probe = row.min + row.step end
-        S:Set(row.path, probe)
-        assertEqual(S:Get(row.path), probe, row.path .. " did not round-trip")
-      end
-      S:Set(row.path, before)
-      if row.type ~= "table" and row.type ~= "color" then   -- tables are stored as deep copies
-        assertEqual(S:Get(row.path), before, row.path .. " did not restore")
+  -- Over an empty history: a shorter retention asks first, and stores nothing until answered, when it
+  -- would delete rows (S:OnRetentionChanged), and an earlier suite may have left old ones.
+  local g = NS.db.global
+  local history = g.history
+  g.history = {}
+  local ok, err = pcall(function()
+    for _, row in ipairs(S.Schema) do
+      if not row.sessionOnly then
+        local before = S:Get(row.path)
+        if row.type == "bool" then
+          S:Set(row.path, not before)
+          assertEqual(S:Get(row.path), not before, row.path .. " did not round-trip")
+        elseif row.type == "number" then
+          local probe = row.values and row.values[#row.values].value
+            or (row.min and (row.min + row.max) / 2) or 7
+          -- A row that validates its steps (settings.sim.stepDelay: half seconds) is probed one step
+          -- above its floor when the midpoint is not a value it takes.
+          if row.validate and not row.validate(probe) then probe = row.min + row.step end
+          S:Set(row.path, probe)
+          assertEqual(S:Get(row.path), probe, row.path .. " did not round-trip")
+        end
+        S:Set(row.path, before)
+        if row.type ~= "table" and row.type ~= "color" then   -- tables are stored as deep copies
+          assertEqual(S:Get(row.path), before, row.path .. " did not restore")
+        end
       end
     end
-  end
+  end)
+  g.history = history
+  if not ok then error(err, 0) end
 end)
 
 -- ── Slash command table ────────────────────────────────────────────────────────
@@ -719,33 +728,34 @@ end)
 local PARTITION = {
   -- The Farm page (#39, D23): the session's two settings and the panel's three, the sessions list's price and its skipRender
   -- grouping (#53), the Kills tab's skipRender grouping (LH-FK), the panel's skipRender minimized state, the Details window's
-  -- skipRender folded state (MIN-LH), then automatic sessions' fifteen (LH#61) with the instance
+  -- skipRender folded state (MIN-LH), the panel's own scale, opacity and Hide in combat, then automatic sessions' fifteen (LH#61) with the instance
   -- offer's five (D37), then the fourteen activity lines and Hide lines that read 0.
-  ["Farm"] = { { "General", 10 }, { "Auto start", 20 }, { "Activity", 15 } },
-  -- The Gold page (#60): the broker text and the week.
-  ["Gold"] = { { "General", 2 } },
+  ["Farm"] = { { "General", 13 }, { "Auto start", 21 }, { "Activity", 15 } },
+  -- The Gold page (#60): the broker text and the week, then the gold tooltip's four (settings review 2026-12-31).
+  ["Gold"] = { { "General", 6 } },
   -- The Tooltip page (#34b, D33): the six rows that left General > Interface and Show the Total
-  -- line, Separator line and Header text size (D34, D35), then the Containers tab's four
+  -- line, Show the separator line and Header size increase (D34, D35), then the Containers tab's four
   -- whole-value rows (iconColors from feedback round F22), icon size, layout and age.
-  ["Tooltip"] = { { "General", 9 }, { "Containers", 7 } },
+  ["Tooltip"] = { { "General", 10 }, { "Containers", 7 } },
   -- The Toasts page (#38): one row per feed and setting, three feeds, regrouped by F28 (options-ui-
   -- §13/§14): General 9 each (enabled, the six placement rows, width and gap) plus the page-wide alert
   -- row; Layout 1 each (the layouts table, drawn by the tab's editor, N3.3b: 3); Style 43 (its 36
   -- less width, gap and the layouts table, then #43's Icon group, F47: Show icon, Zoom, Opacity, the
   -- icon's border block of six and Use the quality color, Icon size moved into it: 129; #57's Use the
   -- item's icon: 132); Motion 7;
-  -- Countdown 15 (F25); Behavior 27 (the old Content tab's 21, then its own 6).
-  -- 28 + 3 + 132 + 21 + 45 + 81 = 310.
+  -- Countdown 15 (F25); Behavior 28 (the old Content tab's 21, then its own 6, and Sound channel).
+  -- 28 + 3 + 132 + 21 + 45 + 84 = 313.
   ["Toasts"] = {
-    { "General", 28 }, { "Layout", 3 }, { "Style", 132 }, { "Motion", 21 }, { "Countdown", 45 }, { "Behavior", 81 },
+    { "General", 28 }, { "Layout", 3 }, { "Style", 132 }, { "Motion", 21 }, { "Countdown", 45 }, { "Behavior", 84 },
   },
   ["General"] = {
     { "Master controls", 9 }, { "Capture", 9 }, { "AH price", 2 },
     -- Show transfers by default moved from History to Interface (item 020, LOO-L02). The holdings
     -- tooltip's six rows left it for the Tooltip page (#34b, D33).
     -- History's own lock (#50, F67) and the window's skipRender folded state (MIN-LH) close the
-    -- History window block. The load-time indexing notice (LN-AD-LootHistory) makes eight.
-    { "Interface", 8 }, { "History", 2 },
+    -- History window block. The load-time indexing notice (LN-AD-LootHistory) makes eight,
+    -- Date format and Time format (settings review 2026-12-31) ten.
+    { "Interface", 10 }, { "History", 2 },
     -- The fade's three composed rows and Tool window scale (options-ui-§24, LibKa0s#98, FF-2), after History.
     { "Window", 4 },
     -- The skin's two rows (skinning-§3), the Scope's two exceptions (LibKa0s-Skin-1.0 minor 5), the
@@ -1012,6 +1022,6 @@ test("Schema: the Farm Activity rows are §6's fourteen, then Hide lines that re
     .. "Experience gained | Skill-ups | New appearances | Currencies gained | Deaths | Hide lines that read 0")
   local looks = S:FindRow("settings.farm.activity.looks")
   assertEqual(table.concat(looks.clients or {}, ","), "retail", "New appearances is Retail's only")
-  assertEqual(S:FindRow("settings.farm.activity.deaths").tooltip, "Your own deaths.")
+  assertEqual(S:FindRow("settings.farm.activity.deaths").tooltip, "Shows how many times you died. Default: off.")
   assertTrue(S:FindRow("settings.farm.activity.mobs").tooltip:find("no reliable kill count", 1, true) ~= nil)
 end)

@@ -9,6 +9,7 @@ function NS:InitDB()
   -- BEFORE anything reads db.profile (savedvariables-§1): the v8->v9 step writes the stored
   -- settings into the raw `Default` profile, and AceDB merges the defaults in on that first read.
   NS:RunMigrations()   -- normalize the persisted schema before any history read (core/DatabaseMigrations.lua)
+  NS.Util.ResolveFormats()   -- the profile's date and clock forms, before anything is drawn
 end
 
 NS.Database = NS.Database or {}
@@ -211,7 +212,7 @@ end
 -- the Browser's multi-select filters); quality accepts a number (EXACT match) or a set table.
 --   quality · source · char · itemType · zone · from/to (ts, inclusive) · text (case-
 --   insensitive substring on itemName) · dir · minQuality · minQualityExempt · noGold (gold rows
---   left out: History and Insights: History, #60). Empty/nil filter returns all.
+--   left out: History and Loot: Insights, #60). Empty/nil filter returns all.
 -- `zone` matches the zone NAME, not mapID: one named zone spans many UiMapIDs (each dungeon floor
 -- and sub-map carries its own), so an id-keyed filter splits a single zone into several. A record
 -- with no captured name matches the empty string — the "Unknown" bucket.
@@ -320,14 +321,20 @@ local function clauseOfType(v, t)
   return nil
 end
 
+-- The char clause. The Timeline's Account pick is everyone, so it narrows no rows (its footer counts
+-- them), whoever is picked beside it.
+local function charSet(char)
+  if char and char[NS.Constants.ACCOUNT_TOTAL] then return nil end
+  return membershipSet(char)
+end
+
 local function compileFilter(filter)
   local q = filter.quality
   local p = {
     qSet     = clauseOfType(q, "table"),
     qExact   = clauseOfType(q, "number"),
     srcSet   = membershipSet(filter.source),
-    -- The Timeline's Account pick is everyone, so it narrows no rows (its footer counts them).
-    chrSet   = not (filter.char and filter.char[NS.Constants.ACCOUNT_TOTAL]) and membershipSet(filter.char) or nil,
+    chrSet   = charSet(filter.char),
     itypeSet = membershipSet(filter.itemType),
     isubSet  = membershipSet(filter.itemSubType),
     zoneSet  = membershipSet(filter.zone),
@@ -338,7 +345,7 @@ local function compileFilter(filter)
     dirSet   = membershipSet(filter.dir),
     minQ     = clauseOfType(filter.minQuality, "number"),
     minQEx   = clauseOfType(filter.minQualityExempt, "table"),
-    noGold   = filter.noGold == true or nil,   -- History and Insights: History leave gold rows out (#60)
+    noGold   = filter.noGold == true or nil,   -- History and Loot: Insights leave gold rows out (#60)
   }
   p.anyQ      = p.qSet or p.qExact
   p.anyScalar = p.srcSet or p.chrSet or p.itypeSet or p.isubSet or p.zoneSet

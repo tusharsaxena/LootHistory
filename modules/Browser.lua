@@ -268,7 +268,7 @@ function B:Tabs() local out = {}; for i, n in ipairs(tabOrder) do out[i] = n end
 function B:ActiveTab() return lastTab end
 -- What a tab's button, its Export title and its debug line call it: the spec's `label`, else its
 -- name. The name is the tab's stable key (saved views, SelectTab, CurrentFilter), so a renamed tab
--- keeps its key and nobody's saved view moves (#60: "Insights" reads History, under Insights).
+-- keeps its key and nobody's saved view moves ("History" reads Browser, under Loot).
 function B:TabLabel(name)
   local spec = tabSpecs[name]
   return (spec and spec.label) or headers:Label(name) or tostring(name)
@@ -276,7 +276,7 @@ end
 --- The header `name` sits under, nil for a tab with a header button of its own.
 function B:HeaderOf(name) return headers:Parent(name) end
 --- `name` where its header is not in view (Export's title, the Save and Reset lines, the debug line):
---- "Insights: History", or the label alone for a tab under no header.
+--- "Loot: Browser", or the label alone for a tab under no header.
 function B:TabTitle(name)
   local parent = headers:Parent(name)
   return (parent and B:TabLabel(parent) .. ": " or "") .. B:TabLabel(name)
@@ -716,12 +716,17 @@ function B:BuildTable(pane)
   end
 end
 
--- The built-in tabs. History's filter push stays ApplyFilter's unconditional half (the footer needs it).
+-- The window's three headers are Loot, Gold (modules/GoldTab.lua) and Farm (modules/FarmTab.lua), each with its
+-- own pages and an Insights page last (the owner, 2027-01-01). A page keeps the key it had before, so saved
+-- views, every CurrentFilter and the debug lines need no migration.
+B:RegisterHeader{ name = "LootGroup", label = L["Loot"], order = 10 }
+-- The built-in tabs. The loot table's page reads Browser; its key stays "History", which the
+-- saved views and SelectTab hold. Its filter push stays ApplyFilter's unconditional half (the footer needs it).
 -- Both offer the item and currency names their rows hold, and a pick puts the name in Search
 -- (B.SuggestNames / B.PickName, modules/BrowserFilterBar.lua, which loads after this file). `noGold`:
 -- neither shows gold rows (#60, spec 7.6), in its filter (B:CurrentFilter), its option lists or its
 -- saved picks; All Data on History still exports them.
-B:RegisterTab{ name = "History", order = 10, noGold = true,
+B:RegisterTab{ name = "History", label = L["Browser"], parent = "LootGroup", order = 10, noGold = true,
   suggest = function(text) return B.SuggestNames(text) end,
   pick = function(item) B.PickName(item) end,
   build = function(pane) B:BuildTable(pane) end,
@@ -737,11 +742,8 @@ B:RegisterTab{ name = "History", order = 10, noGold = true,
         return (NS.BrowserTable and NS.BrowserTable.OrderedFilteredRecords
           and NS.BrowserTable:OrderedFilteredRecords()) or {}
       end } }) end }
--- One Insights tab (#60) over History (this pane, key still "Insights", so its saved views, every
--- CurrentFilter("Insights") and the [Insights] debug lines need no migration) and Farm
--- (modules/FarmInsightsView.lua). The header's own key is not a tab's.
-B:RegisterHeader{ name = "InsightsGroup", label = L["Insights"], order = 20 }
-B:RegisterTab{ name = "Insights", label = L["History"], parent = "InsightsGroup", order = 10, noGold = true,
+-- The loot's own Insights, last of the Loot pages; Gold and Farm have theirs.
+B:RegisterTab{ name = "Insights", label = L["Insights"], parent = "LootGroup", order = 40, noGold = true,
   suggest = function(text) return B.SuggestNames(text) end,
   pick = function(item) B.PickName(item) end,
   build = function(pane) if NS.Analytics and NS.Analytics.Attach then NS.Analytics:Attach(pane) end end,
@@ -1189,6 +1191,7 @@ local function EnsureFrame()
     -- lands even when it matches the last one logged, which the change gate would otherwise hold.
     if NS.BrowserTable and NS.BrowserTable.ResetRenderTrace then NS.BrowserTable.ResetRenderTrace() end
     if NS.Analytics and NS.Analytics.ResetRenderTrace then NS.Analytics.ResetRenderTrace() end
+    B.ResetPageTraces()
     -- Give the pending bound-state repair another pass here. By the time the user opens the
     -- window the item cache is warm, which is exactly what the login passes may have lacked —
     -- and this is the moment the wrong lock color would be looked at. No-op once it completes.

@@ -393,6 +393,7 @@ settings.appearance.source | string | "ka0s" | nil | nil | nil
 settings.appearance.texture | string | "" | nil | nil | nil
 settings.auction.capture | table | {auctionator:minbuyout=true,oribos:market=true,oribos:region=true,tsm:dbmarket=true,tsm:dbminbuyout=true,tsm:dbregionmarketavg=true,tsm:dbregionminbuyoutavg=true} | nil | nil | nil
 settings.auction.enabled | bool | true | nil | nil | nil
+settings.dateFormat | string | "dd-mmm-yyyy" | nil | nil | nil
 settings.enabled | bool | true | nil | nil | nil
 settings.excludeAmmo | bool | <AMMO> | nil | nil | nil
 settings.excludeQuestItems | bool | true | nil | nil | nil
@@ -424,6 +425,7 @@ settings.farm.auto.noticeSec | number | 8 | 3 | 30 | 1
 settings.farm.auto.panel | bool | false | nil | nil | nil
 settings.farm.auto.shortest | number | 5 | 0 | 30 | 1
 settings.farm.auto.sound | bool | false | nil | nil | nil
+settings.farm.auto.soundChannel | string | "Master" | nil | nil | nil
 settings.farm.auto.split | bool | true | nil | nil | nil
 settings.farm.auto.within | number | 5 | 1 | 30 | 1
 settings.farm.detailsFolded | bool | false | nil | nil | nil
@@ -436,13 +438,20 @@ settings.farm.offer.party | bool | true | nil | nil | nil
 settings.farm.offer.pvp | bool | true | nil | nil | nil
 settings.farm.offer.raid | bool | true | nil | nil | nil
 settings.farm.offer.scenario | bool | true | nil | nil | nil
+settings.farm.panel.alpha | number | 1 | 0.1 | 1 | 0.05
+settings.farm.panel.hideInCombat | bool | false | nil | nil | nil
 settings.farm.panel.locked | bool | false | nil | nil | nil
 settings.farm.panel.minimized | bool | false | nil | nil | nil
+settings.farm.panel.scale | number | 1 | 0.5 | 2 | 0.05
 settings.farm.pauseOnAFK | bool | true | nil | nil | nil
 settings.farm.sessionsGroup | string | "none" | nil | nil | nil
 settings.farm.sessionsPrice | string | "ah" | nil | nil | nil
 settings.farm.showPanelOnStart | bool | true | nil | nil | nil
 settings.gold.text | string | "charSession" | nil | nil | nil
+settings.gold.tipChanges | bool | true | nil | nil | nil
+settings.gold.tipCharacters | bool | true | nil | nil | nil
+settings.gold.tipChart | bool | true | nil | nil | nil
+settings.gold.tipMaxCharacters | number | 15 | 1 | 30 | 1
 settings.gold.weekStart | string | "reset" | nil | nil | nil
 settings.locked | bool | false | nil | nil | nil
 settings.qualityThreshold | number | 1 | nil | nil | nil
@@ -456,6 +465,7 @@ settings.rowHeight | number | 18 | 14 | 28 | 1
 settings.scale | number | 1 | 0.5 | 2 | 0.05
 settings.showTransfers | bool | true | nil | nil | nil
 settings.sim.stepDelay | number | 1 | 0.5 | 10 | 0.5
+settings.timeFormat | string | "24h" | nil | nil | nil
 settings.timelineMaxLines | number | 8 | 2 | 16 | 1
 settings.toasts.presetPickerSeen | bool | false | nil | nil | nil
 settings.tooltip.containers | bool | true | nil | nil | nil
@@ -466,6 +476,7 @@ settings.tooltip.iconColors | table | {} | nil | nil | nil
 settings.tooltip.iconSize | number | 12 | 8 | 24 | 1
 settings.tooltip.icons | table | {} | nil | nil | nil
 settings.tooltip.layout | string | "line" | nil | nil | nil
+settings.tooltip.maxCharacters | number | 0 | 0 | 30 | 1
 settings.tooltip.modifier | string | "none" | nil | nil | nil
 settings.tooltip.segments | table | {1="bags",2="equipped",3="bank",4="tabs",5="mail",6="auctions"} | nil | nil | nil
 settings.tooltip.separator | bool | true | nil | nil | nil
@@ -512,13 +523,13 @@ test("Schema: the tooltip rows name their parents, and where trackLedger lives (
   -- name the breakdown row and its tab.
   local function tip(path) return NS.Schema:FindRow(path).tooltip end
   assertEqual(NS.Schema:FindRow("settings.trackLedger").group, "Capture")
-  assertEqual(NS.Schema:FindRow("settings.tooltip.enabled").label, "Show holdings in item and currency tooltips")
+  assertEqual(NS.Schema:FindRow("settings.tooltip.enabled").label, "Show holdings in tooltips")
   for _, key in ipairs({ "enabled", "containers", "warband", "totalMin2", "modifier", "showTotal", "showHint",
                             "separator", "headerSize" }) do
     local t = tip("settings.tooltip." .. key)
     assertTrue(t:find("Needs Track holdings and losses (the General page > Capture).", 1, true) ~= nil,
       key .. ": the location")
-    local sub = t:find("Needs Show holdings in item and currency tooltips.", 1, true) ~= nil
+    local sub = t:find("Needs Show holdings in tooltips.", 1, true) ~= nil
     assertEqual(sub, key ~= "enabled", key .. ": the in-tab parent")
   end
   for _, key in ipairs({ "iconSize", "layout", "showAge" }) do
@@ -546,7 +557,7 @@ test("Schema: the Capture tooltips name the controls a player can find (item 020
   end
 end)
 
-test("Schema: the Gold page's two rows, their choices, and what a change does at once", function()
+test("Schema: the Gold page's broker rows, their choices, and what a change does at once", function()
   -- #60. red under: a choice renamed, a row off its group, a week that waits for the next model, or a
   -- change that re-queries the History window.
   local function row(path) return NS.Schema:FindRow(path) end
@@ -561,7 +572,7 @@ test("Schema: the Gold page's two rows, their choices, and what a change does at
   assertEqual(row("settings.gold.weekStart").label, "Week starts on")
   assertEqual(choices("settings.gold.weekStart"), "reset=Weekly reset, monday=Monday")
   for _, path in ipairs({ "settings.gold.text", "settings.gold.weekStart" }) do
-    assertEqual(row(path).page, "Gold"); assertEqual(row(path).group, "General"); assertEqual(row(path).subgroup, nil)
+    assertEqual(row(path).page, "Gold"); assertEqual(row(path).group, "General"); assertEqual(row(path).subgroup, "Gold broker")
   end
 
   local reset, chrome, applied = NS.Compat.SecondsUntilWeeklyReset, NS.Browser.ApplyChrome, 0
@@ -590,18 +601,18 @@ test("Schema: Interface and History read as item 020 laid them out", function()
   for _, r in ipairs(NS.Schema.Schema) do
     if r.group == "Interface" then order[#order + 1] = r.path end
   end
-  assertEqual(table.concat(order, " "), "settings.windowScale settings.rowHeight "
+  assertEqual(table.concat(order, " "), "settings.windowScale settings.rowHeight settings.dateFormat settings.timeFormat "
     .. "settings.timelineMaxLines settings.showTransfers settings.windowLocked settings.windowFolded "
     .. "settings.sim.stepDelay "
     .. "settings.announceIndexing",
-    "Show transfers by default follows Timeline lines on Interface; History's lock and its skipRender folded state "
+    "Show transfers by default follows Maximum Timeline lines on Interface; History's lock and its skipRender folded state "
       .. "close the block (F67, MIN-LH); the load-time indexing notice closes the tab (LN-AD-LootHistory)")
   for _, path in ipairs({ "settings.windowScale", "settings.rowHeight", "settings.timelineMaxLines",
                           "settings.showTransfers", "settings.windowLocked", "settings.windowFolded" }) do
     assertEqual(row(path).subgroup, "History window", path .. " subsection")
   end
   assertEqual(row("settings.windowScale").tooltip,
-    "Scale of the History window. Multiplied by Master scale (the General page > Master controls).")
+    "Scales the History window. Default: 1. Multiplied by Master scale on the General page > Master controls.")
   assertEqual(row("settings.sim.stepDelay").label, "Simulation step delay (seconds)")
   assertEqual(row("settings.sim.stepDelay").fmt, "%.1fs", "the readout format stays")
   assertTrue(row("settings.sim.stepDelay").tooltip:find("Paces /lh sim: ", 1, true) == 1,
@@ -612,8 +623,8 @@ test("Schema: Interface and History read as item 020 laid them out", function()
       path .. ": the tooltip opens with the account-wide sentence")
   end
   local keep = row("settings.retentionDays").tooltip
-  assertTrue(keep:find("'Always' keeps everything", 1, true) ~= nil, "the tooltip names the Always option")
-  assertTrue(keep:find("'Never'", 1, true) == nil, "the tooltip names an option the dropdown lacks")
+  assertTrue(keep:find("Always keeps everything", 1, true) ~= nil, "the tooltip names the Always option")
+  assertTrue(keep:find("Never", 1, true) == nil, "the tooltip names an option the dropdown lacks")
 end)
 
 test("Schema: Test mode keeps the composed tooltip and appends the host's note (item 020)", function()

@@ -124,7 +124,7 @@ test("Toasts rows: the Countdown tab holds the bar's switch, the canonical bar b
     assertFalse(row.disabledIf(row), l .. " is live with the bar on")
     NS.Schema:Set(P .. "timerBar", false)
     assertTrue(row.disabledIf(row), l .. " grays with the bar off")
-    assertTrue(row.tooltip:find("Needs Countdown timer bar.", 1, true) ~= nil, l .. " says what it needs")
+    assertTrue(row.tooltip:find("Needs Show the countdown bar.", 1, true) ~= nil, l .. " says what it needs")
   end
   NS.Schema:Set(P .. "timerBar", saved)
 end)
@@ -247,7 +247,7 @@ test("Toasts rows: the nudge sliders span the Feed's clamp, and the enter values
   assertEqual(table.concat(slots, ","), table.concat(C.TOAST_SLOTS, ","))
   assertEqual(NS.Schema:FindRow(prefix("main") .. "shown").max, C.TOAST_SHOWN_MAX)
   local gap = NS.Schema:FindRow(prefix("main") .. "gap")   -- F15: the space between toasts, named for it
-  assertEqual(gap.label, "Gap between toasts (px)"); assertEqual(gap.min, 0); assertEqual(gap.max, 24)
+  assertEqual(gap.label, "Toast spacing (px)"); assertEqual(gap.min, 0); assertEqual(gap.max, 24)
   assertEqual(gap.default, 0, "no gap between toasts (owner, 2026-12-07)")
   assertEqual(NS.Schema:FindRow(prefix("main") .. "timerBar").default, true, "the countdown bar on by default (F14)")
 end)
@@ -396,7 +396,7 @@ test("Toasts page: the Behavior tab draws On screen once, after Highlights and s
     end
     assertEqual(heads, 1, "On screen draws once")
     assertTrue(hl ~= nil and os ~= nil and os > hl, "On screen follows Highlights and sounds")
-    for _, label in ipairs({ "Shown at once", "Merge repeats within (seconds, 0 = off)", "Show in combat",
+    for _, label in ipairs({ "Maximum toasts", "Merge repeats within (seconds, 0 = off)", "Show in combat",
       "Click-through in combat", "Pin a row while hovered", "Show tooltip on hover" }) do
       local at = indexOf(findByLabel(widgets, label))
       assertTrue(at ~= nil and at > os, label .. " sits under On screen")
@@ -442,16 +442,16 @@ end)
 
 test("Toasts page: the composed blocks under a switch end every row with its Needs tail (options-ui-§21, LibKa0s v1.130.0)", function()
   -- OptionsCompose 22's `needs`: the Icon border block does nothing without Show icon, the Countdown bar
-  -- block without Countdown timer bar, and the track color without Background track, so each composed
+  -- block without Show the countdown bar, and the track color without Show the background track, so each composed
   -- row's tooltip ends with that tail, once, like the host rows beside it. `extra` rows write their own.
   -- red under: a block composed without `needs`, or the tail written through `tooltips`.
   local P = prefix("main")
   local want = {
     ["Show icon"] = { "iconBorderStyle", "iconBorderSize", "iconBorderColor", "useClassColorIconBorder",
       "iconBorderStyleFromSkin", "iconBorderColorFromSkin" },
-    ["Countdown timer bar"] = { "barTexture", "barAlpha", "barColor", "useClassColorBar", "barTextureFromSkin",
+    ["Show the countdown bar"] = { "barTexture", "barAlpha", "barColor", "useClassColorBar", "barTextureFromSkin",
       "barColorFromSkin" },
-    ["Background track"] = { "barTrackColor", "useClassColorBarTrackColor", "barTrackColorFromSkin" },
+    ["Show the background track"] = { "barTrackColor", "useClassColorBarTrackColor", "barTrackColorFromSkin" },
   }
   for label, leaves in pairs(want) do
     local tail = " Needs " .. label .. "."
@@ -489,8 +489,8 @@ test("Toasts page: the Defaults restore all three feeds and the alert row", func
     assertEqual(stored("main").width, 320)
     assertEqual(stored("extra").hold, 5)
     assertEqual(NS.db.profile.settings.toasts.hideAlerts, false)
-    assertEqual(TP.DEFAULTS_TOOLTIP, "Restore every setting of all three toast feeds, and the Blizzard alert "
-      .. "option, to their defaults. Other pages are not changed.")
+    assertEqual(TP.DEFAULTS_TOOLTIP, "Restore every Toasts setting on this profile to its default: all three feeds "
+      .. "and the Blizzard alert option. Other pages are not changed.")
   end)
 end)
 
@@ -545,7 +545,7 @@ test("Toasts rows: Motion carries Exit beside Enter and the exit time (F31)", fu
   local words = {}
   for i, o in ipairs(exit.values) do words[i] = o.value end
   assertEqual(table.concat(words, ","), "none,fade,right,left,up,down", "the Enter list's choices")
-  assertEqual(NS.Schema:FindRow(P .. "fade").label, "Exit time (seconds)", "the fade time is the exit's time")
+  assertEqual(NS.Schema:FindRow(P .. "fade").label, "Exit duration (seconds)", "the fade time is the exit's time")
 end)
 
 -- ── the R1 milestone review's fixes ─────────────────────────────────────────────────────────
@@ -609,9 +609,9 @@ test("Toasts rows: icon group rows in order (F47: Show icon, Size, Zoom, Opacity
   -- floor shows it: game icon art never draws looser (the Feed floors a stored 0.07 at draw time).
   assertEqual(zoom.min, 0.08, "the floor shows as 8%"); assertEqual(zoom.max, 0.3); assertEqual(zoom.step, 0.01)
   assertTrue(zoom.isPercent)
-  assertEqual(zoom.default, 0.08, "the library's crop"); assertTrue(zoom.tooltip:find("8%%") ~= nil, "the floor named"); assertEqual(zoom.label, "Zoom (%)", "options-ui-§21: the unit")
+  assertEqual(zoom.default, 0.08, "the library's crop"); assertTrue(zoom.tooltip:find("8%%") ~= nil, "the floor named"); assertEqual(zoom.label, "Icon crop (%)", "options-ui-§21: the unit")
   assertEqual(alpha.min, 0); assertEqual(alpha.max, 1); assertEqual(alpha.step, 0.05); assertTrue(alpha.isPercent)
-  assertEqual(alpha.default, 1); assertEqual(alpha.label, "Opacity")
+  assertEqual(alpha.default, 1); assertEqual(alpha.label, "Icon opacity")
   assertEqual(NS.Schema:FindRow(P .. "iconShow").label, "Show icon")
   assertEqual(NS.Schema:FindRow(P .. "iconShow").default, true)
   assertEqual(NS.Schema:FindRow(P .. "iconBorderByQuality").label, "Use the quality color")
@@ -644,7 +644,7 @@ end)
 
 test("Toasts page: the Style tab draws the Icon group's rows (F47)", function()
   onPage("main", "Style", function(widgets)
-    for _, label in ipairs({ "Show icon", "Zoom (%)", "Opacity", "Use the quality color" }) do
+    for _, label in ipairs({ "Show icon", "Icon crop (%)", "Icon opacity", "Use the quality color" }) do
       assertTrue(findByLabel(widgets, label) ~= nil, "drawn: " .. label)
     end
   end)

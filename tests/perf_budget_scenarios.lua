@@ -56,7 +56,7 @@ local HISTORY_ROWS = 20000
 -- of them, by client and by what ran before, and is not the tab switch's own cost. Since LH-15 it lands in
 -- neither, and settingsGeneralHistory reads 136,517 bytes on both clients, 160 over its figure before the Gold
 -- tab: 136500 -> 139300, measured plus 2%.)
--- (Gold out of History and Insights: History, LH-11, 2026-12-28, the larger of the two clients plus 2%:
+-- (Gold out of History and Loot: Insights, LH-11, 2026-12-28, the larger of the two clients plus 2%:
 -- their filter carries one more field, `noGold`, and Holdings' option lists join the gold rows' values to
 -- the rest: tabAgainHoldings, searchSuggest, insightsFilter and insightsLive, 80 to 260 bytes each. tabAgainFarm
 -- and tabAgainFarmInsights too, over on Forever only: a switch away from History reads its saved picks and
@@ -69,7 +69,7 @@ local HISTORY_ROWS = 20000
 -- testStart's frames 412 -> 415 are the hour of the day: a run between about 21:00 and midnight spreads the
 -- sample over one more day, before LH-12 as after it. insightsFirstDraw and insightsRedraw are new: the page's
 -- draw was in no check, and the heatmap adds 190 frames to the first one, 502 at most over the hours of a day.)
--- (Insights: Gold, LH-13, 2026-12-28, the larger of the two clients plus 2%: one more page under Insights is
+-- (Gold: Insights, LH-13, 2026-12-28, the larger of the two clients plus 2%: one more page under Insights is
 -- one more entry in every walk of the pages. windowUnfold 14300 -> 15400 and windowFold 13100 -> 14100, 15,005
 -- and 13,760 measured on both; farmTestEnd 24200 -> 25200, 24,638 on both; simStart 847300 -> 868800, 851,703 on
 -- Retail.)
@@ -86,14 +86,17 @@ local HISTORY_ROWS = 20000
 -- Forever; the 9 frames are the notice's first card. 2.6 ms, so the replay stays one step.)
 -- (Automatic sessions on as shipped, 2026-12-29: test mode now shows the notice's sample card too, 9 frames and
 -- about 25 calls. testStart frames 415 -> 424, and 3397 -> 3469 calls, 3401 measured on Retail plus 2%.)
+-- (Three tabs with pages, 2027-01-01: the Farm tab and its Sessions page are both selected for the first time in
+-- tabFarm, so its frames go 12 -> 13, and tabInsights draws one less; the window builds the new buttons at its
+-- first open, 163 frames measured on Forever, 161 -> 163.)
 local CEIL = {
   browserWarm                = { bytes = 472100, api = 0, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0, steps = 30 },
-  windowFirstOpen            = { bytes = 6283100, api = 2612, frames = 161, widgets = 0, rows = 40, refresh = 3, queries = 0, stats = 0, storage = 2 },
+  windowFirstOpen            = { bytes = 6283100, api = 2612, frames = 163, widgets = 0, rows = 40, refresh = 3, queries = 0, stats = 0, storage = 2 },
   windowReopen               = { bytes = 313900, api = 767, frames = 0, widgets = 0, rows = 20, refresh = 1, queries = 0, stats = 0, storage = 1 },
   tabInsights                = { bytes = 1174400, api = 356, frames = 47, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 1, storage = 1 },
   tabTimeline                = { bytes = 481100, api = 858, frames = 10, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
   tabHoldings                = { bytes = 4911700, api = 2894, frames = 47, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
-  tabFarm                    = { bytes = 279100, api = 146, frames = 12, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
+  tabFarm                    = { bytes = 279100, api = 146, frames = 13, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
   tabFarmInsights            = { bytes = 617800, api = 243, frames = 33, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
   tabHistory                 = { bytes = 323000, api = 773, frames = 0, widgets = 0, rows = 20, refresh = 1, queries = 0, stats = 0, storage = 1 },
   tabAgainInsights           = { bytes = 86900, api = 60, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
@@ -119,11 +122,19 @@ local CEIL = {
   -- testStart fell at LH-62 (2026-12-29): the farm sessions list it was the first to open is built by
   -- farmSessionsFirstOpen just before it, 30 frames and about 503,000 bytes less. 9,733,673 bytes, 3,321 api and 391
   -- frames measured on Retail (394 frames after 22:00, the extra day); ceiling = measured + 2%.
-  testStart                  = { bytes = 9928400, api = 3388, frames = 399, widgets = 0, rows = 20, refresh = 2, queries = 2, stats = 1, storage = 2 },
+  -- api moved 3388 -> 3470 at LH-113 (2026-12-31): TS-1 (ebe7fe20) gave test mode a ninth sample farm session
+  -- (FTD.CLEARED), whose rows ask 20 calls more, 3,381 -> 3,401 measured on Retail; ceiling = measured + 2%.
+  testStart                  = { bytes = 9928400, api = 3470, frames = 399, widgets = 0, rows = 20, refresh = 2, queries = 2, stats = 1, storage = 2 },
   testEnd                    = { bytes = 321500, api = 831, frames = 0, widgets = 0, rows = 20, refresh = 1, queries = 0, stats = 1, storage = 1 },
   settingsGeneralHistory     = { bytes = 139300, api = 4, frames = 0, widgets = 7, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
-  reportDiagnostics          = { bytes = 245300, api = 121, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0, lines = 111 },
-  simStart                   = { bytes = 868800, api = 267, frames = 37, widgets = 0, rows = 0, refresh = 2, queries = 1, stats = 1, storage = 2 },
+  -- The report's own row moved on 2026-12-31 (debug coverage DC-8 and DC-9): two sections, two tallies, the four
+  -- other recorders and the filters line, and kind, direction and holder on each tail row. 111 -> 117 lines,
+  -- 266,700 bytes and 125 api on Retail, 127 api on WoW Forever; ceiling = measured + 2%, lines just above.
+  reportDiagnostics          = { bytes = 272100, api = 130, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0, lines = 118 },
+  -- simStart moved 868800 -> 911300 bytes, 267 -> 276 api and 37 -> 39 frames on 2026-12-31 (test-sim
+  -- 2026-12-31-2 TS-4): the loot scenario's legendary step is one more row in the step panel. 893,410 bytes and 38
+  -- frames measured on Retail (857,298 and 37 without it), 270 api on Forever (265); ceiling = measured + 2%.
+  simStart                   = { bytes = 911300, api = 276, frames = 39, widgets = 0, rows = 0, refresh = 2, queries = 1, stats = 1, storage = 2 },
   historyScrollBind          = { bytes = 231100, api = 713, frames = 0, widgets = 0, rows = 20, refresh = 0, queries = 0, stats = 0, storage = 0 },
   windowFold                 = { bytes = 14100, api = 0, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   rowMenuFirstOpen           = { bytes = 96300, api = 49, frames = 7, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
@@ -156,7 +167,9 @@ local CEIL = {
   farmTestStart              = { bytes = 962900, api = 457, frames = 9, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   farmTestEnd                = { bytes = 25200, api = 90, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   settingsGeneralFirstOpen   = { bytes = 499900, api = 15, frames = 12, widgets = 26, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
-  settingsGeneralCapture     = { bytes = 484500, api = 3, frames = 0, widgets = 44, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  -- bytes 484500 -> 496600 at the settings review of 2026-12-31 (SR-D1): each source box has a tooltip; 486,853
+  -- measured on Retail; ceiling = measured + 2%.
+  settingsGeneralCapture     = { bytes = 496600, api = 3, frames = 0, widgets = 44, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   settingsGeneralFilters     = { bytes = 275900, api = 8, frames = 4, widgets = 14, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   -- AH price and Tooltip Containers re-measured at the pooled reorder list (LibKa0s#161, IR-R-LootHistory):
   -- the pool makes each row's handle and box once, with the row, where ReorderList took them per paint
@@ -185,19 +198,27 @@ local CEIL = {
   settingsToastsStyle        = { bytes = 1324900, api = 21, frames = 0, widgets = 114, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   settingsToastsMotion       = { bytes = 260700, api = 3, frames = 0, widgets = 21, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   settingsToastsCountdown    = { bytes = 511200, api = 5, frames = 0, widgets = 48, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
-  settingsToastsBehavior     = { bytes = 950400, api = 3, frames = 0, widgets = 94, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  -- bytes 950400 -> 986900 and widgets 94 -> 97 at the settings review of 2026-12-31: the Sound channel row (SR-D19)
+  -- and the Hide sources boxes' tooltips (SR-D11); 967,509 bytes and 95 widgets on Retail; ceiling = measured + 2%.
+  settingsToastsBehavior     = { bytes = 986900, api = 3, frames = 0, widgets = 97, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   -- LH-21 (2026-12-28): the instance offer left General for the new Auto start tab, so General's first draw
   -- fell (319,632 bytes at most, 23 widgets); Auto start 535,297 and 54; Activity's switch releases the rest
   -- and reached 323,091 on Retail (296,523 on Forever), 31 widgets. Ceiling = measured + 2%.
-  settingsFarmFirstOpen      = { bytes = 326100, api = 6, frames = 4, widgets = 24, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  -- bytes 326100 -> 364200 and widgets 24 -> 28 at the settings review of 2026-12-31 (SR-D16): Farm panel scale, Farm
+  -- panel opacity and Hide in combat; 357,056 bytes on Forever (355,968 on Retail), 27 widgets; ceiling = measured + 2%.
+  settingsFarmFirstOpen      = { bytes = 364200, api = 6, frames = 4, widgets = 28, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   settingsFarmAutostart      = { bytes = 546100, api = 2, frames = 0, widgets = 55, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   settingsFarmActivity       = { bytes = 329600, api = 2, frames = 0, widgets = 32, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   -- The Gold page (2026-12-29): 113,392 bytes on both clients; ceiling = measured + 2%.
-  settingsGoldFirstOpen      = { bytes = 115700, api = 5, frames = 2, widgets = 7, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  -- bytes 115700 -> 248200 and widgets 7 -> 21 at the settings review of 2026-12-31 (SR-D18): the Gold tooltip section's
+  -- four rows under a second heading; 243,248 bytes and 20 widgets on both clients; ceiling = measured + 2%.
+  settingsGoldFirstOpen      = { bytes = 248200, api = 5, frames = 2, widgets = 21, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   reportHoldings             = { bytes = 320000, api = 162, frames = 18, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0, lines = 13 },
   -- lines 425 -> 445 and bytes 250500 -> 260500 at LH-21 (2026-12-28): automatic farm sessions' fifteen rows;
   -- 436 lines and 255,333 bytes measured on Retail (434 and 254,315 on Forever); ceiling = measured + 2%.
-  reportList                 = { bytes = 260500, api = 0, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0, lines = 445 },
+  -- lines 445 -> 459 and bytes 260500 -> 267600 at the settings review of 2026-12-31: its fourteen new rows (three feeds'
+  -- Sound channel among them); 450 lines and 262,320 bytes measured on Retail; ceiling = measured + 2%.
+  reportList                 = { bytes = 267600, api = 0, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0, lines = 459 },
   -- The Gold tab opens on All time (the owner, 2026-12-29), so History's first draw is all 400 days instead of
   -- one month's: tabGoldHistory bytes 412800 -> 1241400 and api 401 -> 2692, tabAgainGoldHistory bytes 1543900
   -- -> 1786800, the larger of the two clients plus 2%. Income & Expenses stays under its own: its sources are
@@ -208,7 +229,11 @@ local CEIL = {
   tabGoldSummary             = { bytes = 4195300, api = 1460, frames = 42, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   tabGoldIncome              = { bytes = 1096600, api = 638, frames = 26, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   tabGoldHistory             = { bytes = 2033600, api = 2692, frames = 21, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
-  tabGoldInsights            = { bytes = 3511400, api = 1243, frames = 245, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  -- bytes 3511400 -> 3862800 at the settings review of 2026-12-31 (SR-D16): 3,786,977 on Retail, 327,680 over the
+  -- 3,459,297 before it. That is one hash table doubling to 8192 slots of 40 bytes, and it moved into this scenario when
+  -- the settings pages measured before it grew; the tab's API calls and frames are the same, and Forever still reads
+  -- 3,462,740. Ceiling = measured + 2%.
+  tabGoldInsights            = { bytes = 3862800, api = 1243, frames = 245, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   tabAgainGoldSummary        = { bytes = 1731500, api = 846, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   tabAgainGoldIncome         = { bytes = 1624700, api = 337, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   tabAgainGoldHistory        = { bytes = 2422000, api = 237, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
@@ -225,8 +250,10 @@ local CEIL = {
   -- most of the bytes, as it is of goldTooltip's.
   -- goldHoverFirst 1401500 -> 1443900 and 425 -> 438 (2026-12-30): the window's two rulers, made at the first hover and
   -- asked for each line's width, so exact amounts fit; 1415519 and 429 measured on Retail plus 2%.
-  goldHoverFirst             = { bytes = 1443900, api = 438, frames = 3, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
-  goldHover                  = { bytes = 1743600, api = 598, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  -- goldHoverFirst 438 -> 452 and 3 -> 5 frames, goldHover 598 -> 625 (2027-01-01; 443 and 612 measured plus 2%): the window wears the skin's shell
+  -- (its inner edge and title band are a frame each) and draws a band per header and per second row.
+  goldHoverFirst             = { bytes = 1443900, api = 452, frames = 5, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  goldHover                  = { bytes = 1743600, api = 625, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   goldBrokerRefresh          = { bytes = 1366100, api = 10, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   farmTrimLogin600           = { bytes = 53900, api = 7, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   farmAutoStart200           = { bytes = 237300, api = 85, frames = 9, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },

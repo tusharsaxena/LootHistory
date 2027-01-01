@@ -113,10 +113,10 @@ end
 
 -- ── the registration ─────────────────────────────────────────────────────────────────────────
 
-test("FarmTab: registered at order 60, after Timeline and Holdings", function()
+test("FarmTab: the first page of Farm, the last header", function()
   local names = B:Tabs()
-  assertEqual(table.concat(names, ","), "History,Insights,Farm Insights,Gold Insights,Timeline,Holdings,Gold Summary,Gold Income,Gold History,Farm")
-  assertEqual(B._tabSpec("Farm").order, 60)
+  assertEqual(table.concat(names, ","), "History,Timeline,Holdings,Insights,Gold Summary,Gold Income,Gold History,Gold Insights,Farm,Farm Insights")
+  assertEqual(B._tabSpec("Farm").order, 10)
   assertTrue(B._tabSpec("Farm").hideUnhonored, "the history filters are hidden on it (#54)")
 end)
 
@@ -185,7 +185,7 @@ test("FarmTab: the test sample reproduces the mockup's rows, one star per zone a
   world(function()
     local store = NS.FarmTestData.Build(T0)
     local rows = FT.Rows(store, "test", {}, "ah")
-    assertEqual(#rows, NS.FarmTestData.COUNT, "eight sample sessions (the seventh: TS-5; the stub: R8-LH3)")
+    assertEqual(#rows, NS.FarmTestData.COUNT, "nine sample sessions (the seventh: TS-5; the stub: R8-LH3; the cleared one: test-sim 2026-12-31 TS-1)")
     table.sort(rows, function(a, b) return a.s.startedAt > b.s.startedAt end)
     -- The seventh (FarmTestData.EXTRA) falls today before the first, so it is the second newest: drop
     -- it, and the mockup's three rows are the three newest again.
@@ -195,6 +195,10 @@ test("FarmTab: the test sample reproduces the mockup's rows, one star per zone a
     local stub = table.remove(rows, 2)
     assertEqual(stub.s.activeSec, NS.FarmTestData.STUB.active, "the 0:00 stub, yesterday")
     assertFalse(stub.best or stub.overall, "the stub has no rate, so no star")
+    -- The cleared one (FarmTestData.CLEARED) is the oldest, with no log left: drop it as well.
+    local cleared = table.remove(rows)
+    assertTrue(cleared.s.trimmed, "the oldest, past the retention")
+    assertFalse(cleared.best or cleared.overall, "slower than its place's best, so no star")
     -- The zone names are the client's own (test-sim TS-3): read off the sample's specs, not pinned here.
     local S = NS.FarmTestData.SESSIONS
     local function place(i) return S[i].zone .. " - " .. S[i].sub end
@@ -670,6 +674,23 @@ test("FarmPanel: a live session started over the test sample keeps its panel whe
   NS.BrowserTable:SetAllTestMode(false)
 end)
 
+test("FarmPanel: with Hide in combat on, a pull ends the test sample and the panel stays down after it (test-sim 2026-12-31-2 TS-2)", function()
+  -- The pull hides the panel to bring it back, then ends test mode, in PLAYER_REGEN_DISABLED's own order.
+  -- red under: test mode's close leaving the pending re-show set, so an empty panel opens after the fight.
+  world(function()
+    NS.db.profile.settings.farm.panel.hideInCombat = true
+    chat(function() FP:SetTestMode(true) end)
+    assertTrue(FP:IsShown(), "test mode opened it")
+    FP:ApplyVisibility(true)
+    assertFalse(FP:IsShown(), "hidden at the pull")
+    chat(function() NS.BrowserTable:EndTestModeForCombat() end)
+    assertFalse(FP.TestModeOn(), "and the sample ended")
+    FP:ApplyVisibility(false)
+    assertFalse(FP:IsShown(), "nothing to bring back: the player never opened it")
+  end)
+  FP:SetTestMode(false)
+end)
+
 -- ── test mode's farm windows (#51, F77) ──────────────────────────────────────────────────────
 
 --- A plain copy of db.global.farm, to prove test mode writes nothing to the saved sessions.
@@ -1037,7 +1058,7 @@ test("FarmPanel sessions: the Gross / Net switch writes the HUD's row; full zone
     end
     local sum = 0
     for _, w in ipairs(list.widths) do sum = sum + w end
-    assertEqual(sum, list:TableWidth() - NS.FarmList.BAR_W, "the columns fill the table")
+    assertEqual(sum, list:TableWidth() - list.gutter, "the columns fill the table")
     assertEqual(#f.hints, 3)
     assertTrue(f.hints[1]:GetText():find("summary", 1, true) ~= nil)
     assertTrue(f.hints[2]:GetText():find("fold", 1, true) ~= nil, "the group headers' click (#53)")

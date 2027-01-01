@@ -265,6 +265,24 @@ test("gold broker tooltip: seventeen characters are fifteen lines and '+2 more',
   end, { holdings = holdings, daily = {}, gold = {} })
 end)
 
+test("gold broker tooltip: it follows the Gold tooltip rows, and the total stays", function()
+  -- red under: a bar that draws its own tooltip still listing what the player turned off.
+  withBroker(function(_, _, model)
+    local g = NS.db.profile.settings.gold
+    g.tipCharacters = false
+    local lines = GB.Lines(model)
+    assertTrue(not lines[2].rule, "no separator right under the title")
+    assertEqual(right(lines, "Total"), coins(590 * G))
+    assertEqual(right(lines, GT.HolderLabel(B_)), nil)
+    g.tipCharacters, g.tipMaxCharacters = true, 1
+    lines = GB.Lines(model)
+    assertTrue(right(lines, GT.HolderLabel(A)) ~= nil); assertEqual(right(lines, GT.HolderLabel(B_)), nil)
+    g.tipChanges = false
+    lines = GB.Lines(model)
+    assertEqual(headAt(lines, "All characters"), nil); assertEqual(headAt(lines, GT.HolderLabel(A)), nil)
+  end)
+end)
+
 test("gold broker tooltip: a character alone has one separator, over the totals", function()
   withBroker(function(_, _, m)
     local lines, rules = GB.Lines(m), 0

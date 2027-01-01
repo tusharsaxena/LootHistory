@@ -89,7 +89,7 @@ test("ToastPresets: four presets, in the picker's order, each with its label and
 end)
 
 test("ToastPresets: each preset's fields are the spec's table, laid on each feed's own defaults (#50 F76)", function()
-  -- red under: a kind, a spot, a Shown at once or a minimum quality off the spec's table, or a feed
+  -- red under: a kind, a spot, a Maximum toasts or a minimum quality off the spec's table, or a feed
   -- field outside enabled, kinds, slot, x, y, grow, shown and minQuality that is not the feed's own
   -- default (an off feed included: its defaults with enabled = false).
   local want = {

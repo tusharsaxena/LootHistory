@@ -225,6 +225,12 @@ local function armSeed(self)
   end)
 end
 
+-- The first standing read's combat hold: one [State] line when it is held and one when it ends, never
+-- one per retry (DC-6).
+local function traceSeedHold(when, line)
+  if when and NS.State.debug and NS.Debug then NS.Debug("State", line) end
+end
+
 --- Fill the baseline from a full faction walk. Out of combat only, unless `immediate`: the walk opens
 --- and shuts the player's Reputation headers, which is UI state, so a seed due in combat re-arms
 --- itself after C.REP_SEED_RETRY. `immediate` (the simulator's Prepare) also skips the deferral and
@@ -232,6 +238,8 @@ end
 function Rep:Seed(immediate)
   if not (immediate or self._enabled) then return false end
   if not immediate and NS.Compat.PlayerInCombat() then
+    traceSeedHold(not self._seedHeld, "reputation read held: combat")
+    self._seedHeld = true
     NS.CancelDeferral(self._seedTimer)
     self._seedTimer = NS.After(C.REP_SEED_RETRY, function()
       self._seedTimer = nil
@@ -239,6 +247,8 @@ function Rep:Seed(immediate)
     end)
     return false
   end
+  traceSeedHold(self._seedHeld, "held reputation read ran, combat is over")
+  self._seedHeld = nil
   clear(baseline)
   for _, f in ipairs(NS.Compat.ListFactions()) do
     remember(f.id, f.repType, f.rank, f.standing, f.threshold, f.paragon)
@@ -250,7 +260,7 @@ end
 --- SuspendBaseline), the coalescing map and the pending seed. DisableCapture runs it on the way down.
 function Rep:ResetState()
   NS.CancelDeferral(self._seedTimer)
-  self._seedTimer, self._seedWasPending = nil, nil
+  self._seedTimer, self._seedWasPending, self._seedHeld = nil, nil, nil
   saved = nil
   clear(baseline)
   clear(last)

@@ -150,7 +150,7 @@ end
 -- The loading state's words: the rows read of the rows to read, or, in a fight, that the read waits
 -- for its end (the library's stepper takes no step in combat). `self._fight` is the combat edges'
 -- (Analytics:OnCombat), read once from the client at Enable: asking it here is a client call at every
--- unfold and filter change (tests/perf_budgets.lua's `windowUnfold` allows none).
+-- unfold and filter change (tests/perf_budget_scenarios.lua's `windowUnfold` allows none).
 local PAUSED_TEXT = "Paused while you are in combat. Your totals show when the fight ends."
 local function progressText(self, S)
   if self._fight then return PAUSED_TEXT end
@@ -261,7 +261,9 @@ function Analytics:UpdateCards(stats)
     span = NS.Util.FormatDate(t.firstTs) .. "  \226\128\147  " .. NS.Util.FormatDate(t.lastTs) -- – en-dash
   end
   self.cards.span.num:SetText(span)
-  self.cards.busy.num:SetText(t.busiestDay and (t.busiestDay.day .. "  (" .. t.busiestDay.count .. ")") or dash)
+  local busy = t.busiestDay
+  self.cards.busy.num:SetText(busy and (NS.Util.FormatDateOr(NS.TimelineModel.DayStart(busy.day), busy.day)
+    .. "  (" .. busy.count .. ")") or dash)
 
   -- The ledger row: signed copper figure, the row count in the caption (" · N").
   local led, LF = stats.ledger or {}, NS.LedgerFormat

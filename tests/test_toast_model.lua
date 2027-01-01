@@ -547,7 +547,7 @@ test("ToastModel: MotionFor hands the Feed the exit and its time (F31)", functio
   end)
 end)
 
--- ── the Test act's lift of the Shown at once cap (#43, F41) ──────────────────────────────────
+-- ── the Test act's lift of the Maximum toasts cap (#43, F41) ──────────────────────────────────
 
 test("ToastModel: LiftShown lifts Config and LayoutFor shown to stored + n, capped; nil clears it", function()
   withFeed("main", { shown = 2 }, function()

@@ -44,7 +44,7 @@ local BANNED = {
   { pat = "%f[%w_]C_SkillInfo%.",                 use = "Compat.ListSkillLines(out)" },
   { pat = "%f[%w_]GetInventoryItemLink%f[^%w_]",  use = "Compat.EquippedLink(slot)" },
   { pat = "%f[%w_]HandleModifiedItemClick%f[^%w_]", use = "Compat.ModifiedLinkClick(link)" },
-  { pat = "%f[%w_]PlaySoundFile%f[^%w_]",         use = "Compat.PlayMediaSound(key)" },
+  { pat = "%f[%w_]PlaySoundFile%f[^%w_]",         use = "Compat.PlayMediaSound(key, channel)" },
   { pat = "%f[%w_]AlertFrame%f[^%w_]",            use = "Compat.SuppressAlertEvents / RestoreAlertEvents" },
   -- The farm session's reads (#39, farm spec §11.6): the AFK flag and a quest's title.
   { pat = "%f[%w_]UnitIsAFK%f[^%w_]",             use = "Compat.IsPlayerAFK()" },

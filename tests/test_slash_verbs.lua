@@ -547,9 +547,11 @@ test("/lh gold: bare opens Gold: Summary then closes the window; a word opens it
     assertEqual(NS.GoldTab.IsShown(), false, "the second one closes the window")
     run("gold INCOME")
     assertEqual(B:ActiveTab(), "Gold Income", "the word is case-blind"); assertTrue(NS.GoldTab.IsShown())
-    run("gold history")
+    run("gold timeline")
+    assertEqual(B:ActiveTab(), "Gold History"); B:SelectTab("Gold Summary")
+    run("gold history")   -- the page's word until 2027-01-01, still answered
     assertEqual(B:ActiveTab(), "Gold History", "a word never closes it"); assertTrue(NS.GoldTab.IsShown())
-    assertEqual(lineOf("gold x"), "Usage: /lh gold [summary|income|history|insights]")
+    assertEqual(lineOf("gold x"), "Usage: /lh gold [summary|income|timeline|insights]")
     B:SelectTab("History")
     assertEqual(NS.GoldTab.IsShown(), false, "another tab is not a gold page")
     run("gold")

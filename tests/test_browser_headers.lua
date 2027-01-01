@@ -85,7 +85,7 @@ local function barSpec()
 end
 
 -- Two test headers for the length of `fn(f)`: ZHead over the own-row children ZOne and ZTwo, ZWide
--- over the shared-row children ZIn and ZIn2. The window ends closed and expanded on History.
+-- over the shared-row children ZIn and ZIn2; and ZLone, a tab under no header. The window ends closed and expanded on History.
 local function withHeaders(fn)
   local s = NS.db.profile.settings
   local vis, views, BT = s.visibility, NS.db.profile.savedViews, NS.BrowserTable
@@ -94,6 +94,7 @@ local function withHeaders(fn)
   barKey = barKey + 1   -- the window outlives the case, and so does a built host
   B:RegisterHeader{ name = "ZHead", label = "Z Head", order = 97 }
   B:RegisterHeader{ name = "ZWide", label = "Z Wide", order = 98 }
+  B:RegisterTab{ name = "ZLone", label = "Lone", order = 96, build = noop }
   B:RegisterTab{ name = "ZTwo", label = "Second", parent = "ZHead", order = 20, build = noop }
   B:RegisterTab{ name = "ZOne", label = "First", parent = "ZHead", order = 10, build = noop }
   B:RegisterTab{ name = "ZIn", label = "Inline", parent = "ZWide", order = 10, build = noop, subInline = true, bar = barSpec() }
@@ -105,7 +106,7 @@ local function withHeaders(fn)
   if BT.testMode then BT:SetTestMode(false) end
   B:SetFolded(false)
   B:SelectTab("History")
-  for _, name in ipairs({ "ZOne", "ZTwo", "ZIn", "ZIn2" }) do B:_UnregisterTabForTest(name) end
+  for _, name in ipairs({ "ZLone", "ZOne", "ZTwo", "ZIn", "ZIn2" }) do B:_UnregisterTabForTest(name) end
   B:Hide()
   s.visibility, NS.db.profile.savedViews = vis, views
   if not ok then error(err, 0) end
@@ -125,7 +126,7 @@ test("Browser sub headers: a header button opens its first child, then the one u
       f.tabs.ZHead:__fire("OnClick", "LeftButton")
       assertEqual(B:ActiveTab(), "ZOne", "never the header's key")
       assertTrue(lit[f.tabs.ZHead] and lit[f.subTabs.ZHead.ZOne], "the header and its child are selected")
-      assertFalse(lit[f.tabs.History]); assertFalse(lit[f.subTabs.ZHead.ZTwo])
+      assertFalse(lit[f.tabs.LootGroup]); assertFalse(lit[f.subTabs.ZHead.ZTwo])
       f.subTabs.ZHead.ZTwo:__fire("OnClick", "LeftButton")
       assertEqual(B:ActiveTab(), "ZTwo")
       assertTrue(lit[f.tabs.ZHead], "the header stays selected")
@@ -136,10 +137,10 @@ test("Browser sub headers: a header button opens its first child, then the one u
     end)
     NS.Skin.SetTabSelection = real
     if not ok then error(err, 0) end
-    assertEqual(B:HeaderOf("ZTwo"), "ZHead"); assertEqual(B:HeaderOf("History"), nil)
+    assertEqual(B:HeaderOf("ZTwo"), "ZHead"); assertEqual(B:HeaderOf("ZLone"), nil)
     assertEqual(B:TabLabel("ZHead"), "Z Head")
     assertEqual(B:SubHeaderKind("ZTwo"), "row"); assertEqual(B:SubHeaderKind("ZIn"), "inline")
-    assertEqual(B:SubHeaderKind("History"), nil)
+    assertEqual(B:SubHeaderKind("ZLone"), nil); assertEqual(B:SubHeaderKind("History"), "row")
   end)
 end)
 
@@ -153,8 +154,9 @@ end)
 
 test("Browser sub headers: a row of their own moves the filter bar and the pane down, a shared row takes the bar's place", function()
   withHeaders(function(f)
-    local pane, bar = top(f.panes.History), top(f.filterHost)
-    assertFalse(f.subHost:IsShown(), "History has no sub headers")
+    B:SelectTab("ZLone")
+    local pane, bar = top(f.panes.ZLone), top(f.filterHost)
+    assertFalse(f.subHost:IsShown(), "a tab under no header has no sub headers")
     assertEqual(f.subHost:GetHeight(), 20)
     B:SelectTab("ZOne")
     assertTrue(f.subHost:IsShown() and f.filterHost:IsShown(), "the row above the filter bar")
@@ -165,9 +167,9 @@ test("Browser sub headers: a row of their own moves the filter bar and the pane 
     assertTrue(f.subHost:IsShown()); assertFalse(f.filterHost:IsShown(), "the row takes the filter bar's place")
     assertEqual(top(f.subHost), bar); assertEqual(top(f.panes.ZIn), pane + 26)
     assertFalse(f.subTabs.ZHead.ZOne:IsShown()); assertTrue(f.subTabs.ZWide.ZIn2:IsShown())
-    B:SelectTab("History")
+    B:SelectTab("ZLone")
     assertFalse(f.subHost:IsShown()); assertTrue(f.filterHost:IsShown())
-    assertEqual(top(f.filterHost), bar); assertEqual(top(f.panes.History), pane)
+    assertEqual(top(f.filterHost), bar); assertEqual(top(f.panes.ZLone), pane)
   end)
 end)
 
@@ -242,9 +244,9 @@ test("Browser sub headers: a fold hides the row and unfolding shows only what th
     B:SetFolded(true)
     B:SelectTab("ZOne")
     assertFalse(f.subHost:IsShown(), "a tab picked while folded shows nothing")
-    B:SelectTab("History")
+    B:SelectTab("ZLone")
     B:SetFolded(false)
-    assertFalse(f.subHost:IsShown(), "History never shows it"); assertTrue(f.filterHost:IsShown())
+    assertFalse(f.subHost:IsShown(), "a tab under no header never shows it"); assertTrue(f.filterHost:IsShown())
   end)
 end)
 
@@ -296,18 +298,20 @@ local function withInsights(saved, fn)
   if not ok then error(err, 0) end
 end
 
-test("Insights: the tab opens History, then the sub header used last", function()
+test("Tabs: each header opens its first page, then the page used last", function()
   withInsights(nil, function(f)
     B:SelectTab("Insights"); B:SelectTab("History")
-    f.tabs.InsightsGroup:__fire("OnClick", "LeftButton")
-    assertEqual(B:ActiveTab(), "Insights")
+    f.tabs.FarmGroup:__fire("OnClick", "LeftButton")
+    assertEqual(B:ActiveTab(), "Farm")
     assertTrue(f.subHost:IsShown() and f.filterHost:IsShown(), "the row stands above the filters")
-    f.subTabs.InsightsGroup["Farm Insights"]:__fire("OnClick", "LeftButton")
+    f.subTabs.FarmGroup["Farm Insights"]:__fire("OnClick", "LeftButton")
     assertEqual(B:ActiveTab(), "Farm Insights")
-    B:SelectTab("History"); B:SelectTab("InsightsGroup")
-    assertEqual(B:ActiveTab(), "Farm Insights", "coming back opens Farm")
+    B:SelectTab("LootGroup")
+    assertEqual(B:ActiveTab(), "History", "the Loot page used last")
+    B:SelectTab("FarmGroup")
+    assertEqual(B:ActiveTab(), "Farm Insights", "coming back opens the page used last")
     B:SelectTab("History")
-    assertFalse(f.subHost:IsShown(), "the History tab has no sub headers")
+    assertTrue(f.subHost:IsShown(), "the Browser page is a sub header too")
   end)
 end)
 

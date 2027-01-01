@@ -201,6 +201,7 @@ BrowserTable.COLUMNS = {
   -- player moving between the two windows should not meet two different column rhythms. 32 was
   -- Time's width before it carried a sort arrow -- "Time" plus a line-height mark does not fit it,
   -- and a header FontString wraps rather than truncates, so the column header went to two lines.
+  -- The 12-hour clock widens it (C.TIME_FORMATS, OnFormatsChanged below).
   { key = "time", label = "Time", width = 40, align = "LEFT",
     desc = "Time of day the item was looted.",
     valueFn = function(r) return NS.Util.FormatClock(r.ts) end,
@@ -312,6 +313,15 @@ function BrowserTable:MeasureColumns(parent)
     return type(w) == "number" and w or 0
   end)
   fs:SetText("")
+end
+
+--- The player picked another date or clock form (Util.ResolveFormats): the Time column takes that clock's
+--- width and the window's floor with it, and the list in hand goes, since a day heading is written in the
+--- old form. The repaint is the caller's.
+function BrowserTable:OnFormatsChanged(clockWidth)
+  COLUMN_BY_KEY.time.width = clockWidth
+  self:DropList()
+  NS.Browser:SyncMinWidth()
 end
 
 BrowserTable._qtySamples, BrowserTable._qtyWidth, BrowserTable._QTY_GOLD_CAP = qtySamples, qtyWidth, QTY_GOLD_CAP
@@ -454,6 +464,7 @@ function BrowserTable:SetTestMode(on, why)
   NS.State.testRecords = on and self:BuildTestData() or nil
   -- ...and the Holdings / Timeline sample beside it (modules/TestData.lua), built from those rows.
   if NS.TestData then NS.TestData.Publish(NS.State.testRecords) end
+  if NS.GoldTip then NS.GoldTip:Hide() end   -- an open gold hover would keep the other mode's figures
   traceTestMode(on, why)
   showTestDataset(self, on)
   refreshPanel()
@@ -929,12 +940,12 @@ function BrowserTable:BuildHeaderCells()
   self:UpdateHeaderArrows()
 end
 
--- Pure one-line render summary for the [Table] trace. filterCount = number of active
--- filter keys; sortAsc drives the direction word. No frames, no side effects.
-function BrowserTable.RenderSummary(matchCount, total, filterCount, groupBy, sortKey, sortAsc)
+-- Pure one-line render summary for the [Table] trace. `filters` names the filters set beyond a fresh view
+-- (NS.Browser.FilterWords, DC-9); sortAsc drives the direction word. No frames, no side effects.
+function BrowserTable.RenderSummary(matchCount, total, filters, groupBy, sortKey, sortAsc)
   return ("rendered %s/%s rows (group=%s, sort=%s %s, filters=%s)"):format(
     tostring(matchCount), tostring(total), tostring(groupBy or "none"),
-    tostring(sortKey), sortAsc and "asc" or "desc", tostring(filterCount or 0))
+    tostring(sortKey), sortAsc and "asc" or "desc", tostring(filters or "none"))
 end
 
 -- The quiet-steady-state gate for the [Table] summary (debug-logging-§9), the console's DebugChanged
@@ -957,10 +968,8 @@ function BrowserTable:Refresh()
   self:Bind()
   if NS.State.debug and NS.DebugChanged then
     local total = #(NS.Database:ActiveHistory() or {}) - NS.Browser._goldRows()
-    local fc = 0
-    for _ in pairs(self.filter or {}) do fc = fc + 1 end
     local line = BrowserTable.RenderSummary(
-      self.matchCount or 0, total, fc, self.groupBy, self.sortKey, self.sortAsc)
+      self.matchCount or 0, total, NS.Browser.FilterWords(self.filter), self.groupBy, self.sortKey, self.sortAsc)
     NS.DebugChanged(RENDER_KEY, "Table", "%s", line)
   end
 end

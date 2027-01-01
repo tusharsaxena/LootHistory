@@ -246,11 +246,11 @@ local TAB = {
   { "Out in the world", { "auto.enabled", "auto.kills", "auto.loots", "auto.gathering", "auto.within", "auto.fishing" } },
   { "Instances", { "auto.instances", "offer.enabled", "offer.party", "offer.raid", "offer.scenario", "offer.pvp" } },
   { "Ending", { "auto.endIdle", "auto.shortest", "auto.split" } },
-  { "Notice", { "auto.notice", "auto.noticeSec", "auto.chat", "auto.sound", "auto.panel" } },
+  { "Notice", { "auto.notice", "auto.noticeSec", "auto.chat", "auto.sound", "auto.soundChannel", "auto.panel" } },
 }
 local DEFAULTS = { enabled = true, kills = true, gathering = true, fishing = true, loots = 3, within = 5,
   instances = true, endIdle = 15, shortest = 5, split = true,
-  notice = true, noticeSec = 8, chat = true, sound = false, panel = false }
+  notice = true, noticeSec = 8, chat = true, sound = false, soundChannel = "Master", panel = false }
 local KINDS = { "party", "raid", "scenario", "pvp" }
 
 local function autoRow(leaf) return NS.Schema:FindRow(AUTO .. leaf) end
@@ -260,7 +260,7 @@ local function settings(body)
   local cf = T.mocks.DEFAULT_CHAT_FRAME
   local say = cf.AddMessage
   cf.AddMessage = function() end
-  local paths, was = { AUTO .. "enabled", AUTO .. "instances", AUTO .. "notice", OFFER .. "enabled" }, {}
+  local paths, was = { AUTO .. "enabled", AUTO .. "instances", AUTO .. "notice", AUTO .. "sound", OFFER .. "enabled" }, {}
   for i, path in ipairs(paths) do was[i] = NS.Schema:Get(path) end
   local ok, err = pcall(body)
   for i, path in ipairs(paths) do NS.Schema:Set(path, was[i]) end
@@ -268,7 +268,7 @@ local function settings(body)
   if not ok then error(err, 0) end
 end
 
-test("Farm page: Auto start holds the twenty rows in order, under four subsections", function()
+test("Farm page: Auto start holds the twenty-one rows in order, under four subsections", function()
   local want, got = {}, {}
   for _, sub in ipairs(TAB) do
     for _, leaf in ipairs(sub[2]) do want[#want + 1] = sub[1] .. ":" .. leaf end
@@ -278,7 +278,7 @@ test("Farm page: Auto start holds the twenty rows in order, under four subsectio
     if row.page == "Farm" and row.group == "Auto start" then got[#got + 1] = row.subgroup .. ":" .. leaf end
     if row.page == "Farm" and row.group == "General" then assertNil(leaf:match("^offer%."), leaf .. " left General") end
   end
-  assertEqual(#got, 20); assertEqual(table.concat(got, ","), table.concat(want, ","))
+  assertEqual(#got, 21); assertEqual(table.concat(got, ","), table.concat(want, ","))
   assertEqual(table.concat(SF.TABS, "|"), "General|Auto start|Activity")
 end)
 
@@ -312,6 +312,8 @@ test("Farm page: every Auto start row says its default, then what it needs", fun
       local said = row.tooltip:match("Default: ([^.]+)%.")
       if row.type == "bool" then
         assertEqual(said, row.default and "on" or "off", row.path)
+      elseif row.type == "string" then
+        assertEqual(said, row.values[1].text, row.path); assertEqual(row.default, row.values[1].value)
       else
         assertEqual(said:match("^%d+"), tostring(row.default), row.path)
       end
@@ -325,6 +327,7 @@ test("Farm page: every Auto start row says its default, then what it needs", fun
     if leaf ~= "enabled" then assertTrue(autoRow(leaf).tooltip:find(needs, 1, true) ~= nil, leaf) end
   end
   assertTrue(autoRow("noticeSec").tooltip:find("Needs " .. autoRow("notice").label .. ".", 1, true) ~= nil)
+  assertTrue(autoRow("soundChannel").tooltip:find("Needs " .. autoRow("sound").label .. ".", 1, true) ~= nil)
   local kinds = "Needs " .. NS.Schema:FindRow(OFFER .. "enabled").label .. " or " .. autoRow("instances").label .. "."
   assertEqual(SF.NEEDS_KINDS, kinds)
 end)
@@ -336,7 +339,11 @@ test("Farm page: with the master off every automatic row is gray but the master"
     for leaf in pairs(DEFAULTS) do if leaf ~= "enabled" then assertEqual(gray(leaf), true, leaf) end end
     NS.Schema:Set(AUTO .. "enabled", true)
     assertEqual(SF._autoOff(), false)
-    for leaf in pairs(DEFAULTS) do if leaf ~= "enabled" then assertEqual(gray(leaf), false, leaf) end end
+    for leaf in pairs(DEFAULTS) do
+      if leaf ~= "enabled" then assertEqual(gray(leaf), leaf == "soundChannel", leaf .. ", with Play a sound off") end
+    end
+    NS.Schema:Set(AUTO .. "sound", true)
+    assertEqual(gray("soundChannel"), false)
     NS.Schema:Set(AUTO .. "notice", false)
     assertEqual(gray("noticeSec"), true, "no notice, no seconds"); assertEqual(gray("chat"), false)
   end)

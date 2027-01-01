@@ -167,7 +167,7 @@ end)
 
 -- ── the Total rule ────────────────────────────────────────────────────────────────────────────
 
-test("HoldingsTip: one holder draws no Total by default, a Total with Show the Total only with 2 off", function()
+test("HoldingsTip: one holder draws no Total by default, a Total with Show a Total only for 2 or more off", function()
   with({}, function(h, tip)
     put(ANN, "bags", { [ITEM] = 3 })
     h.show(tip, "Item", { id = ITEM })
@@ -574,9 +574,9 @@ test("HoldingsTip: WoW Forever never builds the warband bank's mark and says Acc
   end)
 end)
 
-test("HoldingsTip: the Include row names the client's account holder", function()
+test("HoldingsTip: the account row names the client's account holder", function()
   local row = NS.Schema:FindRow("settings.tooltip.warband")
-  assertEqual(row.label, T.forever and "Include the Account" or "Include the Warband")
+  assertEqual(row.label, T.forever and "Show the Account" or "Show the Warband")
   assertEqual(row.page, "Tooltip"); assertEqual(row.group, "General"); assertEqual(row.subgroup, "Lines")
   local cont = NS.Schema:FindRow("settings.tooltip.containers").tooltip
   assertEqual(cont:find("warband bank", 1, true) ~= nil, WARBAND_BANK == true)
@@ -594,10 +594,10 @@ test("HoldingsTip: Tooltip > General runs the lead switch, then Lines, then Disp
     end
   end
   assertEqual(table.concat(order, ","), table.concat({ "-:enabled", "Lines:containers", "Lines:warband",
-    "Lines:showTotal", "Lines:totalMin2", "Lines:showHint", "Display:modifier", "Display:separator",
+    "Lines:showTotal", "Lines:totalMin2", "Lines:maxCharacters", "Lines:showHint", "Display:modifier", "Display:separator",
     "Display:headerSize" }, ","))
   assertEqual(runs, 3, "the lead switch, then two contiguous subsections")
-  assertEqual(NS.Schema:FindRow("settings.tooltip.modifier").solo, nil, "pairs with Separator line")
+  assertEqual(NS.Schema:FindRow("settings.tooltip.modifier").solo, nil, "pairs with Show the separator line")
   assertEqual(NS.SchemaTooltip.LINES_SUBGROUP, "Lines"); assertEqual(NS.SchemaTooltip.DISPLAY_SUBGROUP, "Display")
 end)
 
@@ -843,6 +843,33 @@ test("HoldingsTip: Show the Total line off drops the Total, whatever the holder 
   end)
 end)
 
+test("HoldingsTip: Maximum characters lists that many, counts the rest on one line and keeps the Total", function()
+  -- red under: a limit that drops the played character or the account holder, or that shrinks the Total.
+  with({ live = { 1 } }, function(h, tip)
+    local held = { { "Cid-Realm", 40 }, { BOB, 30 }, { ANN, 20 }, { "Dee-Realm", 10 } }
+    for _, p in ipairs(held) do put(p[1], "bags", { [ITEM] = p[2] }) end
+    local function names()
+      h.show(tip, "Item", { id = ITEM })
+      local out = {}
+      for i, t in ipairs(block(h, tip)) do if i > 3 then out[#out + 1] = (t:gsub(" |.*", "")) end end
+      return table.concat(out, ",")
+    end
+    local me = short(ME)
+    assertEqual(names(), "Cid," .. short(BOB) .. "," .. short(ANN) .. ",Dee," .. me .. ",Total", "0 is no limit")
+    setTip("maxCharacters", 3)
+    assertEqual(names(), "Cid," .. short(BOB) .. "," .. me .. ",+2 more,Total")
+    assertEqual(lineOf(tip, "Total").right, "101", "the Total counts them all")
+    assertColor(lineOf(tip, "+2 more"), HT().ROLE_TOKENS.subrow, "a detail line")
+    setTip("maxCharacters", 1)
+    assertEqual(names(), me .. ",+4 more,Total", "the played character is always listed")
+    put(WB, "tabs", { [ITEM] = 5 })
+    NS.HoldingsTally:Invalidate()
+    assertTrue(names():find(C.ACCOUNT.holder, 1, true) ~= nil, "the account holder is outside the limit")
+    setTip("maxCharacters", 30)
+    assertTrue(names():find("more", 1, true) == nil, "room for all, no extra line")
+  end)
+end)
+
 test("HoldingsTip: a stray layout or icon size is read as the default", function()
   with({}, function()
     local s = NS.db.profile.settings.tooltip
@@ -887,6 +914,29 @@ test("HoldingsTip: test mode's placeholder shows the item name and the block, fo
       assertFalse(tip:IsShown(), "and a later settings change does not bring it back")
     end)
     HT()._placeholderTip = nil
+    if not ok then error(err, 0) end
+  end)
+end)
+
+test("HoldingsTip: the placeholder follows Maximum characters (test-sim 2026-12-31-2 TS-1)", function()
+  -- red under: a placeholder that lists every sample holder whatever the limit, so the setting cannot
+  -- be judged without a live item several characters hold.
+  with({}, function(h)
+    local tip = h.tooltip("LootHistoryTipPlaceholder")
+    HT()._placeholderTip = tip
+    local ok, err = pcall(function()
+      HT():ShowPlaceholder(true)
+      local more, total = NS.L["+%d more"]:format(1), lineOf(tip, "Total").right
+      local function joined() return table.concat(h.texts(tip), "\n") end
+      assertTrue(joined():find(more, 1, true) == nil, "no limit as shipped")
+      setTip("maxCharacters", 1)
+      assertTrue(joined():find(more, 1, true) ~= nil, "the sample alt is counted, not listed: " .. joined())
+      assertEqual(lineOf(tip, "Total").right, total, "the Total still counts it")
+      setTip("maxCharacters", 0)
+      assertTrue(joined():find(more, 1, true) == nil, "and it is back at once")
+      HT():ShowPlaceholder(false)
+    end)
+    HT()._placeholderTip, HT()._placeholderUp = nil, nil
     if not ok then error(err, 0) end
   end)
 end)

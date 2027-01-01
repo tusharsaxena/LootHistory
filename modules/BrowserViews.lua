@@ -18,13 +18,13 @@ local print = NS.Print   -- secret-safe, [LH]-prefixed shared printer (events-fr
 -- control GRAYS it rather than hiding it, so the bar never reflows when the player switches tabs and
 -- the filter it still holds is visible. A spec with no `filters` set honors every control (History,
 -- Insights). Keys are B._dd's keys plus "search" and "export". A spec with `hideUnhonored` HIDES what
--- it does not honor instead (#54: Farm and Insights: Farm, where the history filters mean nothing).
+-- it does not honor instead (#54: Farm and Farm: Insights, where the history filters mean nothing).
 --
 -- THE ONE EXCEPTION to "the bar never reflows" (R8-LH3, owner Option A, round 8): a spec with
--- `barRows` (Farm and Insights: Farm) lays the bar out by its own two rows, its controls packed from the
+-- `barRows` (Farm and Farm: Insights) lays the bar out by its own two rows, its controls packed from the
 -- left with no holes (modules/BrowserFilterBar.lua B._barLayoutFor), and the controls only those rows
 -- place (Min. time, the Measure and Basis switches, their labels and the hint) are hidden on every
--- other tab. History, Insights: History, Timeline and Holdings keep the grid: their controls gray in
+-- other tab. History, Loot: Insights, Timeline and Holdings keep the grid: their controls gray in
 -- place and never move, and a switch back to one of them puts the grid back.
 local GRAY_ALPHA = 0.4
 
@@ -152,7 +152,7 @@ local function asSet(v)
   return s
 end
 
--- Picks that match gold rows alone. History and Insights: History show no gold (#60), so a view saved
+-- Picks that match gold rows alone. History and Loot: Insights show no gold (#60), so a view saved
 -- with one would open empty and name a value its list no longer offers.
 local GOLD_PICKS = {
   source = { REPAIR = true, TRAINING = true, TRAVEL = true, AH_POST_FEE = true },
@@ -233,11 +233,9 @@ end
 -- these exact functions, so a test that pins their behavior pins the shipped behavior. Read-only
 -- from outside the module — nothing here mutates browser state.
 B._stockView    = STOCK_VIEW
-B._stockViewFor = stockView
 B._savedViewOrStock = savedViewOrStock
 B._setToFilter  = setToFilter
 B._asSet        = asSet
-B._defaultDirSet = defaultDirSet
 B._applyQualityFloor = applyQualityFloor
 
 -- ── The footer's two lines ──────────────────────────────────────────────────────────────────────
@@ -342,7 +340,7 @@ B._currentKey = currentKey   -- the Character dropdown's "Current" preset (modul
 
 local live = {}
 
--- The tabs that read the farm store (#39, #54): the Farm tab's sessions and Insights: Farm.
+-- The tabs that read the farm store (#39, #54): the Farm tab's sessions and Farm: Insights.
 local FARM_TABS = { Farm = true, ["Farm Insights"] = true }
 B.FARM_TABS = FARM_TABS
 
@@ -421,7 +419,7 @@ end
 -- A tab's filter as a plain copy (issue #13; per tab since P11): the active tab's live filter, or,
 -- for `tab` naming another tab, that tab's own parked state. Shares the exact field shape
 -- Database:QueryList consumes (quality/source/itemType/itemSubType/zone/bound/char/from/text), with
--- `noGold` on a tab whose spec says so (History, Insights: History; #60).
+-- `noGold` on a tab whose spec says so (History, Loot: Insights; #60).
 function B:CurrentFilter(tab)
   tab = tab or B:ActiveTab()
   local out
@@ -434,6 +432,61 @@ function B:CurrentFilter(tab)
   local spec = B._tabSpec(tab)
   if spec and spec.noGold then out.noGold = true end
   return out
+end
+
+-- ── what the log and the diagnostics report say about a page (DC-5, DC-9) ───────────────────────
+
+-- The filter fields a player sets, in the words of the toolbar.
+local FILTER_WORDS = { quality = "quality", itemType = "type", itemSubType = "subtype", source = "source", zone = "zone",
+  bound = "bound", dir = "direction", from = "date", minActive = "minimum time", text = "search", thing = "item",
+  char = "char" }
+
+local function sameSet(a, b)
+  for k, v in pairs(a) do if (v or nil) ~= (b[k] or nil) then return false end end
+  for k, v in pairs(b) do if (v or nil) ~= (a[k] or nil) then return false end end
+  return true
+end
+
+-- A field the player set: not the Direction default nor the character this session is on, which are what a
+-- fresh view shows.
+local function isSet(field, value)
+  if field == "dir" then return type(value) ~= "table" or not sameSet(value, defaultDirSet()) end
+  if field == "char" then
+    local me = currentKey()
+    return not (type(value) == "table" and me and sameSet(value, { [me] = true }))
+  end
+  return true
+end
+
+--- The filters of `f` that narrow the page beyond a fresh view, as { word, value } pairs in word order.
+function B.FiltersOn(f)
+  local out = {}
+  for field, word in pairs(FILTER_WORDS) do
+    if f[field] ~= nil and isSet(field, f[field]) then out[#out + 1] = { word, f[field] } end
+  end
+  table.sort(out, function(a, b) return a[1] < b[1] end)
+  return out
+end
+
+--- Their words alone, "search,source", or "none". Never a value: the log carries no search text.
+function B.FilterWords(f)
+  local out = B.FiltersOn(f or {})
+  if #out == 0 then return "none" end
+  for i, pair in ipairs(out) do out[i] = pair[1] end
+  return table.concat(out, ",")
+end
+
+-- The change-gated [UI] summary of a page (debug-logging-§9), under one key a page: a repaint that changes
+-- nothing is silent. Forgotten when the window opens, so each open writes its page once.
+local tracedPages = {}
+function B.TracePage(page, fmt, ...)
+  if not (NS.State.debug and NS.DebugChanged) then return end
+  tracedPages[page] = "Page." .. page
+  NS.DebugChanged(tracedPages[page], "UI", fmt, ...)
+end
+
+function B.ResetPageTraces()
+  for _, key in pairs(tracedPages) do NS.DebugForget(key) end
 end
 
 -- The Date dropdown's range KEY ("today", "7d", ...), not its resolved `from`: the Timeline draws
@@ -488,12 +541,13 @@ function B:ShowGain(p)
 end
 
 -- The gold pages by the words `/lh gold` and the menus use (#60).
-local GOLD_PAGES = { summary = "Gold Summary", income = "Gold Income", history = "Gold History", insights = "Gold Insights" }
+local GOLD_PAGES = { summary = "Gold Summary", income = "Gold Income", timeline = "Gold History", insights = "Gold Insights",
+  history = "Gold History" }   -- the Timeline page's word until 2027-01-01, still answered
 
 --- Whether `child` names a gold page that is registered.
 function B.HasGoldPage(child) return GOLD_PAGES[child] ~= nil and B._tabSpec(GOLD_PAGES[child]) ~= nil end
 
---- Open a gold page: `child` is "summary", "income", "history" or "insights", `holder` (optional) the
+--- Open a gold page: `child` is "summary", "income", "timeline" or "insights", `holder` (optional) the
 --- character to show there. False, with nothing changed, when there is no such page or the window may
 --- not show (stood down, or the visibility setting).
 function B:ShowGold(child, holder)
@@ -813,7 +867,7 @@ function B:ShowHolding(itemID)
 end
 
 -- Route the Export button to the active tab's modal (issue #15), titled after the tab ("Export
--- Insights: History", #60). Every exporting tab's spec carries `export(title)` (History its loot rows, Insights
+-- Loot: Insights", #60). Every exporting tab's spec carries `export(title)` (History its loot rows, Insights
 -- the analytics summary off the SAME shared filter, LibKa0s#122); a tab without one exports nothing.
 function B:OpenExport()
   local title = "Export " .. B:TabTitle(B:ActiveTab())

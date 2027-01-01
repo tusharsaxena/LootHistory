@@ -79,6 +79,7 @@ local function makeMultiCheck(ctx, row, scroll)
   for _, opt in ipairs(row.values) do
     local cb = acquire("CheckBox")
     cb:SetLabel(opt.text); cb:SetWidth(150)
+    if row.boxTooltip then O.AttachTooltip(cb, opt.text, row.boxTooltip) end
     cb:SetCallback("OnValueChanged", function(_, _, v)
       local cur = NS.Schema:Get(row.path) or {}
       local copy = {}
@@ -588,7 +589,7 @@ end
 -- No `pairWith` table any more. The one entry it ever held attached "Reset Everything" to the
 -- right half of the Window scale row; that button is the Master controls tab's "Reset all settings"
 -- now, drawn by the composer's own afterGroup hook (settings/Schema.lua). `pairWith` fires only
--- while its path is the lone widget on its line, and Window scale is paired with Row height on the
+-- while its path is the lone widget on its line, and Window scale is paired with Row height (px) on the
 -- Interface tab — so the hook would silently never fire, which is the worst of the two outcomes.
 
 -- The host-drawn blocks the flow engine cannot draw itself, one per tab that has one.

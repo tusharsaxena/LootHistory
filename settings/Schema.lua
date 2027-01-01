@@ -600,6 +600,22 @@ end
 local SchemaLib = LibStub and LibStub("LibKa0s-Schema-1.0", true) or hostSchemaStub()
 NS.SchemaLib = SchemaLib
 
+-- A table value for the [Set] line (DC-7), which the library's own renderer writes as an address: a list in
+-- its order, a set as /lh get prints it, a map (icons, layouts) as the keys it carries. Cut at 200 characters.
+local SET_MAX = 200
+local function setLineValue(row, v)
+  if type(v) ~= "table" then return nil end   -- the library's own words for the rest
+  local text
+  if #v > 0 then
+    local parts = {}
+    for i, x in ipairs(v) do parts[i] = type(x) == "table" and "(entry)" or tostring(x) end
+    text = "{" .. table.concat(parts, ", ") .. "}"
+  else
+    text = NS.Slash.FormatSchemaValue(row, v)
+  end
+  return #text > SET_MAX and text:sub(1, SET_MAX) .. "..." or text
+end
+
 --- The runtime instance. Dot-called closures; the host names below are what the addon calls.
 local R = SchemaLib:New{
   -- Held by reference, never copied: the Options and Slash descriptors walk this same array.
@@ -612,6 +628,7 @@ local R = SchemaLib:New{
   -- called, and asked BEFORE a line is formatted, exactly as the old seam's guard was.
   debug        = function(tag, fmt, ...) if NS.Debug then NS.Debug(tag, fmt, ...) end end,
   debugEnabled = function() return NS.State ~= nil and NS.State.debug and NS.Debug ~= nil end,
+  format       = setLineValue,   -- asked only while logging is on
   -- Validate's line sink. Late-bound, so it survives core/LootHistory.lua's AceConsole reclaim.
   print        = function(line) NS.Print(line) end,
   resetExempt  = S.RESET_EXEMPT,
@@ -1062,7 +1079,7 @@ NS.COMMANDS = gateFeatureVerbs{
     function(rest) NS.Browser.RunVerb(rest) end },
   -- The Gold tab (#60): bare opens Gold: Summary, or closes the window while a gold page is up; with a
   -- word, that page. A feature verb, so the gate above refuses it while the addon is disabled.
-  { "gold",     NS.L["Gold tab: gold [summary|income|history|insights] opens a page; bare shows or hides it"],
+  { "gold",     NS.L["Gold tab: gold [summary|income|timeline|insights] opens a page; bare shows or hides it"],
     function(rest) NS.GoldTab.RunVerb(rest) end },
   -- Farm mode (#39, farm spec §8): start, pause, resume and finish a farm session (modules/Farm.lua).
   -- A feature verb, so the gate above refuses it while the addon is disabled. Bare toggles the

@@ -198,7 +198,7 @@ function Host.OnRealEvent(row, event, ...)
   -- a real pull locks and holds them whatever order the world watch's own combat stop runs in.
   if row and row.target == "toasts" then return false end
   if interferes(event, ...) then
-    debug("real %s: stopping, then recording it live", tostring(event))
+    debug("real %s: stopping, then recording it live", event)
     sim:Stop("world")
     return false
   end
@@ -332,7 +332,7 @@ end
 -- ── the host verb: /lh sim loot [n] ────────────────────────────────────────────────────────────
 
 -- n ad hoc self-loot lines now, from a kill: one loot window over a Creature GUID (the creature
--- the loot scenario kills, World.KILL_NPC: Retail's Rookery Bat, WoW Forever's Defias Thug), n CHAT_MSG_LOOT lines with their bag bursts cycling through the
+-- the loot scenario kills, World.KILL_NPC: Retail's Mana Wyrm, WoW Forever's Defias Thug), n CHAT_MSG_LOOT lines with their bag bursts cycling through the
 -- fixture's items, then the window closes. Played through the drivers (modules/SimDrivers.lua),
 -- so the engine decides the source exactly as it does for a timeline step.
 local LOOT_NPC, LOOT_DEFAULT, LOOT_MAX = Host.World.KILL_NPC.id, 3, 10
@@ -462,7 +462,7 @@ local STOP_STEPS = {
   end,
   announce,
   function(s, reason)
-    debug("simulation stopped (%s): %d events, %d rows", tostring(reason), s.events or 0, s.lhRows or 0)
+    debug("simulation stopped (%s): %d events, %d rows", reason, s.events or 0, s.lhRows or 0)
     -- The diagnostics report's `last stop` (modules/Diagnostics.lua): the reason and what it ended.
     Host.lastStop = { reason = tostring(reason), events = s.events or 0, rows = s.lhRows or 0,
       hooks = Host.counts and Host.counts.hooks or 0 }

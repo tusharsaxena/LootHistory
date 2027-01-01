@@ -131,9 +131,9 @@ TEST_ITEM_NAME_LISTS.forever = {
 }
 local TEST_ITEM_NAMES = TEST_ITEM_NAME_LISTS[CLIENT]
 local TEST_DEFAULT_ITEM = TEST_ITEM_NAMES[5]   -- Everlight Crystal on Retail, Arcane Crystal on Forever
--- A gear piece's item level from its quality and one draw of `rng(span)`: Midnight's 560s and up on
--- Retail, the 1.x range (a quality-5 piece tops out at 80) on WoW Forever.
-local TEST_ILVL = ({ retail = { base = 560, step = 12, span = 40 }, forever = { base = 20, step = 8, span = 20 } })[CLIENT]
+-- A gear piece's item level from its quality and one draw of `rng(span)`: Midnight Season 2's on Retail (an
+-- epic 279 to 318, the season's own weekly rewards; test-sim 2026-12-31 TS-3), the 1.x range (a quality-5 piece tops out at 80) on WoW Forever.
+local TEST_ILVL = ({ retail = { base = 230, step = 12, span = 40 }, forever = { base = 20, step = 8, span = 20 } })[CLIENT]
 local TEST_DAY = 86400
 local TEST_SPAN_DAYS = 20   -- drops are spread over roughly the last 20 days
 local TEST_HOT_ITEMS = 8

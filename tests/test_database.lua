@@ -174,6 +174,16 @@ test("Database: Query by char/zone set (multi-select membership)", function()
   assertEqual(#NS.Database:Query({ zone = { Oribos = true } }), 2)
 end)
 
+test("Database: the char clause reads none, a name, a set and the Timeline's Account pick (LH-87)", function()
+  seed()
+  local account = NS.Constants.ACCOUNT_TOTAL
+  local all = #NS.Database:Query({})
+  for _, c in ipairs({ { nil, all }, { false, all }, { "A-Realm", 2 }, { { ["C-Realm"] = true }, 1 },
+                       { { [account] = true }, all }, { { [account] = true, ["C-Realm"] = true }, all } }) do
+    assertEqual(#NS.Database:Query({ char = c[1] }), c[2])
+  end
+end)
+
 test("Database: Query by zone spans every map id that carries the name", function()
   seed()
   -- Dire Maul is recorded under two map ids (10 and 11); the name matches both.

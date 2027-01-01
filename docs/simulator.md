@@ -12,14 +12,16 @@ decided. The simulator never writes a row, a source or a reason itself. Eight sc
 record through the ledger (`vendor`, `ah`, `bank`, `social`) refuse while `settings.trackLedger` is off.
 `craft` ("Gather, craft and mill", test-sim TS-8) gathers a node, crafts a potion and, on Retail, mills
 and prospects; `vendor` buys its sale back and, once the merchant is closed, takes a flight (`D.Taxi`, 12 silver; #60), so Gold: Income & Expenses shows Travel beside Repairs; `loot` passes a level, loses standing with Booty Bay and,
-on Retail, removes the look it collected (TS-9). `farm` ("Farm: kills and fishing", test-sim 2026-12-14
+on Retail, removes the look it collected (TS-9), and ends on a legendary drop, for the toast's highlight and its sound (2026-12-31-2 TS-4). `farm` ("Farm: kills and fishing", test-sim 2026-12-14
 TS-3) starts a farm session, catches two fish (one with no loot window, one with a fishing-bobber window,
 both read as `FISHING`), loots two targeted kills from one AoE window (a shared herb, ore and coin split
 between the corpses) whose experience lines join them, takes an experience line from a third mob it never
-loots, and finishes the session, so its Details window's Kills tab and Fish caught fill. Two last steps
-(LH#61, LH-27) then start a second session by itself, from three kills looted a minute apart, and end it as
+loots, pauses and resumes the session (the farm panel's paused state; test-sim 2026-12-31 TS-4), and
+finishes it, so its Details window's Kills tab and Fish caught fill. Three last steps
+(LH#61, LH-27; test-sim 2026-12-31 TS-2) then start a second session by itself, from three kills looted a minute
+apart, go on into the next zone, where a third loot in a row ends it and starts another, and end that one as
 idle; they hand the watcher its events directly, at times of their own, on the simulator's own choices, so
-they write no history row and read none of the player's Auto start settings
+only the new zone's last loot writes a history row and none of the player's Auto start settings is read
 ([farm.md](farm.md#automatic-sessions-in-the-simulator)). The first session's catches play
 before the kill, because a catch with no window is read through the spare loot context a kill window
 leaves. The world answers the Kills tab's reads too (TS-2): `LootSlotInfo` (each slot's kind and item),

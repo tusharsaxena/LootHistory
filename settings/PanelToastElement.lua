@@ -314,7 +314,6 @@ local function insert(ctx, token)
   if box and box.SetCursorPosition then box:SetCursorPosition(at) end
   return ok
 end
-TEE._insert = insert   -- tests only
 
 -- ── Insert icon... (the addon's one icon browser, its Glyphs tab) ────────────────────────────
 

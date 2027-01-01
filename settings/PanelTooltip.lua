@@ -94,7 +94,6 @@ end
 local function available(c)
   return c ~= CONT.TABS or C.FEATURE.warbandBank == true
 end
-TT._available = available   -- tests only
 
 --- The editor's rows (#45, F53): the stored order (`order`, else TT.Order()) less the containers this
 --- client lacks, so WoW Forever draws no Warband bank row.
@@ -387,7 +386,6 @@ local function cancelSegments(ctx)
   ctx._segList = nil
   if list then list:Cancel() end
 end
-TT._cancelSegments = cancelSegments   -- tests only
 
 -- A frame's tooltip, its lines read on enter so a reused slot shows its current container. Through
 -- the Compat body placement (beside the frame, never a corner or the cursor), hidden on leave only
@@ -405,7 +403,8 @@ end
 local function rowReason(_)
   if NS.SchemaTooltip._offBreakdown() then
     local ST = NS.SchemaTooltip
-    return ST._offBlock() and ST.NEEDS_ENABLED or ST.NEEDS_BREAKDOWN_TAB
+    if ST._offLedger() then return ST.NEEDS_LEDGER end
+    return ST._offBlock() and ST.NEEDS_ENABLED_TAB or ST.NEEDS_BREAKDOWN_TAB
   end
   return nil
 end
@@ -756,7 +755,6 @@ local function drawSegments(ctx)
   ctx.refreshers[#ctx.refreshers + 1] = function() paintSegments(ctx) end
   paintSegments(ctx)
 end
-TT._drawSegments = drawSegments   -- tests only
 
 -- ── the host-drawn blocks ────────────────────────────────────────────────────────────────────
 
@@ -785,7 +783,8 @@ local function render(ctx)
 end
 TT._render = render   -- tests only
 
-TT.DEFAULTS_TOOLTIP = "Restores every setting on the Tooltip page to its default. Other pages are not changed."
+TT.DEFAULTS_TOOLTIP = "Restore every Tooltip setting on this profile to its default: the block's lines, its look "
+  .. "and the containers. Other pages are not changed."
 
 --- The page builder (settings/Panel.lua P:Register, between General and Toasts).
 function TT.Build(mainCategory)

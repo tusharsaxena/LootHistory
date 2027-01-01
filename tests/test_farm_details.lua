@@ -415,7 +415,7 @@ end)
 
 --- Every column of `list` inside the table: the widths sum to it and each header cell ends inside it.
 local function assertFits(list, what)
-  local total = FD.ContentWidth() - NS.FarmList.BAR_W
+  local total = FD.ContentWidth() - list.gutter
   local sum = 0
   for i, w in ipairs(list.widths) do
     assertTrue(w > 0, what .. " column " .. i .. " has a width")
@@ -582,11 +582,45 @@ test("FarmDetails: at the minimum width every money column fits a full g/s/c val
             ("%s.%s: %d px fits %d px"):format(name, col.key, T.textWidth(text), w - 8))
         end
       end
-      assertTrue(sum + NS.FarmList.BAR_W + 20 <= f:GetWidth(), name .. ": nothing runs past the window")
+      assertTrue(sum + list.gutter + 20 <= f:GetWidth(), name .. ": nothing runs past the window")
     end
     local tabW = f.tabs[FD.TABS[1]]:GetWidth()   -- the tabs sit side by side, 4 px apart
     assertTrue(#FD.TABS * (tabW + 4) - 4 <= FD.ContentWidth(), "the tab strip fits the window")
     assertTrue((#FD.TABS + 1) * (tabW + 4) <= FD.ContentWidth(), "and the Export button after it (LH-FK: seven tabs)")
+  end)
+end)
+
+test("FarmDetails: a table that fits runs to the window's right edge, under the Export button; one that scrolls keeps the bar's room (FARM-90)", function()
+  -- red under: the 24 px scroll bar gutter kept while there is no bar, which left the table short of
+  -- the Export button; or no gutter while it scrolls, which would put the bar over the last column.
+  local function right(frame, point)
+    local x, rel
+    for _, p in ipairs(frame.__points or {}) do
+      if p.point == point then x, rel = p.x, p.relativeTo end   -- the last one set, as the client keeps it
+    end
+    return x, rel
+  end
+  world(function()
+    FD:Open(save(mockFinished()))
+    FD:SelectTab("Items")
+    local f, list = dw(), shownList("Items")
+    local rows = list:Data()
+    assertTrue(#rows > 0 and #rows <= list:NumVisible(), "a few rows, all on screen")
+    local x, rel = right(list.header, "TOPRIGHT")
+    assertEqual(x, 0); assertEqual(rel, list.parent)
+    assertEqual((right(list.scroll, "BOTTOMRIGHT")), 0, "the rows end where the header does")
+    assertEqual((right(f.exportBtn, "RIGHT")), 0, "Export ends at the strip's right")
+    assertEqual((right(f.tabStrip, "TOPRIGHT")), (right(f.host, "BOTTOMRIGHT")), "and the strip where the table does")
+    local wide, many = list.widths[1], {}
+    for i = 1, list:NumVisible() + 1 do many[i] = rows[1] end
+    list:SetData(many)
+    assertEqual((right(list.header, "TOPRIGHT")), -NS.FarmList.BAR_W, "one row too many: the bar has its room")
+    assertEqual((right(list.scroll, "BOTTOMRIGHT")), -NS.FarmList.BAR_W)
+    assertEqual(list.widths[1], wide - NS.FarmList.BAR_W, "out of the name column")
+    list:SetData({ rows[1] })
+    assertEqual(list.widths[1], wide, "and back once it fits")
+    list:SetData({})
+    assertEqual((right(list.header, "TOPRIGHT")), 0, "an empty table has no bar either")
   end)
 end)
 

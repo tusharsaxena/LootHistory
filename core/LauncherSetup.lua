@@ -205,7 +205,7 @@ NS.BINDINGS = {
   { command = "CLICK LootHistoryFarmStartFinish:LeftButton",
     tooltip = NS.L["Starts a farm session, or finishes the running one and shows its summary."] },
   { command = "CLICK LootHistoryOpenItem:LeftButton",
-    tooltip = NS.L["Opens the Holdings tab on the item in the tooltip you are looking at."] },
+    tooltip = NS.L["Opens the Holdings page on the item in the tooltip you are looking at."] },
   { command = "CLICK LootHistoryToggleGold:LeftButton", tooltip = NS.L["Shows or hides the Gold tab."] },
 }
 
@@ -219,7 +219,8 @@ NS.BINDINGS = {
 -- for every binding in NS.BINDINGS, to its canonical chord (Compat.CanonicalChord), and saves the
 -- set once. Never over a chord another action holds: that key is the player's, and theirs stands.
 -- SetBinding and SaveBindings are refused in combat, so a combat call holds for the
--- PLAYER_REGEN_ENABLED edge, one target at most (the skin picker's idiom). Once per session, from
+-- PLAYER_REGEN_ENABLED edge, one target at most (the skin picker's idiom), and a stand-down drops the
+-- hold (NS.DropBindingRepair, LH-107). Once per session, from
 -- addon:OnEnterWorld. Above the degraded exit, because the buttons it serves are.
 local repairTarget   -- the one-shot PLAYER_REGEN_ENABLED target, while a repair is held
 
@@ -244,18 +245,32 @@ local function repairCommand(command)
   return moved
 end
 
+-- The repair's [State] lines (DC-6): held for combat, and how many keys it moved. A check that finds
+-- every key in order says nothing, unless it had been held.
+local function traceRepair(line, ...)
+  if NS.State.debug and NS.Debug then NS.Debug("State", line, ...) end
+end
+
 --- Hold the repair for the combat edge (one target at most); answers 0, nothing moved yet.
 local function holdRepair()
   if repairTarget or not NS.NewBusTarget then return 0 end
   repairTarget = NS.NewBusTarget()
   if not repairTarget then return 0 end
+  traceRepair("key binding check held: combat")
   NS.SafeRegisterEvent(repairTarget, "PLAYER_REGEN_ENABLED", function()
-    repairTarget:UnregisterAllEvents()
-    repairTarget = nil
+    NS.DropBindingRepair()
     if NS.AddonIsOff and NS.AddonIsOff() then return end   -- stood down since: the next login repairs
-    NS.RepairBindingChords()
+    if NS.RepairBindingChords() == 0 then traceRepair("held key binding check ran: no key to move") end
   end, NS.RejectedEvents)
   return 0
+end
+
+--- Drop a repair held for combat: a step of NS.StandDown (core/LifecycleSetup.lua, LH-107). The
+--- session's one repair is still owed, so the next world entry the addon is up for runs it.
+function NS.DropBindingRepair()
+  if not repairTarget then return end
+  repairTarget:UnregisterAllEvents()
+  repairTarget = nil
 end
 
 --- Rebind every key of this addon's bindings that is stored out of the client's modifier order,
@@ -266,7 +281,10 @@ function NS.RepairBindingChords()
   NS.__bindingRepairDone = true
   local moved = 0
   for _, b in ipairs(NS.BINDINGS) do moved = moved + repairCommand(b.command) end
-  if moved > 0 then SaveBindings(GetCurrentBindingSet()) end
+  if moved > 0 then
+    SaveBindings(GetCurrentBindingSet())
+    traceRepair("key bindings: %d moved to the client's key order", moved)
+  end
   return moved
 end
 

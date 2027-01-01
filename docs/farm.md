@@ -25,11 +25,11 @@ and test mode do with it.
 | `modules/FarmDetails.lua` | The Details window (seven tabs) and the summary shown after a manual finish (its row: Details, Discard… asking first through `KA0S_LOOTHISTORY_FARM_DISCARD`, the sessions list's Delete confirm in its own word, #51, and Close). |
 | `modules/FarmDetailsMeta.lua` | The summary's two meta lines, and what it and the Details window say of an automatic session (LH#61); peeled out of `modules/FarmDetails.lua` (LH-26). |
 | `modules/FarmTab.lua` | The History window's Farm tab (the saved sessions list), the shared row actions and the rename, delete and discard popups. |
-| `modules/FarmInsights.lua` | Pure: Insights: Farm's numbers over the sessions its filter passes (tiles, trend, by zone, top items, money). No client call, no bus. |
-| `modules/FarmInsightsView.lua` | The Farm page of the History window's Insights tab (#60): its registration (its Measure, hint and Gross / Net ride the shared bar's farm rows since R8-LH3) and the pane, built the first time it shows ([Insights](#insights-48)). |
+| `modules/FarmInsights.lua` | Pure: Farm: Insights's numbers over the sessions its filter passes (tiles, trend, by zone, top items, money). No client call, no bus. |
+| `modules/FarmInsightsView.lua` | The Insights page of the History window's Farm tab (#60): its registration (its Measure, hint and Gross / Net ride the shared bar's farm rows since R8-LH3) and the pane, built the first time it shows ([Insights](#insights-48)). |
 | `modules/FarmAutoNotice.lua` | What the player sees of an automatic session (LH#61): the notice, the chat lines and their link. |
-| `modules/FarmTestData.lua` | Test mode's eight sample sessions. |
-| `settings/SchemaFarm.lua`, `settings/PanelFarm.lua` | The Farm settings page: 45 rows on 2026-12-30, General 10 (Lock the farm panel, the sessions list's price and the unrendered sessions grouping, Kills grouping, minimized and folded flags among them), Auto start 20 (automatic sessions' fifteen, LH#61, and the instance offer's five) and Activity 15 ([settings-panel.md](settings-panel.md#the-farm-page)). |
+| `modules/FarmTestData.lua` | Test mode's nine sample sessions. |
+| `settings/SchemaFarm.lua`, `settings/PanelFarm.lua` | The Farm settings page: 49 rows on 2026-12-31, General 13 (Lock the farm panel, the sessions list's price and the unrendered sessions grouping, Kills grouping, minimized and folded flags among them), Auto start 21 (automatic sessions' fifteen, LH#61, and the instance offer's five) and Activity 15 ([settings-panel.md](settings-panel.md#the-farm-page)). |
 
 ## The store and a session
 
@@ -240,7 +240,7 @@ None of this touches a session the player started or took over.
   loot. A loot back in the session's own zone, or in a third zone, starts the count over, so farming along a
   zone border stays one session. Travel alone never does, nor does a zone the client has not read or an instance. The
   registrations stay up from one session to the next, and **Open the farm panel too** is not asked again.
-- **Shortest kept.** An open-world one under **Shortest automatic session kept** (5) active minutes is
+- **Shortest kept.** An open-world one under **Minimum session kept** (5) active minutes is
   dropped, whatever ended it, with a debug line and nothing in chat. An instance's is kept if anything was gained.
 - **Finish by hand** keeps it however short, as the player's (`owned`).
 
@@ -261,7 +261,7 @@ started shows none of this. The words are `FarmAutoRules.StartedText` (*Automati
 
 `FarmAuto:Announce` is the one seam; `modules/FarmAutoNotice.lua` is behind it. Each output has its own switch.
 
-- **The notice** (**Show a notice**, **Seconds on screen**): one 380 x 76 card on `LibKa0s-Toast-1.0`
+- **The notice** (**Show a notice**, **Notice duration (seconds)**): one 380 x 76 card on `LibKa0s-Toast-1.0`
   (`core/ToastSetup.lua`) at a start, never at a split or an end. *Farm session started*, the zone or the
   instance, then `3 loots in 2 minutes` or the instance's kind (*Dungeon*). Hovering holds it. **Open panel** shows the farm
   panel, **Stop** is `FarmAuto:Stop`, and the library's close mark and right-click take only the card. It
@@ -281,7 +281,8 @@ started shows none of this. The words are `FarmAutoRules.StartedText` (*Automati
   first link printed; no client function is hooked, so it is safe in combat. The open session's link shows the panel and never hides
   it, a saved one's opens its summary, and any other says `that farm session was not kept, or has been
   deleted.` On a client with no addon links (`Compat.AddOnLinkType`) the lines end before the link.
-- **The sound** is the library's alert, played by the shell, or by `Compat.PlayAlert` with the notice off.
+- **The sound** is the library's alert, played by the shell, or by `Compat.PlayAlert` with the notice off, on the
+  volume slider **Sound channel** picks (`settings.farm.auto.soundChannel`, Master as shipped).
 
 **Quiet.** `FarmAuto:Stop` (the notice's button) throws the open automatic session away. After it, and
 after any finish by hand while automatic sessions are on, nothing starts in this place: `autoQuiet` in
@@ -511,7 +512,9 @@ widths and the name column the rest, and where the fixed widths would leave the 
 the window's content width (`FD.ContentWidth`) rather than measuring its anchored pane, and each tab
 fits its columns on every bind, so a tab built at one size and shown at another is fitted too (a
 resize relays only the shown tab). The header band, the rows and the columns share one width, the
-table's less the scroll bar's 24 px gutter, as on the History window's table. The sessions list and
+table's. The scroll bar's 24 px come off it only while the rows overflow (`setGutter`, at each
+bind): a list that fits has no bar, so its table runs to the window's padding, where the tab strip's
+Export button ends too (FARM-90). The sessions list and
 History's Farm tab draw the same list widget, so they take the stripes and the fit too. Smoke FARM-30.
 
 **The row hover** (#51 F79): every row of the list widget (`FarmList`) carries the History table's
@@ -528,8 +531,8 @@ The companion panel opens on a **HUD** (`modules/FarmHud.lua`): the zone, a stat
 Net** switch, two boxes, **Vendor value** and **Auction value**, each the session total large and its
 per-hour rate small, and four chips, Elapsed and Mobs, then Items and XP. Money looted counts in both boxes
 (Vendor value is money plus items at their vendor price, Auction value money plus items at their AH
-price), and Net takes the costs off both. The switch is the `settings.farm.hudBasis` row (Show in the
-HUD on the Farm page, `gross` by default), written through `Schema:Set`; the HUD, the sessions list's
+price), and Net takes the costs off both. The switch is the `settings.farm.hudBasis` row (Gross or net
+values on the Farm page, `gross` by default), written through `Schema:Set`; the HUD, the sessions list's
 totals, rates and best-per-zone star, the summary and the finish chat line follow it. The old
 headline, its rate badge and the **Headline value** setting are retired (F3): schema v17 moved a
 stored Headline basis to `hudBasis` and dropped the stored value, the sessions list and the summary
@@ -569,6 +572,10 @@ buttons shown, each is `(W − 24 − (n−1)·BTN_GAP) / n` wide, the first at 
 **Details** is a toggle (F5): drawn pressed while the Details window shows, and a second press hides
 that window (the summary stays).
 
+**Its own display** (settings review 2026-12-31): Farm panel scale and Farm panel opacity multiply the master
+rows over the panel alone (`B:ApplyChrome`'s second and third arguments), and Hide in combat takes it down at the
+combat edge and brings it back after (`FP:ApplyVisibility`, after General visibility). The session keeps running.
+
 **The state color** (F6, `FarmHud.StateOf` and `STATE_TOKEN`): each state is an owner skin token,
 `lh.farm.<state>` (HB-LH), following a library role token: not started `text.highlight` (white, the badge alone),
 running `sem.good` (green), paused `sem.statusWarn` (yellow), an idle or AFK auto-pause `sem.warn`
@@ -596,7 +603,7 @@ then every place (zone and subzone, `FarmModel.Place`, #51 F80) this character's
 same `settings.farm.hudBasis` row as the HUD's). Both switches are `FarmHud.Switch`, the price one
 given its own pair of halves. Both paint at once (R8-LH1): `FP:SetSessionsPrice` repaints the list, and
 `FP:SetBasis` runs `FP:PaintBasis`, which repaints every shown surface that reads the basis (the panel,
-this list, the summary, the Farm tab and Insights: Farm) and presses every built Gross / Net switch (the History window's bar's Basis switch among them), before the
+this list, the summary, the Farm tab and Farm: Insights) and presses every built Gross / Net switch (the History window's bar's Basis switch among them), before the
 row's coalesced 0.25 s refresh lands on the same paint. The zone pick is the window's own state for the play session
 (`FP.sessionsZone`, not a setting), and a pick whose zone has no session left reads as All zones again.
 The columns are Date, Zone (`Zone - Subzone`, the zone alone with no subzone), Active, the price's
@@ -611,7 +618,7 @@ and a **blue** one (`sem.info`, #53) on the one best of all the sessions listed 
 after the zone filter, at the list's price and basis, from `MIN_RATE_SEC` active seconds, a tie to the
 earlier session). The overall best is always its place's best too, so that row carries both, gold
 first so the gold stars keep one column, blue beside it (`FT.Star`); the column is 36 px for the pair.
-The Farm tab's rows carry the same blue star over the sessions its filters pass, and the Insights: Farm
+The Farm tab's rows carry the same blue star over the sessions its filters pass, and the Farm: Insights
 **best per hour** tile reads the same `FarmModel.BestOverall` and draws the blue star before its rate,
 so the tile and the star always name one session. Exported, a blue-starred row's Best reads `best
 overall`. A session saved before #51 has no subzone, so it is its zone's own place: it
@@ -666,17 +673,17 @@ row, another 8 px and the footer), so nothing draws past the frame. Smoke FARM-3
 
 ## Insights (#48)
 
-The **Farm** page of the History window's **Insights** tab sums the saved sessions. Until #54 it was the
+The **Insights** page of the History window's **Farm** tab sums the saved sessions. Until #54 it was the
 Farm tab's second view behind a **Sessions | Insights** switch on its band; #54 made it a header tab of
-its own and #60 put it under Insights (its key is still "Farm Insights"). The Farm tab is the sessions
-list alone. Insights: Farm keeps
+its own, #60 put it under Insights, and since 2027-01-01 it is a page of the Farm tab again (its key is still
+"Farm Insights"). The Sessions page is the sessions list alone. Farm: Insights keeps
 its own Search, Date, Zone, Character and Min. time on the shared bar (the history filters are hidden on
 both farm tabs, and Group on this one, which has no list to group) and its own Measure (`farmMeasure` in
 its saved view, apart from the Farm tab's), and reads the HUD's Gross / Net (`settings.farm.hudBasis`).
 Since R8-LH3 (owner Option A, round 8) neither farm tab has a band: the bar's farm rows carry the
 Measure and Basis switches (Basis writing the same row as the panel's and the docked list's switches),
 the tab's hint and Export, and the reclaimed height is the pane's ([browser.md](browser.md#filter-bar--one-set-of-controls-a-state-per-tab-issue-13-p11)). The v25 schema step dropped the switch's stored
-`farmView` from saved Farm views, seeding an Insights: Farm view from one that had opened on Insights
+`farmView` from saved Farm views, seeding an Farm: Insights view from one that had opened on Insights
 ([schema.md](schema.md)).
 
 `modules/FarmInsights.lua` is the pure half. `FI.Collect(store, kind, f, matches)` gathers the entries
@@ -709,7 +716,7 @@ row counted; the best tile's click does the same for the best session's zone and
 pane is built the first time the tab shows and redrawn only while it is on screen, from the tab's own
 refreshes (the filter bar, its Measure) and the Farm tab's coalesced bus refresh (`FARM_CHANGED` for
 finish, rename, delete and store, `SettingsChanged`), so it costs nothing in combat or while closed.
-Without the library it says the farm insights are unavailable, as Insights: History does. Test
+Without the library it says the farm insights are unavailable, as Loot: Insights does. Test
 mode and the per-tab view rule reopen the tab on its stock view, as they reset the Measure. Smokes
 FARM-40, FARM-41 and FARM-44 to FARM-46 (with HIST-61).
 
@@ -768,7 +775,7 @@ everything) ends them: `Database:PruneOld` calls `Farm:TrimDetail(cutoff)`, whic
 kills and sets `trimmed` on every saved session of every character that ended before the cutoff. It runs once
 per login and when a shorter retention is confirmed. The open session and a simulation's store are never
 touched. The name, times, zones, items, money, currencies, costs, activity and totals stay, so the lists,
-the stars, Insights: Farm and the other Details tabs do not change. The confirm counts the sessions that
+the stars, Farm: Insights and the other Details tabs do not change. The confirm counts the sessions that
 would lose their detail (`Farm:CountExpired`) and asks when only those would change. The note on the Log and
 Kills tabs is *Cleared with old history (Keep history for). The session's totals are kept.*; it names no day
 count, since the setting may have changed since.
@@ -789,7 +796,7 @@ sim session tallying exactly the gains the feed sent.
 **Test mode's farm part** (`FarmPanel:SetTestMode`; on its own with `/lh farm test` or `/lh test farm`,
 which print `farm test on|off`, or with every part from `/lh test` and the Test mode box) owns the farm
 samples since #51 (F77); before it, the history part published the sample sessions, so `/lh farm test`
-alone left the lists real. It publishes `NS.State.testFarm = NS.FarmTestData.Build(time())`: eight
+alone left the lists real. It publishes `NS.State.testFarm = NS.FarmTestData.Build(time())`: nine
 finished sessions over the History sample's characters, over six days, in the client's own zones
 (Retail Eversong Woods three times, Isle of Quel'Danas three times and Tirisfal Glades once; WoW
 Forever Westfall, Elwynn Forest and Duskwood the same), six filed under a subzone (`subSec` and
@@ -800,11 +807,14 @@ so two builds for one time are equal. The seventh (TS-5, its own seed) is today'
 second zone with no subzone, so the list's **By day** group holds two and **By zone** lists a session
 straight under its zone. The eighth (R8-LH3, `FTD.STUB`, its own seed) is a 0:00 stub of 45 seconds
 yesterday, in the third zone: it has no rate (so no star and no trend point), the farm tabs' **Min.
-time** hides it, and Date and By day have another day to tell apart. The Kills tab's edge states show too (TS-6): the oldest session carries no
+time** hides it, and Date and By day have another day to tell apart. The ninth (test-sim 2026-12-31 TS-1,
+`FTD.CLEARED`, its own seed) ended 95 days ago, past the shipped **Keep history for**, in the third zone:
+its log and kills are cleared the way the retention clears them (`FarmModel.TrimDetail`), so the Log and
+Kills tabs read *Cleared with old history* while its other tabs and totals stay. The Kills tab's edge states show too (TS-6): the oldest of the first six carries no
 kills (the tab's *This session was saved before kills were recorded.*), the newest an **Unknown
 creature** record, and in each the last looted corpse takes money only. Two sessions started by
 themselves (LH#61, LH-27): the second by loot, ended idle, and the fourth on entering an instance, ended on
-leaving it; the other six are the player's. The
+leaving it; the other seven are the player's. The
 Farm tab (its Insights view too, #48), the panel's docked sessions list and the Session summary and
 Details windows read it through `ActiveStore()` and their `"test"` references. The docked list shows every sample session in
 test mode, since none belongs to the player's character, and the Farm tab reopens over every character
@@ -832,8 +842,13 @@ samples with it.
 The `farm` scenario ends with a session that starts and ends by itself (LH#61, LH-27). A simulation blocks
 automatic starts and nothing can move the client's clock, so *Farm: automatic start* drives
 `modules/FarmAuto.lua` itself: three kills, each a loot window through `FA:Note` and its item through
-`FA:Feed`, dated two minutes ago, a minute ago and now. *Farm: automatic end* asks `Farm:IdleTick` as of 15
-minutes after the last loot. No loot line plays, so neither step writes a history row. `FA:SimMode` lends
+`FA:Feed`, dated two minutes ago, a minute ago and now. *Farm: on to Eversong Woods* (WoW Forever: Elwynn
+Forest; test-sim 2026-12-31 TS-2) then moves the world into the next zone, counts two loots there through
+`FarmAutoRules.CountAway` at times a minute apart, and plays a third as a real kill window and loot line: the
+first session ends (*You looted in a new zone*) and a second starts (*Automatically, 3 loots in a new
+zone*). *Farm: automatic end* asks `Farm:IdleTick` as of 15 minutes after the last loot. The third loot in the
+new zone writes the one history row these steps add. Entering or leaving an instance has no step: a
+simulation stops itself in one. `FA:SimMode` lends
 the watcher the simulator's own choices for it (`FA.simOpts`: the shipped ones, switched on, with none too
 short to keep). `Farm.AutoOpts` answers from them, so the player's Auto start settings and quiet place are
 neither read nor written, and the real notice shows, tagged SIM. The stop drops the choices, the session and

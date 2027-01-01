@@ -168,6 +168,8 @@ local LIB_FILES = {
   -- one scale (WidgetsToolScale 1, LibKa0s#167).
   "libs/LibKa0s/WidgetsMarker.lua",
   "libs/LibKa0s/WidgetsToolScale.lua",
+  -- New in v1.151.0: the save box (WidgetsSaveBox 1), for an addon's own windows.
+  "libs/LibKa0s/WidgetsSaveBox.lua",
   -- New in v1.129.0: LibKa0s-Export-1.0 (Export 1, ExportWindow 1), in XML order (LibKa0s#122).
   "libs/LibKa0s/Export.lua",
   "libs/LibKa0s/ExportWindow.lua",

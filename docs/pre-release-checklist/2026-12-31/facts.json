@@ -1,0 +1,3032 @@
+{
+  "repo": "/mnt/d/Profile/Users/Tushar/Documents/GIT/LootHistory",
+  "addon": "LootHistory",
+  "head": "26694c21fa9eb325aa7f42159611de230af5382a",
+  "roster": {
+    "roster": "/mnt/d/Profile/Users/Tushar/Documents/GIT/WowAddonStandards/standards/ADDONS.md",
+    "clients": "retail+forever",
+    "slug": "tusharsaxena/LootHistory"
+  },
+  "branch": {
+    "current": "feat/2026-12-30-pre-release",
+    "default": "master",
+    "dirty": [
+      " M CLAUDE.md",
+      " M README.md",
+      " M docs/test-cases.md",
+      " M docs/testing.md",
+      " M tests/_kit/degradation.lua",
+      " M tests/_kit/framework.lua",
+      " M tests/test_libka0s_releases.lua",
+      "?? docs/revendor/2026-12-30-v1.150.0/"
+    ],
+    "record": [],
+    "upstream": null,
+    "ahead": null,
+    "behind": null,
+    "note": "ahead/behind are as of the last fetch; the command fetches first"
+  },
+  "tag": {
+    "name": "2.2.0-release",
+    "version": "2.2.0",
+    "commit": "1787760b9b405c6d1653f1434a8a45ab0ec8c87f",
+    "date": "2026-12-26",
+    "ancestor_of_head": true
+  },
+  "commits_since_tag": 82,
+  "smoke": {
+    "file": "docs/smoke-tests.md",
+    "checks": 759,
+    "since_tag": [
+      {
+        "id": "INSTALL-9",
+        "line": 188,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-29)",
+            "state": "cleared",
+            "date": "2026-12-29"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "INSTALL-10",
+        "line": 192,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner, 2026-12-30)",
+            "state": "cleared",
+            "date": "2026-12-30"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "PANEL-33",
+        "line": 532,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-29)",
+            "state": "cleared",
+            "date": "2026-12-29"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "PANEL-34",
+        "line": 542,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-29)",
+            "state": "cleared",
+            "date": "2026-12-29"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "PANEL-35",
+        "line": 548,
+        "state": "blank",
+        "results": [
+          {
+            "label": null,
+            "value": "",
+            "state": "blank",
+            "date": null
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "PANEL-36",
+        "line": 553,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner, 2026-12-30)",
+            "state": "cleared",
+            "date": "2026-12-30"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "TM-7",
+        "line": 832,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-29)",
+            "state": "cleared",
+            "date": "2026-12-29"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "CAP-45",
+        "line": 1004,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner, 2026-12-30)",
+            "state": "cleared",
+            "date": "2026-12-30"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "CAP-46",
+        "line": 1009,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner, 2026-12-30)",
+            "state": "cleared",
+            "date": "2026-12-30"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "HIST-57",
+        "line": 1540,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-16)",
+            "state": "cleared",
+            "date": "2026-12-16"
+          }
+        ],
+        "why": "id line changed since tag"
+      },
+      {
+        "id": "HIST-60",
+        "line": 1549,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-16)",
+            "state": "cleared",
+            "date": "2026-12-16"
+          }
+        ],
+        "why": "id line changed since tag"
+      },
+      {
+        "id": "HIST-73",
+        "line": 1668,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "owner reported pass (2026-12-25)",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "id line changed since tag"
+      },
+      {
+        "id": "HIST-80",
+        "line": 1725,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-29)",
+            "state": "cleared",
+            "date": "2026-12-29"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "HIST-81",
+        "line": 1732,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-29)",
+            "state": "cleared",
+            "date": "2026-12-29"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "HIST-82",
+        "line": 1737,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-29)",
+            "state": "cleared",
+            "date": "2026-12-29"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "INS-26",
+        "line": 1893,
+        "state": "blank",
+        "results": [
+          {
+            "label": "Retail",
+            "value": "",
+            "state": "blank",
+            "date": null
+          },
+          {
+            "label": "WoW Forever",
+            "value": "",
+            "state": "blank",
+            "date": null
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "INS-27",
+        "line": 1904,
+        "state": "blank",
+        "results": [
+          {
+            "label": "Retail",
+            "value": "",
+            "state": "blank",
+            "date": null
+          },
+          {
+            "label": "WoW Forever",
+            "value": "",
+            "state": "blank",
+            "date": null
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "INS-28",
+        "line": 1914,
+        "state": "blank",
+        "results": [
+          {
+            "label": "Retail",
+            "value": "",
+            "state": "blank",
+            "date": null
+          },
+          {
+            "label": "WoW Forever",
+            "value": "",
+            "state": "blank",
+            "date": null
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "INS-29",
+        "line": 1922,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-29)",
+            "state": "cleared",
+            "date": "2026-12-29"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "INS-30",
+        "line": 1928,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-29)",
+            "state": "cleared",
+            "date": "2026-12-29"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "INS-31",
+        "line": 1933,
+        "state": "blank",
+        "results": [
+          {
+            "label": null,
+            "value": "",
+            "state": "blank",
+            "date": null
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "LED-12",
+        "line": 2444,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-29)",
+            "state": "cleared",
+            "date": "2026-12-29"
+          }
+        ],
+        "why": "id line changed since tag"
+      },
+      {
+        "id": "TIP-32",
+        "line": 2955,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "owner reported pass (2026-12-28)",
+            "state": "cleared",
+            "date": "2026-12-28"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "GOLD-1",
+        "line": 3126,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-29)",
+            "state": "cleared",
+            "date": "2026-12-29"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "GOLD-2",
+        "line": 3133,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-29)",
+            "state": "cleared",
+            "date": "2026-12-29"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "GOLD-3",
+        "line": 3139,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-29)",
+            "state": "cleared",
+            "date": "2026-12-29"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "GOLD-4",
+        "line": 3142,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-29)",
+            "state": "cleared",
+            "date": "2026-12-29"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "GOLD-5",
+        "line": 3148,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-29)",
+            "state": "cleared",
+            "date": "2026-12-29"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "GOLD-6",
+        "line": 3153,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-29)",
+            "state": "cleared",
+            "date": "2026-12-29"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "GOLD-7",
+        "line": 3157,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-29)",
+            "state": "cleared",
+            "date": "2026-12-29"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "GOLD-8",
+        "line": 3162,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-29)",
+            "state": "cleared",
+            "date": "2026-12-29"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "GOLD-9",
+        "line": 3167,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-29)",
+            "state": "cleared",
+            "date": "2026-12-29"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "GOLD-10",
+        "line": 3173,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-29)",
+            "state": "cleared",
+            "date": "2026-12-29"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "GOLD-11",
+        "line": 3178,
+        "state": "blank",
+        "results": [
+          {
+            "label": null,
+            "value": "",
+            "state": "blank",
+            "date": null
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "GOLD-12",
+        "line": 3186,
+        "state": "blank",
+        "results": [
+          {
+            "label": null,
+            "value": "",
+            "state": "blank",
+            "date": null
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "GOLD-16",
+        "line": 3196,
+        "state": "blank",
+        "results": [
+          {
+            "label": null,
+            "value": "",
+            "state": "blank",
+            "date": null
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "GOLD-17",
+        "line": 3201,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner, 2026-12-30)",
+            "state": "cleared",
+            "date": "2026-12-30"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "GOLD-18",
+        "line": 3207,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner, 2026-12-30)",
+            "state": "cleared",
+            "date": "2026-12-30"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "GOLD-20",
+        "line": 3211,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner, 2026-12-30)",
+            "state": "cleared",
+            "date": "2026-12-30"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "GOLD-19",
+        "line": 3218,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner, 2026-12-30)",
+            "state": "cleared",
+            "date": "2026-12-30"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "GOLD-13",
+        "line": 3224,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-29)",
+            "state": "cleared",
+            "date": "2026-12-29"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "GOLD-14",
+        "line": 3230,
+        "state": "blank",
+        "results": [
+          {
+            "label": null,
+            "value": "",
+            "state": "blank",
+            "date": null
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "GOLD-15",
+        "line": 3239,
+        "state": "blank",
+        "results": [
+          {
+            "label": null,
+            "value": "",
+            "state": "blank",
+            "date": null
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "FARM-21",
+        "line": 4073,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-29)",
+            "state": "cleared",
+            "date": "2026-12-29"
+          }
+        ],
+        "why": "id line changed since tag"
+      },
+      {
+        "id": "FARM-24",
+        "line": 4105,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-29)",
+            "state": "cleared",
+            "date": "2026-12-29"
+          }
+        ],
+        "why": "id line changed since tag"
+      },
+      {
+        "id": "FARM-45",
+        "line": 4367,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-16)",
+            "state": "cleared",
+            "date": "2026-12-16"
+          }
+        ],
+        "why": "id line changed since tag"
+      },
+      {
+        "id": "FARM-46",
+        "line": 4384,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-16)",
+            "state": "cleared",
+            "date": "2026-12-16"
+          }
+        ],
+        "why": "id line changed since tag"
+      },
+      {
+        "id": "FARM-74",
+        "line": 4659,
+        "state": "blank",
+        "results": [
+          {
+            "label": null,
+            "value": "",
+            "state": "blank",
+            "date": null
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "FARM-75",
+        "line": 4670,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-29)",
+            "state": "cleared",
+            "date": "2026-12-29"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "FARM-76",
+        "line": 4677,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-29)",
+            "state": "cleared",
+            "date": "2026-12-29"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "FARM-77",
+        "line": 4682,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-29)",
+            "state": "cleared",
+            "date": "2026-12-29"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "FARM-78",
+        "line": 4688,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-29)",
+            "state": "cleared",
+            "date": "2026-12-29"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "FARM-79",
+        "line": 4693,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-29)",
+            "state": "cleared",
+            "date": "2026-12-29"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "FARM-80",
+        "line": 4698,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-29)",
+            "state": "cleared",
+            "date": "2026-12-29"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "FARM-81",
+        "line": 4708,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-29)",
+            "state": "cleared",
+            "date": "2026-12-29"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "FARM-82",
+        "line": 4713,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-29)",
+            "state": "cleared",
+            "date": "2026-12-29"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "FARM-83",
+        "line": 4718,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-29)",
+            "state": "cleared",
+            "date": "2026-12-29"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "FARM-84",
+        "line": 4724,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-29)",
+            "state": "cleared",
+            "date": "2026-12-29"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "FARM-85",
+        "line": 4729,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-29)",
+            "state": "cleared",
+            "date": "2026-12-29"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "FARM-86",
+        "line": 4736,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-29)",
+            "state": "cleared",
+            "date": "2026-12-29"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "FARM-87",
+        "line": 4741,
+        "state": "blank",
+        "results": [
+          {
+            "label": null,
+            "value": "",
+            "state": "blank",
+            "date": null
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "FARM-88",
+        "line": 4748,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner, 2026-12-30)",
+            "state": "cleared",
+            "date": "2026-12-30"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "FARM-89",
+        "line": 4754,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner, 2026-12-30)",
+            "state": "cleared",
+            "date": "2026-12-30"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "SIM-22",
+        "line": 4960,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-29)",
+            "state": "cleared",
+            "date": "2026-12-29"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "FOREVER-15",
+        "line": 5594,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-29)",
+            "state": "cleared",
+            "date": "2026-12-29"
+          }
+        ],
+        "why": "id line changed since tag"
+      }
+    ],
+    "blocking": [
+      "PANEL-35",
+      "INS-26",
+      "INS-27",
+      "INS-28",
+      "INS-31",
+      "GOLD-11",
+      "GOLD-12",
+      "GOLD-16",
+      "GOLD-14",
+      "GOLD-15",
+      "FARM-74",
+      "FARM-87"
+    ],
+    "older_open": [
+      "SLASH-11",
+      "SLASH-12",
+      "PANEL-26",
+      "PANEL-27",
+      "PANEL-28",
+      "INS-23",
+      "SKIN-7",
+      "SKIN-48"
+    ],
+    "note": "States are releasing-§2's (cleared, failed, retired, blank) read from each Result line's opening words. B8 blocks on blocking (every Result line cleared or retired); W1 lists older_open. A check with no Result line is no-result-line; retired_mark says its id line marks it retired, which counts only once a `Result: retired` line records it."
+  },
+  "libka0s": {
+    "vendored": "1.149.0",
+    "line": "CLAUDE.md:62",
+    "newest": "1.150.0",
+    "current": false
+  },
+  "standard": {
+    "places": {
+      "toc_x_standard": true,
+      "readme_badge": true,
+      "claude_md": true
+    },
+    "quirks": [
+      {
+        "file": "docs/midnight-quirks.md",
+        "present": true,
+        "expected": true,
+        "stamp": "2.153.1"
+      },
+      {
+        "file": "docs/forever-quirks.md",
+        "present": true,
+        "expected": true,
+        "stamp": "2.153.1"
+      }
+    ],
+    "current": "2.153.1",
+    "stamps_current": true
+  },
+  "interface": {
+    "tocs": [
+      {
+        "file": "LootHistory.toc",
+        "numbers": [
+          120107,
+          16001
+        ],
+        "clients": [
+          "retail",
+          "forever"
+        ]
+      }
+    ],
+    "readme_badges": [
+      {
+        "label": "Midnight",
+        "version": "12.1.7",
+        "client": "retail"
+      },
+      {
+        "label": "Forever",
+        "version": "1.60.1",
+        "client": "forever"
+      }
+    ],
+    "badges_match": true,
+    "note": "whether each number is the current Live one is judged by the command (wow-bump-interface, clients-§1)"
+  },
+  "version": {
+    "toc": "2.2.0",
+    "at_tag": "2.2.0",
+    "readme_top": "2.2.0",
+    "readme_top_date": "2026-12-26"
+  },
+  "proposal": {
+    "base": "2.2.0",
+    "level": "minor",
+    "version": "2.3.0",
+    "set_by": [
+      {
+        "sha": "b7ae5d5fe5",
+        "subject": "LH-DEF (fix): the schema listing gives the new default, and an old Account total pick is said not to survive",
+        "level": "minor",
+        "why": "reads as something new a player can use"
+      },
+      {
+        "sha": "c1ececc2d1",
+        "subject": "LH-21: Auto start tab and defaults for farm sessions",
+        "level": "minor",
+        "why": "adds default key(s) auto, instances, notice"
+      },
+      {
+        "sha": "8b66f5cb44",
+        "subject": "LH-13: add gold insights under the Insights tab",
+        "level": "minor",
+        "why": "reads as something new a player can use"
+      },
+      {
+        "sha": "4e8d51861e",
+        "subject": "LH-12: add the When you loot heatmap to Insights: History",
+        "level": "minor",
+        "why": "reads as something new a player can use"
+      },
+      {
+        "sha": "85e25d0ee2",
+        "subject": "RV-LH: re-vendor LibKa0s v1.148.0 and add Tool window scale",
+        "level": "minor",
+        "why": "adds default key(s) fade, toolScale"
+      },
+      {
+        "sha": "890d575508",
+        "subject": "LH-15: add gold settings, /lh gold, the menu entry and a key binding",
+        "level": "minor",
+        "why": "adds default key(s) gold"
+      },
+      {
+        "sha": "035c26d60e",
+        "subject": "LH-14: add a gold data source for broker displays",
+        "level": "minor",
+        "why": "reads as something new a player can use"
+      },
+      {
+        "sha": "6b820deb39",
+        "subject": "LH-09: add Income & Expenses to the Gold tab",
+        "level": "minor",
+        "why": "reads as something new a player can use"
+      },
+      {
+        "sha": "ac4697c6a6",
+        "subject": "LH-08: add the Gold tab with its Summary page",
+        "level": "minor",
+        "why": "reads as something new a player can use"
+      },
+      {
+        "sha": "1f81c5c991",
+        "subject": "LH-04: record gold by source per day and per session, with a one-time backfill",
+        "level": "minor",
+        "why": "adds default key(s) goldDaily"
+      }
+    ],
+    "commits": [
+      {
+        "sha": "4b55f84c31",
+        "subject": "Docs: quirks catalog at standard v2.153.1, with the right AbbreviateNumbers call",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "b825f66a65",
+        "subject": "Docs: the Tests badge says 4015",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "fd82a4ce31",
+        "subject": "Smoke: the owner passed the 10 checks of the 90-day retention and the gold hover",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "bb06a209ee",
+        "subject": "LH-08: The gold window's zero line shows only while a period is a loss",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "49ef077da2",
+        "subject": "LH-07: Exact amounts in the gold hover window",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "783649c8ac",
+        "subject": "LH-06: A shorter Keep history for is stored only on Yes",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "9d546fd90d",
+        "subject": "LH-02: The gold perf fixture's day is its own function",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "3771dbb898",
+        "subject": "LH-05: Fat arrows for the gold launcher's signs",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "3c63f11cc8",
+        "subject": "LH-04: The settings, the README and the docs say what is kept for good",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "3f6cfbe5fa",
+        "subject": "LH-03: Farm sessions stay; the retention clears their log and kills",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "1806251c3f",
+        "subject": "LH-02: Gold is never pruned, and the week grid reads hours kept with the day",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "6f2fc2037d",
+        "subject": "LH-01: Keep history for defaults to 90 days, and a stored 30 moves to 90",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "64dcd1f84b",
+        "subject": "SPEC: gold and farm sessions that outlive the retention",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "d4b5a8a84f",
+        "subject": "LH-TIP2: Section headers and wider gaps in the gold hover window",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "66d8f6c8e1",
+        "subject": "LH-TIP2: The gold broker's hover is a window with bars and a 30-day line",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "cabbb891d5",
+        "subject": "R2-LH: re-vendor LibKa0s v1.149.0 and name this addon's own tool windows",
+        "level": "patch",
+        "why": "reads as a fix, re-vendor or wording change"
+      },
+      {
+        "sha": "76e54dbfdc",
+        "subject": "LH-TIP (fix): a test holds the separators' stand-down, and the ceiling comment names the right clients",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "b7ae5d5fe5",
+        "subject": "LH-DEF (fix): the schema listing gives the new default, and an old Account total pick is said not to survive",
+        "level": "minor",
+        "why": "reads as something new a player can use"
+      },
+      {
+        "sha": "3550cb9870",
+        "subject": "LH-62: farmSessionsFirstOpen measures a first open again, before test mode builds the window",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "50271d3511",
+        "subject": "LH-TIP: the gold tooltip puts you first, with separators, faction badges and change arrows",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "f71357c42c",
+        "subject": "LH-DEF: the gold broker's text defaults to this character and the session",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "74e899ccc4",
+        "subject": "Gold charts: a line per character, an Account choice, and the Timeline's bars inside the plot",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "f85997baee",
+        "subject": "Gold feedback: no band behind the bars, All time first, a Gold settings page, one mark color",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "e0de127125",
+        "subject": "Start farm sessions automatically by default",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "be7156429c",
+        "subject": "Smoke: the owner passed the 46 checks of the 2026-12-28 issue batch",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "2f5f375816",
+        "subject": "LH-22: loots on both sides of a zone border start an automatic session together",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "4174cce6a8",
+        "subject": "LH-24: split an automatic session after three loots in a row in another zone",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "453f805f7c",
+        "subject": "LH-22-F: date a start from the oldest gain held, and empty the buffer when the clock is set back",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "a9e27e1050",
+        "subject": "LH-23-F + LH-24-F: end an automatic session no earlier than its clock",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "9b5447e398",
+        "subject": "LH-20-F: start the loot count over when the clock is set back",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "b39d192f6d",
+        "subject": "LH-17-F: draw Gold Summary inside its 16 ms frame",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "b1a510c409",
+        "subject": "LH-16-F: drop a leftover comment above the mode strips",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "06748d15d6",
+        "subject": "LH-27: automatic farm sessions in test and sim mode, perf and docs",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "a9df6908a8",
+        "subject": "LH-26: automatic farm sessions carry a mark",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "21bf1a88ab",
+        "subject": "LH-26 (1 of 2): peel the summary's meta lines out of modules/FarmDetails.lua",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "3dfa30c3d1",
+        "subject": "LH-25: notice and chat link for automatic farm sessions",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "fd25be2b6f",
+        "subject": "LH-24: automatic farm sessions end when idle, split by zone and stay quiet after Stop",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "e514831c90",
+        "subject": "LH-23: instances start farm sessions without asking and pause when you leave",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "c86eadf077",
+        "subject": "LH-22: farm sessions start by themselves, backdated and replayed",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "ec679beebd",
+        "subject": "LH-22 (2 of 3): one writer of the gain feed's farm entry",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "7d66b2feff",
+        "subject": "LH-22 (1 of 3): read a farm activity apart from applying it",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "c1ececc2d1",
+        "subject": "LH-21: Auto start tab and defaults for farm sessions",
+        "level": "minor",
+        "why": "adds default key(s) auto, instances, notice"
+      },
+      {
+        "sha": "7cace36d9d",
+        "subject": "LH-20: farm auto rules, pure start, end, keep, split and trim",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "4a1841796a",
+        "subject": "LH-17: cover gold in test mode, the simulator, the perf budgets and the docs",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "8b66f5cb44",
+        "subject": "LH-13: add gold insights under the Insights tab",
+        "level": "minor",
+        "why": "reads as something new a player can use"
+      },
+      {
+        "sha": "e5e7bb2859",
+        "subject": "LH-16: mark sample data on the export windows and combine their scale with Master scale",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "4e8d51861e",
+        "subject": "LH-12: add the When you loot heatmap to Insights: History",
+        "level": "minor",
+        "why": "reads as something new a player can use"
+      },
+      {
+        "sha": "85e25d0ee2",
+        "subject": "RV-LH: re-vendor LibKa0s v1.148.0 and add Tool window scale",
+        "level": "minor",
+        "why": "adds default key(s) fade, toolScale"
+      },
+      {
+        "sha": "dbb164cb98",
+        "subject": "LH-08-F: re-set one settings tab ceiling, and keep an earlier suite's login scan out of the Gold tab's",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "dcd2193aa2",
+        "subject": "LH-14-F: put the session's change on the gold broker as soon as the login scan is over",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "ed2d3f7572",
+        "subject": "LH-09-F: show Expenses and Income without a sign, as on the approved board",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "85c8877611",
+        "subject": "LH-08-F: count Last seen from the clock, and work the gold figures out in half the time",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "8a839915c5",
+        "subject": "LH-05-F: doubt the warband's old zeros by the day of the upgrade, and start a week right on a midnight reset",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "beec366588",
+        "subject": "LH-04-F: end the last gold session at a login, and begin one when the ledger is turned on",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "a08af11313",
+        "subject": "LH-03-F: distrust a warband zero stored before the upgrade, and book a doubted login change as untracked",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "890d575508",
+        "subject": "LH-15: add gold settings, /lh gold, the menu entry and a key binding",
+        "level": "minor",
+        "why": "adds default key(s) gold"
+      },
+      {
+        "sha": "035c26d60e",
+        "subject": "LH-14: add a gold data source for broker displays",
+        "level": "minor",
+        "why": "reads as something new a player can use"
+      },
+      {
+        "sha": "c5f6f07c9a",
+        "subject": "LH-11: take gold out of the History list and its insights, and open the Gold tab from a money toast",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "13bf5f77e4",
+        "subject": "LH-10: chart gold over time on the Gold tab",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "6b820deb39",
+        "subject": "LH-09: add Income & Expenses to the Gold tab",
+        "level": "minor",
+        "why": "reads as something new a player can use"
+      },
+      {
+        "sha": "ac4697c6a6",
+        "subject": "LH-08: add the Gold tab with its Summary page",
+        "level": "minor",
+        "why": "reads as something new a player can use"
+      },
+      {
+        "sha": "d2c859c932",
+        "subject": "LH-07: put the history and farm insights under one Insights tab",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "33777b49cf",
+        "subject": "LH-06: let tabs share one header through sub headers",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "3d12504fb1",
+        "subject": "LH-05: work out gold balances, periods and sources, this year included",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "1f81c5c991",
+        "subject": "LH-04: record gold by source per day and per session, with a one-time backfill",
+        "level": "minor",
+        "why": "adds default key(s) goldDaily"
+      },
+      {
+        "sha": "6434ef432a",
+        "subject": "LH-03: distrust a lone zero warband reading, book flights as Travel, keep each character's faction",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "2ebf7eeda3",
+        "subject": "LH-02: draw every on-screen amount with gold, silver and copper coins",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "47fcf40517",
+        "subject": "LH-01: move the master chrome out of modules/Browser.lua",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "52871c1693",
+        "subject": "Link the README's License, Standard and Tests badges (LibKa0s#174)",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "9a607e75b1",
+        "subject": "Smoke: the owner's pass of 2026-12-28 for the tooltip gaps",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "bb039368d3",
+        "subject": "Tooltip block: the small gap under the title and over the key hint, through LibKa0s v1.147.0",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "59afd92bc2",
+        "subject": "Holdings tooltip: its header through LibKa0s v1.146.0's block:Header",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "dc909d4d7f",
+        "subject": "Re-vendor LibKa0s v1.145.0: the chart bars reach close to their names and numbers",
+        "level": "patch",
+        "why": "reads as a fix, re-vendor or wording change"
+      },
+      {
+        "sha": "ff3b7f3fa2",
+        "subject": "Re-vendor LibKa0s v1.144.0: WebP is binary, no change in game",
+        "level": "patch",
+        "why": "reads as a fix, re-vendor or wording change"
+      },
+      {
+        "sha": "a94f88e5ef",
+        "subject": "Showcase: publish to CurseForge",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "fb4a22c279",
+        "subject": "Insights combat test: stand alone from the module's own state",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "b02c9581a9",
+        "subject": "Showcase: render the deck",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "69eb859eb9",
+        "subject": "Insights in combat: the tab says that it waits for the fight to end, and no longer that the range is empty",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "e4ce7aa1f5",
+        "subject": "Re-vendor LibKa0s v1.143.0: the Insights cards take the figure box look",
+        "level": "patch",
+        "why": "reads as a fix, re-vendor or wording change"
+      },
+      {
+        "sha": "36d47af15b",
+        "subject": "Toast layout: Copy to opens its own subsection, so the library no longer reports it as a stray row under Color",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "5a25ed8bc5",
+        "subject": "Smoke: INS-26 for the Insights cards' look, INS-23's result cleared",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "73c5dcad8a",
+        "subject": "Insights cards take the Farm Session boxes' look: the muted label on top, the white figure under it",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      }
+    ],
+    "flags": [
+      "default key(s) removed since the tag with no re-add: farmKeep; major unless a migration step carries the player's value"
+    ],
+    "note": "a heuristic over commit words and defaults diffs; the command reads the diffs and may raise or lower it with a reason (releasing-§3)"
+  },
+  "hot_paths": {
+    "newest_bundle": {
+      "path": "docs/perf-analysis/20261210-121019",
+      "commit": "3266ae28fc0d9095fc71b886677bdcddbcbdc30a",
+      "date": "2026-12-10"
+    },
+    "base": {
+      "kind": "tag",
+      "ref": "2.2.0-release"
+    },
+    "files": [
+      {
+        "path": "core/Compat.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "core/CompatFarm.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "core/Constants.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "core/Database.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "core/DatabaseMigrations.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "core/LauncherSetup.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "core/Ledger.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "core/LifecycleSetup.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": [
+          "OnUpdate",
+          "tooltip fill"
+        ]
+      },
+      {
+        "path": "core/LootHistory.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "core/PerfSetup.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "core/SimSeam.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "core/State.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "core/ToastSetup.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "core/Util.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "core/WidgetsSetup.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "defaults/Global.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "defaults/Profile.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/CalloutSettings.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/Charts.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/ChartsHeatmap.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/ChartsRender.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/DebugLog.lua",
+        "vendored": true,
+        "debug_named": true,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/DebugLogWindow.lua",
+        "vendored": true,
+        "debug_named": true,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/ExportWindow.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/IconBrowser.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/OptionsAppearance.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/OptionsCompose.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/OptionsComposeMaster.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/OptionsDefaultLine.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/OptionsSkinPicker.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": [
+          "OnUpdate"
+        ]
+      },
+      {
+        "path": "libs/LibKa0s/OptionsWidgets.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/OptionsWindowTab.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/PerfPanel.lua",
+        "vendored": true,
+        "debug_named": true,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/SimPanel.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/SimPanelRender.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/StepperIndex.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/TooltipBlockRoles.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/Verdict.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/VerdictCollect.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/VerdictConstants.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/VerdictFacts.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/VerdictScore.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/VerdictSettings.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/WaypointArrowSettings.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/WidgetsCopyWindow.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/WidgetsMarker.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/WidgetsToolScale.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "locales/enUS.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/Analytics.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/AnalyticsCharts.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/AnalyticsFormat.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/AnalyticsLedger.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/Attribution.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": [
+          "UNIT_SPELLCAST_*"
+        ]
+      },
+      {
+        "path": "modules/AttributionOut.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/Browser.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": [
+          "OnUpdate"
+        ]
+      },
+      {
+        "path": "modules/BrowserChrome.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/BrowserFilterBar.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/BrowserHeaders.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/BrowserTable.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/BrowserTableGroup.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/BrowserTableTestData.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/BrowserViews.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/BrowserWidgets.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/Diagnostics.lua",
+        "vendored": false,
+        "debug_named": true,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/Escrow.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/Export.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/Farm.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/FarmAuto.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/FarmAutoNotice.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/FarmAutoRules.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/FarmDetails.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": [
+          "OnUpdate"
+        ]
+      },
+      {
+        "path": "modules/FarmDetailsMeta.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/FarmHud.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/FarmInsightsView.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/FarmKillsView.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/FarmModel.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/FarmOffer.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/FarmPanel.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": [
+          "OnUpdate"
+        ]
+      },
+      {
+        "path": "modules/FarmSessions.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/FarmTab.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/FarmTestData.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/GoldBroker.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/GoldHistory.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/GoldIncome.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/GoldInsights.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/GoldModel.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/GoldStore.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/GoldTab.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/GoldTip.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/HoldingsTip.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/LedgerFormat.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/Reconciler.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/Rollup.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/Sim.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/SimDrivers.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": [
+          "UNIT_SPELLCAST_*"
+        ]
+      },
+      {
+        "path": "modules/SimScenario.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": [
+          "UNIT_SPELLCAST_*"
+        ]
+      },
+      {
+        "path": "modules/SimWorld.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/TestData.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/Timeline.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": [
+          "OnUpdate"
+        ]
+      },
+      {
+        "path": "modules/TimelineModel.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/ToastTemplate.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "settings/OptionsSetup.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "settings/Panel.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "settings/PanelFarm.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "settings/PanelGold.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "settings/PanelToastElement.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "settings/PanelToastLayout.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "settings/Schema.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "settings/SchemaFarm.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "settings/SchemaGeneral.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "settings/SchemaGold.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "settings/Slash.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      }
+    ],
+    "note": "files changed since base, vendored libraries (libs/, shipped in the package) flagged vendored, files named for a debug or diagnostic mode flagged debug_named; whether a change touches a hot path is judged from the diff, and a handler that runs only while a debug or diagnostic mode is on is not one (releasing-§2.B11)"
+  },
+  "schema": {
+    "changed": true,
+    "head": {
+      "value": "MIGRATIONS[#MIGRATIONS].to",
+      "at": "core/DatabaseMigrations.lua:597",
+      "file": "core/DatabaseMigrations.lua",
+      "steps_max": 27
+    },
+    "at_tag": {
+      "value": "MIGRATIONS[#MIGRATIONS].to",
+      "at": "core/DatabaseMigrations.lua:572",
+      "file": "core/DatabaseMigrations.lua",
+      "steps_max": 25
+    },
+    "files_changed": [
+      "core/Database.lua",
+      "core/DatabaseMigrations.lua"
+    ],
+    "evidence": [
+      "NS.SCHEMA_VERSION's highest step (to = N) 25 at 2.2.0-release -> 27 at HEAD (core/DatabaseMigrations.lua:597)",
+      "core/DatabaseMigrations.lua: { to = 26, apply = function(g) return NS.GoldStore.Migrate(g) end },",
+      "core/DatabaseMigrations.lua: { to = 27, apply = function(g) return raiseDefaultRetention(g) + dropFarmKeep(g) + NS.GoldStore.FillHours(g) end },"
+    ],
+    "note": "changed=null means migration or database files changed with no clear step; the command reads the diff (releasing-§2.B10)"
+  },
+  "screenshots": {
+    "last_commit_date": "2026-12-27",
+    "visual_candidates": [
+      {
+        "sha": "b825f66a65",
+        "date": "2026-12-30",
+        "subject": "Docs: the Tests badge says 4015"
+      },
+      {
+        "sha": "bb06a209ee",
+        "date": "2026-12-30",
+        "subject": "LH-08: The gold window's zero line shows only while a period is a loss"
+      },
+      {
+        "sha": "49ef077da2",
+        "date": "2026-12-30",
+        "subject": "LH-07: Exact amounts in the gold hover window"
+      },
+      {
+        "sha": "783649c8ac",
+        "date": "2026-12-30",
+        "subject": "LH-06: A shorter Keep history for is stored only on Yes"
+      },
+      {
+        "sha": "3771dbb898",
+        "date": "2026-12-30",
+        "subject": "LH-05: Fat arrows for the gold launcher's signs"
+      },
+      {
+        "sha": "3c63f11cc8",
+        "date": "2026-12-30",
+        "subject": "LH-04: The settings, the README and the docs say what is kept for good"
+      },
+      {
+        "sha": "3f6cfbe5fa",
+        "date": "2026-12-30",
+        "subject": "LH-03: Farm sessions stay; the retention clears their log and kills"
+      },
+      {
+        "sha": "1806251c3f",
+        "date": "2026-12-30",
+        "subject": "LH-02: Gold is never pruned, and the week grid reads hours kept with the day"
+      },
+      {
+        "sha": "6f2fc2037d",
+        "date": "2026-12-30",
+        "subject": "LH-01: Keep history for defaults to 90 days, and a stored 30 moves to 90"
+      },
+      {
+        "sha": "d4b5a8a84f",
+        "date": "2026-12-30",
+        "subject": "LH-TIP2: Section headers and wider gaps in the gold hover window"
+      },
+      {
+        "sha": "66d8f6c8e1",
+        "date": "2026-12-30",
+        "subject": "LH-TIP2: The gold broker's hover is a window with bars and a 30-day line"
+      },
+      {
+        "sha": "cabbb891d5",
+        "date": "2026-12-29",
+        "subject": "R2-LH: re-vendor LibKa0s v1.149.0 and name this addon's own tool windows"
+      },
+      {
+        "sha": "b7ae5d5fe5",
+        "date": "2026-12-29",
+        "subject": "LH-DEF (fix): the schema listing gives the new default, and an old Account total pick is said not to survive"
+      },
+      {
+        "sha": "50271d3511",
+        "date": "2026-12-29",
+        "subject": "LH-TIP: the gold tooltip puts you first, with separators, faction badges and change arrows"
+      },
+      {
+        "sha": "f71357c42c",
+        "date": "2026-12-29",
+        "subject": "LH-DEF: the gold broker's text defaults to this character and the session"
+      },
+      {
+        "sha": "74e899ccc4",
+        "date": "2026-12-29",
+        "subject": "Gold charts: a line per character, an Account choice, and the Timeline's bars inside the plot"
+      },
+      {
+        "sha": "f85997baee",
+        "date": "2026-12-29",
+        "subject": "Gold feedback: no band behind the bars, All time first, a Gold settings page, one mark color"
+      },
+      {
+        "sha": "e0de127125",
+        "date": "2026-12-29",
+        "subject": "Start farm sessions automatically by default"
+      },
+      {
+        "sha": "2f5f375816",
+        "date": "2026-12-29",
+        "subject": "LH-22: loots on both sides of a zone border start an automatic session together"
+      },
+      {
+        "sha": "4174cce6a8",
+        "date": "2026-12-29",
+        "subject": "LH-24: split an automatic session after three loots in a row in another zone"
+      },
+      {
+        "sha": "453f805f7c",
+        "date": "2026-12-29",
+        "subject": "LH-22-F: date a start from the oldest gain held, and empty the buffer when the clock is set back"
+      },
+      {
+        "sha": "a9e27e1050",
+        "date": "2026-12-29",
+        "subject": "LH-23-F + LH-24-F: end an automatic session no earlier than its clock"
+      },
+      {
+        "sha": "9b5447e398",
+        "date": "2026-12-29",
+        "subject": "LH-20-F: start the loot count over when the clock is set back"
+      },
+      {
+        "sha": "b39d192f6d",
+        "date": "2026-12-29",
+        "subject": "LH-17-F: draw Gold Summary inside its 16 ms frame"
+      },
+      {
+        "sha": "b1a510c409",
+        "date": "2026-12-29",
+        "subject": "LH-16-F: drop a leftover comment above the mode strips"
+      },
+      {
+        "sha": "06748d15d6",
+        "date": "2026-12-29",
+        "subject": "LH-27: automatic farm sessions in test and sim mode, perf and docs"
+      },
+      {
+        "sha": "a9df6908a8",
+        "date": "2026-12-29",
+        "subject": "LH-26: automatic farm sessions carry a mark"
+      },
+      {
+        "sha": "21bf1a88ab",
+        "date": "2026-12-29",
+        "subject": "LH-26 (1 of 2): peel the summary's meta lines out of modules/FarmDetails.lua"
+      },
+      {
+        "sha": "3dfa30c3d1",
+        "date": "2026-12-29",
+        "subject": "LH-25: notice and chat link for automatic farm sessions"
+      },
+      {
+        "sha": "fd25be2b6f",
+        "date": "2026-12-29",
+        "subject": "LH-24: automatic farm sessions end when idle, split by zone and stay quiet after Stop"
+      },
+      {
+        "sha": "e514831c90",
+        "date": "2026-12-29",
+        "subject": "LH-23: instances start farm sessions without asking and pause when you leave"
+      },
+      {
+        "sha": "c86eadf077",
+        "date": "2026-12-29",
+        "subject": "LH-22: farm sessions start by themselves, backdated and replayed"
+      },
+      {
+        "sha": "ec679beebd",
+        "date": "2026-12-29",
+        "subject": "LH-22 (2 of 3): one writer of the gain feed's farm entry"
+      },
+      {
+        "sha": "7d66b2feff",
+        "date": "2026-12-29",
+        "subject": "LH-22 (1 of 3): read a farm activity apart from applying it"
+      },
+      {
+        "sha": "c1ececc2d1",
+        "date": "2026-12-29",
+        "subject": "LH-21: Auto start tab and defaults for farm sessions"
+      },
+      {
+        "sha": "7cace36d9d",
+        "date": "2026-12-28",
+        "subject": "LH-20: farm auto rules, pure start, end, keep, split and trim"
+      },
+      {
+        "sha": "4a1841796a",
+        "date": "2026-12-28",
+        "subject": "LH-17: cover gold in test mode, the simulator, the perf budgets and the docs"
+      },
+      {
+        "sha": "8b66f5cb44",
+        "date": "2026-12-28",
+        "subject": "LH-13: add gold insights under the Insights tab"
+      },
+      {
+        "sha": "e5e7bb2859",
+        "date": "2026-12-28",
+        "subject": "LH-16: mark sample data on the export windows and combine their scale with Master scale"
+      },
+      {
+        "sha": "4e8d51861e",
+        "date": "2026-12-28",
+        "subject": "LH-12: add the When you loot heatmap to Insights: History"
+      },
+      {
+        "sha": "85e25d0ee2",
+        "date": "2026-12-28",
+        "subject": "RV-LH: re-vendor LibKa0s v1.148.0 and add Tool window scale"
+      },
+      {
+        "sha": "dcd2193aa2",
+        "date": "2026-12-28",
+        "subject": "LH-14-F: put the session's change on the gold broker as soon as the login scan is over"
+      },
+      {
+        "sha": "ed2d3f7572",
+        "date": "2026-12-28",
+        "subject": "LH-09-F: show Expenses and Income without a sign, as on the approved board"
+      },
+      {
+        "sha": "85c8877611",
+        "date": "2026-12-28",
+        "subject": "LH-08-F: count Last seen from the clock, and work the gold figures out in half the time"
+      },
+      {
+        "sha": "8a839915c5",
+        "date": "2026-12-28",
+        "subject": "LH-05-F: doubt the warband's old zeros by the day of the upgrade, and start a week right on a midnight reset"
+      },
+      {
+        "sha": "beec366588",
+        "date": "2026-12-28",
+        "subject": "LH-04-F: end the last gold session at a login, and begin one when the ledger is turned on"
+      },
+      {
+        "sha": "a08af11313",
+        "date": "2026-12-28",
+        "subject": "LH-03-F: distrust a warband zero stored before the upgrade, and book a doubted login change as untracked"
+      },
+      {
+        "sha": "890d575508",
+        "date": "2026-12-28",
+        "subject": "LH-15: add gold settings, /lh gold, the menu entry and a key binding"
+      },
+      {
+        "sha": "035c26d60e",
+        "date": "2026-12-28",
+        "subject": "LH-14: add a gold data source for broker displays"
+      },
+      {
+        "sha": "c5f6f07c9a",
+        "date": "2026-12-28",
+        "subject": "LH-11: take gold out of the History list and its insights, and open the Gold tab from a money toast"
+      },
+      {
+        "sha": "13bf5f77e4",
+        "date": "2026-12-28",
+        "subject": "LH-10: chart gold over time on the Gold tab"
+      },
+      {
+        "sha": "6b820deb39",
+        "date": "2026-12-28",
+        "subject": "LH-09: add Income & Expenses to the Gold tab"
+      },
+      {
+        "sha": "ac4697c6a6",
+        "date": "2026-12-28",
+        "subject": "LH-08: add the Gold tab with its Summary page"
+      },
+      {
+        "sha": "d2c859c932",
+        "date": "2026-12-28",
+        "subject": "LH-07: put the history and farm insights under one Insights tab"
+      },
+      {
+        "sha": "33777b49cf",
+        "date": "2026-12-28",
+        "subject": "LH-06: let tabs share one header through sub headers"
+      },
+      {
+        "sha": "3d12504fb1",
+        "date": "2026-12-28",
+        "subject": "LH-05: work out gold balances, periods and sources, this year included"
+      },
+      {
+        "sha": "1f81c5c991",
+        "date": "2026-12-28",
+        "subject": "LH-04: record gold by source per day and per session, with a one-time backfill"
+      },
+      {
+        "sha": "6434ef432a",
+        "date": "2026-12-28",
+        "subject": "LH-03: distrust a lone zero warband reading, book flights as Travel, keep each character's faction"
+      },
+      {
+        "sha": "2ebf7eeda3",
+        "date": "2026-12-28",
+        "subject": "LH-02: draw every on-screen amount with gold, silver and copper coins"
+      },
+      {
+        "sha": "47fcf40517",
+        "date": "2026-12-28",
+        "subject": "LH-01: move the master chrome out of modules/Browser.lua"
+      },
+      {
+        "sha": "52871c1693",
+        "date": "2026-12-28",
+        "subject": "Link the README's License, Standard and Tests badges (LibKa0s#174)"
+      },
+      {
+        "sha": "bb039368d3",
+        "date": "2026-12-28",
+        "subject": "Tooltip block: the small gap under the title and over the key hint, through LibKa0s v1.147.0"
+      }
+    ],
+    "note": "player-file commits newer than the newest screenshot commit; which change what a player sees is judged by the command (releasing-§2.W3)"
+  },
+  "pkgmeta": {
+    "ignore": [
+      ".luacheckrc",
+      ".gitignore",
+      ".gitattributes",
+      ".pkgmeta",
+      ".superpowers",
+      ".pytest_cache",
+      "docs",
+      "tests",
+      "tools",
+      "_dev",
+      "*.bak",
+      "media/screenshots",
+      "CLAUDE.md",
+      "DEPENDENCIES.md",
+      "media/logos/*.png",
+      "media/logos/*.jpg"
+    ],
+    "player_files_changed": [
+      "Bindings.xml",
+      "LootHistory.toc",
+      "README.md",
+      "core/Compat.lua",
+      "core/CompatFarm.lua",
+      "core/Constants.lua",
+      "core/Database.lua",
+      "core/DatabaseMigrations.lua",
+      "core/LauncherSetup.lua",
+      "core/Ledger.lua",
+      "core/LifecycleSetup.lua",
+      "core/LootHistory.lua",
+      "core/PerfSetup.lua",
+      "core/SimSeam.lua",
+      "core/State.lua",
+      "core/ToastSetup.lua",
+      "core/Util.lua",
+      "core/WidgetsSetup.lua",
+      "defaults/Global.lua",
+      "defaults/Profile.lua",
+      "libs/LibKa0s/CalloutSettings.lua",
+      "libs/LibKa0s/Charts.lua",
+      "libs/LibKa0s/ChartsHeatmap.lua",
+      "libs/LibKa0s/ChartsRender.lua",
+      "libs/LibKa0s/DebugLog.lua",
+      "libs/LibKa0s/DebugLogWindow.lua",
+      "libs/LibKa0s/ExportWindow.lua",
+      "libs/LibKa0s/IconBrowser.lua",
+      "libs/LibKa0s/LibKa0s.xml",
+      "libs/LibKa0s/OptionsAppearance.lua",
+      "libs/LibKa0s/OptionsCompose.lua",
+      "libs/LibKa0s/OptionsComposeMaster.lua",
+      "libs/LibKa0s/OptionsDefaultLine.lua",
+      "libs/LibKa0s/OptionsSkinPicker.lua",
+      "libs/LibKa0s/OptionsWidgets.lua",
+      "libs/LibKa0s/OptionsWindowTab.lua",
+      "libs/LibKa0s/PerfPanel.lua",
+      "libs/LibKa0s/SimPanel.lua",
+      "libs/LibKa0s/SimPanelRender.lua",
+      "libs/LibKa0s/StepperIndex.lua",
+      "libs/LibKa0s/TooltipBlockRoles.lua",
+      "libs/LibKa0s/Verdict.lua",
+      "libs/LibKa0s/VerdictCollect.lua",
+      "libs/LibKa0s/VerdictConstants.lua",
+      "libs/LibKa0s/VerdictFacts.lua",
+      "libs/LibKa0s/VerdictScore.lua",
+      "libs/LibKa0s/VerdictSettings.lua",
+      "libs/LibKa0s/WaypointArrowSettings.lua",
+      "libs/LibKa0s/WidgetsCopyWindow.lua",
+      "libs/LibKa0s/WidgetsMarker.lua",
+      "libs/LibKa0s/WidgetsToolScale.lua",
+      "locales/enUS.lua",
+      "modules/Analytics.lua",
+      "modules/AnalyticsCharts.lua",
+      "modules/AnalyticsFormat.lua",
+      "modules/AnalyticsLedger.lua",
+      "modules/Attribution.lua",
+      "modules/AttributionOut.lua",
+      "modules/Browser.lua",
+      "modules/BrowserChrome.lua",
+      "modules/BrowserFilterBar.lua",
+      "modules/BrowserHeaders.lua",
+      "modules/BrowserTable.lua",
+      "modules/BrowserTableGroup.lua",
+      "modules/BrowserTableTestData.lua",
+      "modules/BrowserViews.lua",
+      "modules/BrowserWidgets.lua",
+      "modules/Diagnostics.lua",
+      "modules/Escrow.lua",
+      "modules/Export.lua",
+      "modules/Farm.lua",
+      "modules/FarmAuto.lua",
+      "modules/FarmAutoNotice.lua",
+      "modules/FarmAutoRules.lua",
+      "modules/FarmDetails.lua",
+      "modules/FarmDetailsMeta.lua",
+      "modules/FarmHud.lua",
+      "modules/FarmInsightsView.lua",
+      "modules/FarmKillsView.lua",
+      "modules/FarmModel.lua",
+      "modules/FarmOffer.lua",
+      "modules/FarmPanel.lua",
+      "modules/FarmSessions.lua",
+      "modules/FarmTab.lua",
+      "modules/FarmTestData.lua",
+      "modules/GoldBroker.lua",
+      "modules/GoldHistory.lua",
+      "modules/GoldIncome.lua",
+      "modules/GoldInsights.lua",
+      "modules/GoldModel.lua",
+      "modules/GoldStore.lua",
+      "modules/GoldTab.lua",
+      "modules/GoldTip.lua",
+      "modules/HoldingsTip.lua",
+      "modules/LedgerFormat.lua",
+      "modules/Reconciler.lua",
+      "modules/Rollup.lua",
+      "modules/Sim.lua",
+      "modules/SimDrivers.lua",
+      "modules/SimScenario.lua",
+      "modules/SimWorld.lua",
+      "modules/TestData.lua",
+      "modules/Timeline.lua",
+      "modules/TimelineModel.lua",
+      "modules/ToastTemplate.lua",
+      "settings/OptionsSetup.lua",
+      "settings/Panel.lua",
+      "settings/PanelFarm.lua",
+      "settings/PanelGold.lua",
+      "settings/PanelToastElement.lua",
+      "settings/PanelToastLayout.lua",
+      "settings/Schema.lua",
+      "settings/SchemaFarm.lua",
+      "settings/SchemaGeneral.lua",
+      "settings/SchemaGold.lua",
+      "settings/Slash.lua"
+    ],
+    "nothing_for_players": false
+  },
+  "curseforge": {
+    "project_ids": {
+      "LootHistory.toc": "1607560"
+    },
+    "comments": {
+      "LootHistory.toc": null
+    },
+    "published": true,
+    "note": "published = a TOC carries ## X-Curse-Project-ID (toc-file-§1); not published: releasing-§2.B14 is n/a, citing the TOC's comment"
+  },
+  "audit": {
+    "bundle": "docs/audits/2026-12-08",
+    "commit": "18b615d2447fed1bf4a7d4d80d8633e4f6eb0845",
+    "standard_version": "2.127.0",
+    "claimed": [
+      {
+        "id": "LH-93",
+        "commit": "91823c4a48",
+        "subject": "LH-93: route the skin notice's combat retry through NS.After"
+      },
+      {
+        "id": "LH-87",
+        "commit": "17bcca8164",
+        "subject": "LH-87: bring the six functions above CCN 15 under the release ceiling"
+      },
+      {
+        "id": "LH-91",
+        "commit": "82d060c1fd",
+        "subject": "LH-91: make probe a top-level verb whose status is a D:Report"
+      },
+      {
+        "id": "LH-94",
+        "commit": "c53214a2cb",
+        "subject": "LH-94: fire step 6 through __fireUnconditional, at least one handler per event"
+      },
+      {
+        "id": "LH-68",
+        "commit": "c23574a26f",
+        "subject": "LH-68: add surface parity cases for Launcher, Charts, IconBrowser, Tooltip and TooltipBlock"
+      },
+      {
+        "id": "LH-90",
+        "commit": "df11b0dce9",
+        "subject": "LH-90: register forever-probes.md under Tier 2 Conditional in the Documentation map"
+      },
+      {
+        "id": "LH-92",
+        "commit": "a25b33c042",
+        "subject": "LH-92: blank P6's agent-filled Result: line, the reasoning kept in the entry"
+      },
+      {
+        "id": "LH-96",
+        "commit": "cfd7a92931",
+        "subject": "LH-96: back-fill the v1.124.1..v1.128.0 re-vendor span bundle"
+      },
+      {
+        "id": "LH-97",
+        "commit": "0d4e0a2fae",
+        "subject": "LH-97: cut the README description to two paragraphs and the source table"
+      },
+      {
+        "id": "LH-60",
+        "commit": "d5eea8106b",
+        "subject": "LH-60: bring the ARCHITECTURE.md hub to 461 lines"
+      },
+      {
+        "id": "LH-82",
+        "commit": "268dda5948",
+        "subject": "LH-82: stop Escrow, Timeline and Panel reaching into siblings at file load"
+      },
+      {
+        "id": "LH-98",
+        "commit": "c702608c52",
+        "subject": "LH-98: date the hand counts of the repo's own tree in live docs"
+      },
+      {
+        "id": "LH-99",
+        "commit": "2490a35606",
+        "subject": "LH-99: state the docs/superpowers store shape going forward"
+      },
+      {
+        "id": "LH-77",
+        "commit": "084a3f25f7",
+        "subject": "LH-77: pass chat-line values to NS.Format instead of pre-formatting them"
+      },
+      {
+        "id": "LH-89",
+        "commit": "9b71712ad4",
+        "subject": "LH-89: build the landing-page logo path from the file's first vararg"
+      },
+      {
+        "id": "LH-58",
+        "commit": "a0aac3bfd8",
+        "subject": "LH-58: Fish caught counts every catch, window or not (#58)"
+      },
+      {
+        "id": "LH-13",
+        "commit": "8b66f5cb44",
+        "subject": "LH-13: add gold insights under the Insights tab"
+      }
+    ],
+    "note": "claimed = a commit after the audit starts with the id. That alone never closes a deviation: read its cited lines at HEAD and find the rule met (releasing-§2.B17)"
+  },
+  "attempt": {
+    "file": "docs/pre-release-checklist/attempt.json",
+    "version": null,
+    "interface": null,
+    "waivers": [],
+    "open_questions": []
+  }
+}

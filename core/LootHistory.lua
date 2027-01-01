@@ -130,6 +130,7 @@ function NS.OnProfileEvent(event, key)
   -- either, and while it is up the skin picker answers "held" and its close shows it.
   if NS.MaybeShowToastPresetPicker then NS.MaybeShowToastPresetPicker() end
   if NS.MaybeShowSkinPicker then NS.MaybeShowSkinPicker() end
+  NS.Util.ResolveFormats()   -- the new profile's date and clock forms, before any window redraws
   if NS.Browser and NS.Browser.AdoptProfile then NS.Browser:AdoptProfile() end
   -- The one SettingsChanged("profile") every setting's reactor already listens to
   -- (docs/message-bus.md). Through the Schema module, the message's one sender.

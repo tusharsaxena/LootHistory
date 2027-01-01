@@ -368,14 +368,21 @@ function Compat.ModifiedLinkClick(link)
   return HandleModifiedItemClick(link) == true
 end
 
---- The LibSharedMedia sound `key` ("" or nil is none) played on the Master channel. Answers whether
---- a sound was started.
-function Compat.PlayMediaSound(key)
+--- `channel` when it is one of C.SOUND_CHANNELS, else the first, Master.
+function Compat.SoundChannel(channel)
+  local list = NS.Constants.SOUND_CHANNELS
+  for _, o in ipairs(list) do if o.value == channel then return channel end end
+  return list[1].value
+end
+
+--- The LibSharedMedia sound `key` ("" or nil is none) played on `channel` (a Sound channel row's word).
+--- Answers whether a sound was started.
+function Compat.PlayMediaSound(key, channel)
   if not key or key == "" or type(PlaySoundFile) ~= "function" then return false end
   local LSM = LibStub and LibStub("LibSharedMedia-3.0", true)
   local file = LSM and LSM:Fetch("sound", key, true)
   if not file then return false end
-  return PlaySoundFile(file, "Master") and true or false
+  return PlaySoundFile(file, Compat.SoundChannel(channel)) and true or false
 end
 
 --- AlertFrame event suppression: each name in `events` that AlertFrame has registered is unregistered

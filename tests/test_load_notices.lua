@@ -8,7 +8,7 @@ local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.asse
 -- addon registers as its host "LootHistory" with no shared job (it loads no ForeverDB and no recipe
 -- index), gates it on the "Announce load-time indexing in chat" setting (default on), the stand-down,
 -- the perf hold and test mode, and names its one load-time job, the History window's idle warm-up
--- (`historyWarm`), "History".
+-- (`historyWarm`), "Loot".
 
 local Stepper = M.LibStub("LibKa0s-Stepper-1.0", true)
 local A = Stepper and Stepper.Announce
@@ -56,7 +56,7 @@ test("load notices: the enable path registers the host, with no shared job and t
     assertTrue(h ~= nil, "OnEnable did not register the announcer host")
     assertEqual(next(h.shared), nil, "Loot History takes part in no shared job")
     assertTrue(h.L == NS.L, "the host's locale table is NS.L")
-    assertEqual(h.label("historyWarm"), "History")
+    assertEqual(h.label("historyWarm"), "Loot")
     assertTrue(h.enabled == NS.AnnounceEnabled, "enabled() is NS.AnnounceEnabled")
     local savedPrint, got = NS.Print, nil
     NS.Print = function(line) got = line end

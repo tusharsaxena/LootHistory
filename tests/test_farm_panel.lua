@@ -673,6 +673,69 @@ test("FarmPanel: visibility hides it at the combat edge and the next allowing ed
   end)
 end)
 
+test("FarmPanel: its own scale and opacity multiply the master rows, and leave the other windows alone", function()
+  -- red under: the row writing nothing the frame reads, the master rows replaced rather than multiplied,
+  -- or the Sessions list scaled with the panel.
+  world(function()
+    local s = NS.db.profile.settings
+    local scale, alpha = s.scale, s.alpha
+    s.scale, s.alpha = 1, 1
+    local rest, real = {}, NS.FadeRest
+    NS.FadeRest = function(f, a) rest[f] = a; return real(f, a) end
+    local ok, err = pcall(function()
+      FP:Show(); FP:ShowSessions()
+      local f, list = win(), FP:SessionsWindow()
+      local at = {}
+      for _, w in ipairs({ f, list }) do rawset(w, "SetScale", function(_, v) at[w] = v end) end
+      FP:OnChromeChanged()
+      assertEqual(at[f], 1, "as shipped"); assertEqual(rest[f], 1)
+      NS.Schema:Set("settings.farm.panel.scale", 1.5); NS.Schema:Set("settings.farm.panel.alpha", 0.5)
+      assertEqual(at[f], 1.5); assertEqual(rest[f], 0.5)
+      assertEqual(at[list], 1); assertEqual(rest[list], 1)
+      s.scale, s.alpha = 2, 0.8
+      FP:OnChromeChanged()
+      assertEqual(at[f], 3); assertEqual(rest[f], 0.4); assertEqual(at[list], 2)
+      rawset(f, "SetScale", nil); rawset(list, "SetScale", nil)
+    end)
+    NS.FadeRest = real
+    s.scale, s.alpha = scale, alpha
+    if not ok then error(err, 0) end
+  end)
+  NS.Schema:Set("settings.farm.panel.scale", 1); NS.Schema:Set("settings.farm.panel.alpha", 1)
+end)
+
+test("FarmPanel: Hide in combat takes it down at the pull and brings it back, the clock running", function()
+  -- red under: the box read nowhere, a panel the player closed brought back, or a session paused by it.
+  world(function()
+    local panel, was = NS.db.profile.settings.farm.panel, M.__inCombat
+    local ok, err = pcall(function()
+      local s = mockSession()
+      FP:Show()
+      FP:ApplyVisibility(true)
+      assertTrue(FP:IsShown(), "off as shipped: a fight changes nothing")
+      NS.Schema:Set("settings.farm.panel.hideInCombat", true)
+      assertTrue(FP:IsShown(), "ticked out of combat")
+      FP:ApplyVisibility(true)
+      assertFalse(FP:IsShown(), "hidden at the pull")
+      assertTrue(s.runningSince ~= nil, "the session keeps running")
+      FP:ApplyVisibility(false)
+      assertTrue(FP:IsShown(), "back when the fight ends")
+      M.__inCombat = true
+      FP:Hide()
+      local lines = chat(function() FP:Show() end)
+      assertFalse(FP:IsShown())
+      assertEqual(table.concat(lines), "the farm panel is hidden in combat, and comes back when the fight ends.")
+      M.__inCombat = was
+      FP:ApplyVisibility(false)
+      assertTrue(FP:IsShown(), "the refused show comes up when the fight ends")
+      FP:Hide(); FP:ApplyVisibility(true); FP:ApplyVisibility(false)
+      assertFalse(FP:IsShown(), "a closed panel stays closed")
+    end)
+    M.__inCombat, panel.hideInCombat = was, nil
+    if not ok then error(err, 0) end
+  end)
+end)
+
 test("FarmPanel: the lock mark repaints on SETTINGS_CHANGED through the Browser fan-out", function()
   world(function()
     local panel = NS.db.profile.settings.farm.panel

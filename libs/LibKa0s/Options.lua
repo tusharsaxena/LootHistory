@@ -67,7 +67,9 @@ if not core or (core.MINOR or 0) < NEEDS_CORE then return end   -- no NewLibrary
 -- combat's end, so its kept bodies survive; a refresh outside any switch still flags it hard. A
 -- structural refresh hands the tabbed page the scroll offset it carries (`ctx.__carryOffset`), and
 -- O.SelectTab runs as a view switch. No member.
-local MAJOR, MINOR = "LibKa0s-Options-1.0", 43
+-- Minor 46 (SB-LK-06, Ka0sAddonsCommonTasks docs/2026-12-31-SAVE_BOXES): this file as it was at minor 43. Minors 44
+-- and 45 served the save box on settings pages, which the owner took off them again (2026-12-31).
+local MAJOR, MINOR = "LibKa0s-Options-1.0", 46
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 

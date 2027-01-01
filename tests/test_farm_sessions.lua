@@ -6,7 +6,7 @@
 -- Insights best tile reading the same best (FarmModel.BestOverall).
 --
 -- After tests/test_farm_tab.lua, with the whole addon brought up. Every case runs on a scratch
--- db.global.farm with time() on a test clock, puts the list's two rows back, and closes every window
+-- db.global.farm with time() and date() on a test clock, puts the list's two rows back, and closes every window
 -- it opened.
 
 local T = _G.LH_TEST
@@ -39,7 +39,9 @@ local function world(body)
   clock.t = T0
   M.__fireTimers()
   local ok, err
-  with(M, { time = function(t) if t then return os.time(t) end return clock.t end }, function()
+  -- date() with no time reads the test clock too: a group label adds the year when it is not this one.
+  with(M, { time = function(t) if t then return os.time(t) end return clock.t end,
+    date = function(fmt, t) return os.date(fmt or "%c", t or clock.t) end }, function()
     ok, err = pcall(body)
     NS.SimStores.farm, NS.State.testFarm = nil, nil
     if F:Active() then F:Finish("manual", clock.t) end

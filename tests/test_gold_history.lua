@@ -186,7 +186,7 @@ test("Gold History: with no chart library, or no day recorded, it says so", func
   end, "30d", nil, { daily = {}, gold = {}, holdings = {} })
 end)
 
-test("Gold History: Show gold history opens it on that character", function()
+test("Gold History: Show gold timeline opens it on that character", function()
   withPage(function()
     B:SelectTab("Gold Summary")
     local item = GT.RowActions({ kind = "char", holder = F.B })[1]
@@ -198,7 +198,7 @@ end)
 test("Gold History: the export is a row a day", function()
   withPage(function()
     local tbl = GH.ExportTable()
-    assertEqual(tbl.title, "Gold history"); assertEqual(#tbl.rows, 30)
+    assertEqual(tbl.title, "Gold timeline"); assertEqual(#tbl.rows, 30)
     local labels = {}
     for i, c in ipairs(tbl.columns) do labels[i] = c.label end
     assertEqual(table.concat(labels, ",", 1, 3), "Date,Change,Balance")
