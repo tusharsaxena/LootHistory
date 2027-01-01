@@ -38,7 +38,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | COMBAT-1 to 9 | [Combat](#combat) | both | The window in combat, the settings combat lock, combat-driven refusals, a settings confirmation accepted in combat |
 | CAP-1 to 46 | [Capture, attribution and retention](#capture-attribution-and-retention) | both | The source matrix, context lifetimes, currency, the gates, zone stamps, retention prune, the Compat-routed capture reads, the 2026-11-25 deconstruct seed changes (Retail), an item-returning refund (CAP-41, #16); CAP-39 (a fishing catch reads Fishing), CAP-40 (ammunition used up ignored on WoW Forever) and CAP-42 to CAP-44 (ammunition bought, mailed to an alt and received, R8B-LH3) sit under [Pending sign-off](#pending-sign-off); the shorter-retention question (CAP-45, CAP-46) |
 | LEDGER-SWAP-1 | [Pending sign-off](#pending-sign-off) | both | Equipping a weapon or bag is not a transfer |
-| HIST-1 to 85 | [History window](#history-window) | both | Window, table, dropdowns, saved views, character scope, row actions, marks, export, the one-line filter bar, per-tab views, frame layering (row menu, window and modal stacking), the window chrome and the table on the skin, the mode strip under the title bar, the library footer, the title-bar marks and where the window's tooltips open, the lock on four surfaces, the full-name hover on cut-off character names, the export modal as a companion (the close alone), the Character menu's selected rows gold in every skin, one Insights tab with Loot: Insights and Farm: Insights under it (HIST-80, #60; HIST-61 before it, #54), the fold to the title bar: the minimize mark, the saved size and place, the profile, the mode badge (HIST-62 to HIST-64, MIN-LH), the grip hidden while locked (HIST-67, R8B-GRIP), Holdings opening on Character: All (HIST-68, R9-LH1), the footer's right line closing up while the grip is hidden (HIST-69, R9-LH2), the title bars reading the bare name (HIST-70, WT-LH), a large history's first open, switches, Insights loading, live loot, Holdings scroll, test mode and login work (HIST-71 to HIST-77, PL-R-LootHistory), the Search box's clear mark (HIST-78) |
+| HIST-1 to 85 | [History window](#history-window) | both | Window, table, dropdowns, saved views, character scope, row actions, marks, export, the one-line filter bar, per-tab views, frame layering (row menu, window and modal stacking), the window chrome and the table on the skin, the mode strip under the title bar, the library footer, the title-bar marks and where the window's tooltips open, the lock on four surfaces, the full-name hover on cut-off character names, the export modal as a companion (the close alone), the Character menu's selected rows gold in every skin, three tabs with their pages (HIST-85; HIST-80, #60, and HIST-61, #54, before it), the fold to the title bar: the minimize mark, the saved size and place, the profile, the mode badge (HIST-62 to HIST-64, MIN-LH), the grip hidden while locked (HIST-67, R8B-GRIP), Holdings opening on Character: All (HIST-68, R9-LH1), the footer's right line closing up while the grip is hidden (HIST-69, R9-LH2), the title bars reading the bare name (HIST-70, WT-LH), a large history's first open, switches, Insights loading, live loot, Holdings scroll, test mode and login work (HIST-71 to HIST-77, PL-R-LootHistory), the Search box's clear mark (HIST-78) |
 | FB-1 | [History window](#history-window) | both | The filter bar fills the window and scales with it |
 | AC-1 | [History window](#history-window) | both | The Search autocomplete on Loot, Insights, Timeline and Holdings |
 | INS-1 to 31 | [Insights](#insights) | both | Filter scope, KPI cards, chart order, colors, legends, tooltips, the currency block, Insights on the skin |
@@ -1766,6 +1766,7 @@ Insights, Timeline, Holdings, Farm; under Insights two smaller buttons, Loot and
 own row above the filters; coming back opens Farm. A view saved before the update on either page is still
 there. **Export** on them reads **Export Loot: Insights** and **Export Farm: Insights**. Fold and
 unfold the window: the row goes and comes back. Test mode: the strip pushes the whole row down. Result: pass (owner-marked 2026-12-29)
+Superseded on 2027-01-01 by HIST-85: each tab has its own Insights page.
 
 **HIST-81. Export says when the data is a sample.** Client: both. `/lh test`, open Export on any page, press an
 export button. **Expected:** the amber test strip sits under the title bar of the export dialog and the copy
@@ -1780,6 +1781,7 @@ follows Tool window scale only. Result: pass (owner-marked 2026-12-29)
 Holdings, Gold, Farm, Insights. Click each: the underline and the page follow the tab. Narrow the window to its
 minimum: no label is cut off or overlaps. This replaces the order HIST-80 names.
 Result: pass (the owner's word, 2027-01-01)
+Superseded by HIST-85 the same day: the tabs are Loot, Gold and Farm.
 
 **FB-1. The filter bar fills the window (P6).** `/lh show`, drag the grip down to the minimum width
 → both filter rows end the same distance in from the right border as they start from the left
@@ -6438,7 +6440,7 @@ clients: DIAG-35 to DIAG-43.
 Added by the gold tooltip's restyle of 2027-01-01, awaiting the owner, new, on both clients: GOLD-22. GOLD-12 is reworded
 for the header bands; GOLD-19 and GOLD-20 read as before, so their passes stand.
 
-Added by the tab rename of 2027-01-01 (History to Loot, Loot: Insights to Loot: Insights), awaiting the owner, new, on
+Added by the tab rename of 2027-01-01 (History to Loot, Insights: History to Insights: Loot), awaiting the owner, new, on
 both clients: HIST-84. Every row that names the tab says Loot now, words only, so their passes stand.
 
 Added by the three tabs of 2027-01-01 (Loot, Gold and Farm, each with its pages), awaiting the owner, new, on both clients:

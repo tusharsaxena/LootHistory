@@ -37,7 +37,7 @@ instanced content, built like the toast preset picker), `core/CompatFarm.lua` (i
 `modules/FarmPanel.lua` and its docked sessions list `modules/FarmSessions.lua` (#53), the list widget and static table `modules/FarmList.lua`, the HUD
 `modules/FarmHud.lua` (the panel's zone, state badge, Gross / Net switch, boxes and chips), the Details window and
 summary `modules/FarmDetails.lua`, the History window's Farm tab `modules/FarmTab.lua` and Farm: Insights
-(#48, under the Insights tab since #60: the pure `modules/FarmInsights.lua` and `modules/FarmInsightsView.lua`) and test mode's
+(#48, a page of the Farm tab since 2027-01-01: the pure `modules/FarmInsights.lua` and `modules/FarmInsightsView.lua`) and test mode's
 sample `modules/FarmTestData.lua`, with its settings page in `settings/SchemaFarm.lua` and
 `settings/PanelFarm.lua`; the runtime account is [farm.md](farm.md). The holdings tooltip's own settings
 page (#34b) is `settings/SchemaTooltip.lua` and `settings/PanelTooltip.lua`, whose icon picker is reached
@@ -548,8 +548,8 @@ Ka0s Loot History (AceAddon: NS promoted in place)
     ├── GoldTab.lua       — the Gold tab (#60): its header, the Summary page and the bar, table, cards
                            and footer the gold pages share. Loads after Browser and GoldModel.
     ├── GoldIncome.lua    — the Gold tab's Income & Expenses page (#60). Loads after GoldTab.
-    ├── GoldHistory.lua   — the Gold tab's History page (#60). Loads after GoldTab.
-    ├── GoldInsights.lua  — the Insights tab's Gold page (#60). Loads after Browser and GoldTab.
+    ├── GoldHistory.lua   — the Gold tab's Timeline page (#60). Loads after GoldTab.
+    ├── GoldInsights.lua  — the Gold tab's Insights page (#60). Loads after Browser and GoldTab.
     ├── GoldTip.lua       — the gold broker's hover window: bars, the 30-day line, the changes.
     ├── GoldBroker.lua    — the gold data source for broker displays (#60).
     ├── HoldingsTally.lua — NS.HoldingsTally (#34): per-thing holder and container tally over the saved
@@ -562,7 +562,7 @@ Ka0s Loot History (AceAddon: NS promoted in place)
                            HoldingsTally.lua.
     ├── TimelineModel.lua — the Timeline's pure model: day walk, carry-forward, holder ranking and cap,
                            Total, in/out flows, intraday rebuild, hover lines, chart data. No frames.
-    ├── Timeline.lua      — the Timeline tab (order 30): thing picker over the shared Search, the
+    ├── Timeline.lua      — the Timeline tab (order 20): thing picker over the shared Search, the
                            LibKa0s line chart via NS.MakeLineChart, in/out strip, legend, hover.
     ├── FarmModel.lua     — farm mode's pure session model (#39): the clock, zones, the packed log,
                            totals and rates, the tallies, the corpse ring, best per zone, formatters.
@@ -585,7 +585,7 @@ Ka0s Loot History (AceAddon: NS promoted in place)
     ├── FarmDetailsMeta.lua — the summary's two meta lines, peeled out of FarmDetails.lua (LH-26).
     ├── FarmTab.lua       — the History window's Farm tab and the saved-session rows, menu and popups (#39).
     ├── FarmInsights.lua  — the Farm tab's Insights model (#48): tiles, trend, zones, items, money; pure.
-    ├── FarmInsightsView.lua — Farm: Insights (#48, under the Insights tab since #60), built the first time it shows.
+    ├── FarmInsightsView.lua — Farm: Insights (#48), built the first time it shows.
     ├── FarmTestData.lua  — test mode's farm sample: nine finished sessions, deterministic (#39).
     ├── TestData.lua      — test mode's ledger half: the session-only Holdings, Timeline and Gold sample
                            (NS.State.testHoldings / testDaily / testGold) built from the History sample.
@@ -710,9 +710,9 @@ Everything else is **conventional**, and the TOC marks it so: `locales/`, the pl
 60. `modules/AnalyticsCharts.lua` — the Insights tab's **seam onto `LibKa0s-Charts-1.0`** (LibKa0s#66): the host table `Analytics._newCharts`, `_chartDivider`, `renderCharCompanion`, `_weekGrid`, `HideAllCharts` and `Analytics:Reskin`. Without the major, `Analytics:Attach` draws one line saying so and no charts. Loads **after** `modules/Analytics.lua`, which reaches all of it at call time.
 61. `modules/AnalyticsLedger.lua` — the Insights tab's **ledger half**: the Gains and losses divider, the pre-`ledgerSince` caveat and the three back-to-back charts (by reason, by character, by kind) on one shared scale, plus the **PROGRESS** block laid out last (Reputation By Faction, Appearances Collected By Character), shown only when the range holds a reputation or appearance row. Chrome lives in `inst.ledgerUI` and `inst.progressUI`, outside the pools the layout golden walks. Drawn only when the range holds a loss or a transfer. Registers nothing, so no `Disable` by ruling.
 62. `modules/HoldingsTab.lua` — the **Holdings** tab (timeline-ledger spec §8.2), registered through `B:RegisterTab` with `order = 30`. Loads after `modules/AnalyticsCharts.lua` and `modules/Browser.lua` (it registers at file load). `HT.BuildModel` is pure; the view is a pooled list. `HT:Enable` / `HT:Disable` own a private bus target for `HOLDINGS_CHANGED`; `NS.StandDown` calls `Disable`. Conventional position. Phase 3 gives its tab spec a `filters` set (Search, Quality, Type, SubType, Character) and `charSource = "holders"`, and adds `HT.RowActions(line)` behind a right-click menu: Show in Timeline, and Forget this character on a holder line.
-63. `modules/GoldTab.lua` — `NS.GoldTab`, the **Gold** tab (#60): registers the `GoldGroup` header (order 50) and `Gold Summary` at file load, so it loads after `modules/Browser.lua`; reads `NS.GoldModel` at call time. `GT:Enable` / `GT:Disable` own the one bus target of every gold page. LOAD-BEARING POSITION.
+63. `modules/GoldTab.lua` — `NS.GoldTab`, the **Gold** tab (#60): registers the `GoldGroup` header (order 20) and `Gold Summary` at file load, so it loads after `modules/Browser.lua`; reads `NS.GoldModel` at call time. `GT:Enable` / `GT:Disable` own the one bus target of every gold page. LOAD-BEARING POSITION.
 64. `modules/GoldIncome.lua` — `NS.GoldIncome`, the Gold tab's **Income & Expenses** page (#60): registers `Gold Income` under `GoldGroup` and binds `NS.GoldTab` at file load, so it loads after it; takes its bars from `modules/AnalyticsLedger.lua` at call time. LOAD-BEARING POSITION.
-65. `modules/GoldHistory.lua` — `NS.GoldHistory`, the Gold tab's **History** page (#60): registers `Gold History` under `GoldGroup` and binds `NS.GoldTab` and `NS.GoldModel.LONG_PERIODS` at file load, so it loads after both; reads `modules/TimelineModel.lua`'s day walk at call time. LOAD-BEARING POSITION.
+65. `modules/GoldHistory.lua` — `NS.GoldHistory`, the Gold tab's **Timeline** page (#60): registers `Gold History` under `GoldGroup` and binds `NS.GoldTab` and `NS.GoldModel.LONG_PERIODS` at file load, so it loads after both; reads `modules/TimelineModel.lua`'s day walk at call time. LOAD-BEARING POSITION.
 66. `modules/GoldInsights.lua` — `NS.GoldInsights`, **Gold: Insights** (#60): registers `Gold Insights` under `GoldGroup` and binds `NS.GoldTab` at file load, so it loads after `modules/Browser.lua` and that file; reads the chart context of `modules/AnalyticsCharts.lua` and `NS.Database` at call time. LOAD-BEARING POSITION.
 67. `modules/GoldTip.lua` — `NS.GoldTip`, the gold broker's **hover window** (the owner's board D, 2026-12-30): binds `NS.L`, `NS.Constants` and `NS.Skin` at load and reaches `NS.GoldModel`, `NS.GoldTab`, `NS.GoldHistory` and the chart seam at call time. Conventional.
 68. `modules/GoldBroker.lua` — `NS.GoldBroker`, the **gold data source** for broker displays (#60): makes its LibDataBroker object at file load, text "Off", and reaches `NS.GoldModel`, `NS.GoldTab` and `NS.Browser` at call time. `GB:Enable` / `GB:Disable` own its bus target. Conventional.

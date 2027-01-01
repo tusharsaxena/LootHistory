@@ -105,7 +105,7 @@ A tab's spec may contribute its own fields: `stock` (laid over `STOCK_VIEW` — 
 
 **The export modal says what its rows are, and has two scales (LH-16).** While the page it was opened from marks a mode, the modal and its copy window wear the same strip under their title bars, with the History strip's own sentence (`B.ModeMark(tab, kind)` through `Export.Mark`, the descriptor's `marker`, LibKa0s#171): amber in test mode, and on a farm page while the farm's sample shows alone; cyan in a simulation. A farm session's Details window hands its session's store over as `cfg.mark` instead. `B:UpdateTestStrip` calls `Export:SyncMark`, which lays the modal out again only while it is up and its mark moved. The copied text and the file carry no mark. The modal's size is Master scale times Tool window scale; the copy window's is Tool window scale alone.
 
-**Export (tab-aware, issue #15).** The right-aligned `Export` button routes through `B:OpenExport`, which picks the modal for the active tab. The modal **header names the source tab** by its title — `"Export " .. B:TabTitle(tab)` → "Export Loot" / "Export Loot: Insights" / "Export Farm: Insights", and any future tab flows through the same string. Both modes share the same modal, **`LibKa0s-Export-1.0`**'s since LibKa0s v1.129.0 (`NS.Export:Open`, `modules/Export.lua`, its descriptor `core/WidgetsSetup.lua`'s `NS.ExportWindow`) — a **Data set** dropdown (**All Data** vs **Current View**), a **Format** dropdown (History: CSV and TSV; Insights: CSV, TSV, Markdown and Plain text) and an **Export to *format*** button — driven by a per-open `config = { title, providers, table, formats }`:
+**Export (tab-aware, issue #15).** The right-aligned `Export` button routes through `B:OpenExport`, which picks the modal for the active tab. The modal **header names the source tab** by its title — `"Export " .. B:TabTitle(tab)` → "Export Loot: Browser" / "Export Loot: Insights" / "Export Farm: Insights", and any future tab flows through the same string. Both modes share the same modal, **`LibKa0s-Export-1.0`**'s since LibKa0s v1.129.0 (`NS.Export:Open`, `modules/Export.lua`, its descriptor `core/WidgetsSetup.lua`'s `NS.ExportWindow`) — a **Data set** dropdown (**All Data** vs **Current View**), a **Format** dropdown (History: CSV and TSV; Insights: CSV, TSV, Markdown and Plain text) and an **Export to *format*** button — driven by a per-open `config = { title, providers, table, formats }`:
 
 - **History tab** — exports loot **rows**. Providers: All Data (stepped since LibKa0s#159: `Export.HistoryPrepared()`, a `prepare` over `Database:ExportBegin` / `ExportStep`, `PREPARE_ROWS` rows a frame, the modal's button reading *Preparing… N% (click to cancel)* until the copy window opens; a click, a new pick or the close cancels it) and Current View (`BrowserTable:OrderedFilteredRecords`, the filtered records in current sort/group order). Table: `Export:Table` (CSV through `Export:CSV`, TSV through the library). That CSV leads with `ts` followed by human `date` (DD-MMM-YYYY) and `time` (HH:MM); renamed raw columns sit beside a readable sibling — human `quality` label before `qualityRaw`, formatted `vendorPrice` ("Ng Ns Nc") before `vendorPriceRaw` (copper) — `bound` is the friendly label. Following the vendor columns, the AH-price feature adds the **computed** `auctionPrice`/`auctionPriceRaw` (`NS.AuctionPrice:Pick`'s chosen price, human/copper), `value`/`valueRaw` (`NS.Util.RecordValue`: the higher of the picked auction price and vendor, human/copper), and `auctionSource` (`Pick`'s provenance tag, e.g. `"tsm:dbmarket"`, blank when unpriced); after `zone`, one **raw** `auc_<provider>_<key>` column is appended per `NS.Constants.AUCTION_KEYS` entry, exposing every price the addon actually captured regardless of which one `Pick` chose. `wowheadLink` (built from the item's bonus IDs) follows them, and the five ledger columns `dir`, `kind`, `holder`, `from`, `to` (timeline-ledger F4; legacy rows export the `NS.Util.RowDir`/`RowKind`/`RowHolder` defaults) are appended last so every earlier column keeps its index. `itemLink`, `sourceDetail`, `mapID`, `subzone` and `confidence` are intentionally omitted.
 - **Loot: Insights** — exports the **analytics summary**. Providers compute a `Database:Stats` result over All Data (`Stats({})`) or Current View (`Stats(B:CurrentFilter("Insights"))`, honoring the tab's own filter); both are stepped (`Export.StatsPrepared`, over `StatsBegin` / `StatsStep` / `StatsResult`, LibKa0s#159), so the modal shows *Preparing… N%* while they gather. Table: `Export:InsightsTable` (CSV through `Export:InsightsCSV`, and TSV, Markdown and plain text through the library) — a sectioned `Section,Label,Count,Value` CSV mirroring the Insights view (summary cards, then each breakdown: by source/quality/type/bound/character/weekday/hour/keystone (Retail only: `Stats` returns no `byKeystone` on WoW Forever)/confidence, the currency sections, the top zones/items lists, and per-day activity).
@@ -353,7 +353,7 @@ Character on Holdings and the Timeline lists holders rather than loot characters
 
 ## The Gold tab
 
-`modules/GoldTab.lua` registers the **Gold** header (`GoldGroup`, order 50, #60) and its first page,
+`modules/GoldTab.lua` registers the **Gold** header (`GoldGroup`, order 20, #60) and its first page,
 **Summary**. Every figure comes from `NS.GoldModel` ([data-flow.md](data-flow.md)); the pages work out no
 gold of their own, so they agree with each other and with the footer.
 
@@ -375,7 +375,7 @@ data no longer knows reads as All.
 - **Whole columns only.** Each column is as wide as its widest text and 12 px, measured at every repaint
   (`GT.Widths`, `GT.ColumnLayout`). When they do not fit they leave whole, in this order: Session, Last
   seen, This week, Today, This month. Character (at least 140 px), Gold and This year stay.
-- **A right-click menu** (`GT.RowActions`): **Show gold timeline** (this tab's History on that character) and **Forget
+- **A right-click menu** (`GT.RowActions`): **Show gold timeline** (this tab's Timeline on that character) and **Forget
   this character**, the Holdings tab's own confirm. Forget is off on the character you are on and in test
   mode, and is not offered on the Warband bank.
 
@@ -398,7 +398,7 @@ time too. Under the table:
 
 Hover **Unexplained** or **Untracked** for what they stand for.
 
-**History** (`Gold History`, `modules/GoldHistory.lua`) draws the balance at the end of each day, with
+**Timeline** (`Gold History`, `modules/GoldHistory.lua`) draws the balance at the end of each day, with
 today's live: with **Character: All** a Total line and a line per character, with **Account** the Total alone, or
 the picked character's line. Under it, on the same days, a bar for what each day
 gained (up, green) or lost (down, red), which counts no move between your own characters.
