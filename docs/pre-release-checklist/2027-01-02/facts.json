@@ -1,22 +1,20 @@
 {
   "repo": "/mnt/d/Profile/Users/Tushar/Documents/GIT/LootHistory",
   "addon": "LootHistory",
-  "head": "e5581cb0ada0e338375b33e9e4b2ff4500974c2c",
+  "head": "d44dc551f7be0df155e32e591b0017a9d3377193",
   "roster": {
     "roster": "/mnt/d/Profile/Users/Tushar/Documents/GIT/WowAddonStandards/standards/ADDONS.md",
     "clients": "retail+forever",
     "slug": "tusharsaxena/LootHistory"
   },
   "branch": {
-    "current": "feat/2026-12-30-pre-release",
+    "current": "master",
     "default": "master",
     "dirty": [],
-    "record": [
-      " M docs/pre-release-checklist/attempt.json"
-    ],
-    "upstream": null,
-    "ahead": null,
-    "behind": null,
+    "record": [],
+    "upstream": "origin/master",
+    "ahead": 0,
+    "behind": 0,
     "note": "ahead/behind are as of the last fetch; the command fetches first"
   },
   "tag": {
@@ -26,7 +24,7 @@
     "date": "2026-12-26",
     "ancestor_of_head": true
   },
-  "commits_since_tag": 185,
+  "commits_since_tag": 189,
   "smoke": {
     "file": "docs/smoke-tests.md",
     "checks": 790,
@@ -2060,10 +2058,10 @@
     "note": "whether each number is the current Live one is judged by the command (wow-bump-interface, clients-§1)"
   },
   "version": {
-    "toc": "2.2.0",
+    "toc": "2.3.0",
     "at_tag": "2.2.0",
-    "readme_top": "2.2.0",
-    "readme_top_date": "2026-12-26"
+    "readme_top": "2.3.0",
+    "readme_top_date": "2027-01-02"
   },
   "proposal": {
     "base": "2.2.0",
@@ -2144,6 +2142,30 @@
       }
     ],
     "commits": [
+      {
+        "sha": "d44dc551f7",
+        "subject": "Record automated tests 20270102-030623 for 2.3.0",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "dfe721d661",
+        "subject": "Showcase: publish to CurseForge",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "d43a7a6190",
+        "subject": "Release 2.3.0",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "4f543cb880",
+        "subject": "Record release checklist 2027-01-02",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
       {
         "sha": "e5581cb0ad",
         "subject": "Docs: last sync before 2.3.0 (every entry of the minimap button's menu)",
@@ -3345,6 +3367,13 @@
         "markers_in_file": []
       },
       {
+        "path": "core/Namespace.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
         "path": "core/PerfSetup.lua",
         "vendored": false,
         "debug_named": false,
@@ -4280,6 +4309,7 @@
       "core/Ledger.lua",
       "core/LifecycleSetup.lua",
       "core/LootHistory.lua",
+      "core/Namespace.lua",
       "core/PerfSetup.lua",
       "core/SimSeam.lua",
       "core/SkinSetup.lua",

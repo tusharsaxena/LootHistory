@@ -1,16 +1,16 @@
 # LootHistory: release checklist, 2027-01-02
 
-- Moment: `check`, after the last docs sync before the release
+- Moment: `after-bump`: the 2.3.0 bump is merged to master and pushed, and the CurseForge page is updated
 - Standard: v2.154.0
-- HEAD: e5581cb0 on feat/2026-12-30-pre-release, clean, holding everything on origin/master
-- Last release: 2.2.0-release (2026-12-26), 200 commits since, merges included
+- HEAD: d44dc551 on master, clean, equal to origin/master. The bump is d43a7a61
+- Last release: 2.2.0-release (2026-12-26)
 
 Verdict: ready
 
-Only documents changed since the record of 2027-01-02. The commit gate is green at HEAD, the 2.3.0 battery still covers the tree, and no question is open. B11, the in-game capture, blocks on its own evidence; the owner waived it.
+B1, B4, B9, B12, B13 and B14, and B15, B16 and W3, which the showcase published after the bump touches, were evaluated again after the bump. Every other row is carried from the ready record made before it (`git show d43a7a61^:docs/pre-release-checklist/2027-01-02/`). B11, the in-game capture, blocks on its own evidence; the owner waived it.
 
-Proposed version: 2.3.0 (minor); the owner confirms it.
+Version: 2.3.0 (minor), confirmed by the owner on 2027-01-02.
 
-Next: releasing-§4. `/dev-copilot:wow-release`, on the owner's go-ahead.
+Next: push this record, then the tag `2.3.0-release`, which the owner asked for on 2027-01-02.
 
-Blockers: 15 passed / 1 blocking but waived / 2 owed / 0 n/a / 0 not evaluated. Warnings raised: 3.
+Blockers: 17 passed / 1 blocking but waived / 0 owed / 0 n/a / 0 not evaluated. Warnings raised: 3 (W1, W2, W6).
