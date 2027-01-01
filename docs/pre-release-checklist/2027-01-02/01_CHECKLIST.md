@@ -1,13 +1,13 @@
 # LootHistory: release checklist, 2027-01-02
 
-Last release: 2.2.0-release (2026-12-26), 196 commits since. HEAD b536a01c on feat/2026-12-30-pre-release. Standard v2.154.0.
+Last release: 2.2.0-release (2026-12-26), 200 commits since, merges included. HEAD e5581cb0 on feat/2026-12-30-pre-release. Moment: check. Standard v2.154.0.
 
 | Id | Check | State | Evidence |
 |---|---|---|---|
-| releasing-§2.B1 | Clean, current branch | pass | `git status --porcelain` prints nothing; `git rev-list --count HEAD..origin/master` prints 0 after the fetch. The branch is the changeset's feature branch, which is allowed before the bump |
+| releasing-§2.B1 | Clean, current branch | pass | `git status --porcelain` empty; after `git fetch`, `git rev-list --count HEAD..origin/master` prints 0; on feat/2026-12-30-pre-release |
 | releasing-§2.B2 | Vendored LibKa0s is the newest tag | pass | CLAUDE.md:62 names v1.152.0, the newest remote tag; the byte-identity suite passed in the gate at HEAD |
 | releasing-§2.B3 | Standard reference current | pass | all three places present (LootHistory.toc:12, the README badge at README.md:8, CLAUDE.md's section); both quirks stamps read v2.154.0, the current version |
-| releasing-§2.B4 | Four-suite battery | pass | **The gate at HEAD b536a01c**, in a fresh clone of that commit: `lua tests/run.lua --jobs 4` 4076 passed, 0 failed, 4 skipped; the same with `KA0S_KIT_CLIENT=forever` 4047 passed, 0 failed, 33 skipped; `ka0s-bounded luacheck .` 0 warnings / 0 errors in 314 files; `python3 -m pytest -q tools/seeds` 20 passed. **The battery:** docs/automated-tests/20270102-005858, release 2.3.0, all four suites pass, 0 failed, complexity 0 warnings (highest CCN 15), 0 blind and 0 crashed files; WoW Forever 0 failed (its ANALYSIS.md); `holds --step tests --version 2.3.0` prints `holds` |
+| releasing-§2.B4 | Four-suite battery | pass | The gate at HEAD e5581cb0, in a clone of that commit: Total: 0 warnings / 0 errors in 314 files; Retail 4076 passed, 0 failed, 4 skipped, 4080 total (4 shards); Forever 4047 passed, 0 failed, 33 skipped, 4080 total (4 shards). The battery, docs/automated-tests/20270102-005858 for 2.3.0, still covers the tree (`holds --step tests` prints `holds`): only documents changed since |
 | releasing-§2.B5 | Interface numbers current | pass | LootHistory.toc:1 `120107, 16001`, the Retail and Forever shape. They match the newest live builds the seed tool reads, 12.1.7.71586 and 1.60.1.71619. The owner has not confirmed them in the attempt file; 16001 is also the clients-§1 number. The README badges 12.1.7 and 1.60.1 match |
 | releasing-§2.B6 | Quirks catalogs current | pass | docs/midnight-quirks.md and docs/forever-quirks.md present, both stamped v2.154.0 |
 | releasing-§2.B7 | Loads clean on each client | pass | docs/smoke-tests.md:6454, REL-LOAD-1: `Retail: owner reported pass (2027-01-01); Forever: owner reported pass (2027-01-01)`, after the tag of 2026-12-26 |
@@ -16,10 +16,10 @@ Last release: 2.2.0-release (2026-12-26), 196 commits since. HEAD b536a01c on fe
 | releasing-§2.B10 | Changed schema has an upgrade test | pass | the schema went from 25 to 27. tests/test_retention.lua:124 seeds a 2.2.0 store stamped v25, runs the migrations and checks the kept values, the dropped `farmKeep` and the new gold record; it passes in the gate at HEAD |
 | releasing-§2.B11 | Changed hot paths have a fresh capture | block | block (waived by the owner 2027-01-01: "skip perf". No further reason given.) The holdings tooltip fill changed since the tag (modules/HoldingsTip.lua:439, :529; libs/LibKa0s/TooltipBlockRoles.lua:499, :520, :544). The newest capture, docs/perf-analysis/20261210-121019, is from 2026-12-10 |
 | releasing-§2.B12 | Version named everywhere | owed | after the bump |
-| releasing-§2.B13 | No doc drift outside the README | pass | the docs fafb600b changed (docs/browser.md, docs/module-map.md, docs/smoke-tests.md) were read against the code. One stale count was found and fixed in 3c9f138b: docs/test-cases.md and the README badge missed the three new tests. Everything else was read for the last record and did not change. Three stale comments in locales/enUS.lua are noted below the table |
+| releasing-§2.B13 | No doc drift outside the README | pass | The sync-docs analysis was run over the whole addon again on 2027-01-02. What it found wrong in the live docs is fixed in the commits named below the table. Stale code comments: ruled by the owner 2027-01-02: leave (LibKa0s#193) |
 | releasing-§2.B14 | CurseForge page matches the repo | owed | docs/curseforge.json exists at HEAD; published (LootHistory.toc carries project 1607560). After the bump: `/dev-copilot:wow-update-curseforge-project apply` |
 | releasing-§2.B15 | Test and sim data re-looked at | pass | docs/automated-tests/20270102-005858/ANALYSIS.md, *Preview and simulation data*: Refreshed, by fafb600b. The newest look, docs/test-sim/2026-12-31-3/, has an empty fix list. No P1 row is open |
-| releasing-§2.B16 | README passes wow-readme check | pass | no finding in README.md (227 lines). Since the last record two lines changed, read here: the Tests badge and the test mode sentence, which now names the gold broker's tooltip. The counter was run again (below the table). The Tests badge, 4076, equals the total in docs/test-cases.md |
+| releasing-§2.B16 | README passes wow-readme check | pass | No finding. Its changed lines were read against the code. 227 lines, Usage 1412 words (cap 1500), no sub-section over 300 |
 | releasing-§2.B17 | No open MUST deviation at Medium or above | pass | docs/audits/2026-12-31-3 (standard v2.154.0) has no row above Low |
 | releasing-§2.B18 | The log can explain a bug | pass | docs/debug-coverage/2027-01-02 covers the tree (`holds --step debug` prints `holds`); its 03_FIX_LIST.md says nothing to fix, and its plan is closed |
 | releasing-§2.W1 | Older smoke debt | warn | 8 older checks not cleared (list below) |
@@ -29,6 +29,26 @@ Last release: 2.2.0-release (2026-12-26), 196 commits since. HEAD b536a01c on fe
 | releasing-§2.W5 | Seed lists checked against the current build | pass | `seeds.py status`: retail CURRENT 12.1.7.71586, forever CURRENT 1.60.1.71619 |
 | releasing-§2.W6 | Open MUST deviations graded Low | warn | 2 open in docs/audits/2026-12-31-3. LH-115: one label joins two words with "&" (settings/SchemaGeneral.lua:158). LH-116: it listed four WoW Forever ceilings that are over in tests/perf_budget_scenarios.lua; one is left, `farmSessionsFirstOpen` at 138 calls of 135. The audit does not count it, because the release measures Retail, where it passes |
 | releasing-§2.W7 | Noisy debug output | pass | docs/debug-coverage/2027-01-02/03_FIX_LIST.md lists no row. One normal session writes 96 lines on Retail and 94 on Forever, the steady state 0 |
+
+## What changed since the last record (2027-01-02, at b536a01c)
+
+Only documents. Every row but B1, B4, B13 and B16 is carried, and the facts behind them were read again for this record.
+
+- e5581cb0 Docs: last sync before 2.3.0 (every entry of the minimap button's menu)
+- fae7761a Docs: last sync before 2.3.0 (the README names Tool window scale)
+- 47e732bf Docs: last sync before 2.3.0 (another addon's case list, the gold tooltip in test mode, sources and exports)
+
+## The last docs sync
+
+- e5581cb0 Docs: last sync before 2.3.0 (every entry of the minimap button's menu)
+- fae7761a Docs: last sync before 2.3.0 (the README names Tool window scale)
+- 47e732bf Docs: last sync before 2.3.0 (another addon's case list, the gold tooltip in test mode, sources and exports)
+
+Left by the owner until after 2.3.0, LibKa0s#193: `modules/GoldTab.lua:643-644`, `modules/GoldModel.lua:789`, `locales/enUS.lua:211`, `:216` and `:224`
+
+# The lists of the last record, carried
+
+Where these name a count, a line or a HEAD, they speak of b536a01c.
 
 Verdict: ready (B11 waived by the owner; B12 and B14 owed after the bump)
 

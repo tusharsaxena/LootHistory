@@ -4,7 +4,7 @@
   "date": "2027-01-02",
   "moment": "check",
   "verdict": "ready",
-  "evaluated_head": "b536a01ca8941c7bc15c3c6b2a8bd3e8ff096194",
+  "evaluated_head": "e5581cb0ada0e338375b33e9e4b2ff4500974c2c",
   "standard_version": "2.154.0",
   "libka0s": "v1.152.0",
   "interface": {
@@ -998,7 +998,34 @@
       "answer": "yes",
       "date": "2027-01-01",
       "applied": true
+    },
+    {
+      "id": "DOCS:comments:stale-2027-01-02",
+      "asked_by": "docs",
+      "apply_in": "docs",
+      "kind": "docs",
+      "question": "Leave the code comments that no longer match the code until after 2.3.0?",
+      "evidence": "`modules/GoldTab.lua:643-644`, `modules/GoldModel.lua:789`, `locales/enUS.lua:211`, `:216` and `:224`",
+      "before": "Comments with old counts, names or line numbers; nothing a player sees.",
+      "after": "Corrected after the release, tracked in LibKa0s#193.",
+      "recommendation": "Leave: a code edit, even in a comment, outdates the 2.3.0 battery.",
+      "changes_files": true,
+      "blocks_release": false,
+      "answer": "leave",
+      "date": "2027-01-02",
+      "applied": false
     }
   ],
-  "steps": []
+  "steps": [
+    {
+      "id": "docs",
+      "status": "done",
+      "head": "e5581cb0ada0e338375b33e9e4b2ff4500974c2c",
+      "commits": [
+        "e5581cb0ada0e338375b33e9e4b2ff4500974c2c",
+        "fae7761a8fd80daf4114fa9ccaf97d0f907c3961",
+        "47e732bfd069a51690c9aa2486b5b7c25eab8d42"
+      ]
+    }
+  ]
 }

@@ -1,7 +1,7 @@
 {
   "repo": "/mnt/d/Profile/Users/Tushar/Documents/GIT/LootHistory",
   "addon": "LootHistory",
-  "head": "b536a01ca8941c7bc15c3c6b2a8bd3e8ff096194",
+  "head": "e5581cb0ada0e338375b33e9e4b2ff4500974c2c",
   "roster": {
     "roster": "/mnt/d/Profile/Users/Tushar/Documents/GIT/WowAddonStandards/standards/ADDONS.md",
     "clients": "retail+forever",
@@ -11,7 +11,9 @@
     "current": "feat/2026-12-30-pre-release",
     "default": "master",
     "dirty": [],
-    "record": [],
+    "record": [
+      " M docs/pre-release-checklist/attempt.json"
+    ],
     "upstream": null,
     "ahead": null,
     "behind": null,
@@ -24,7 +26,7 @@
     "date": "2026-12-26",
     "ancestor_of_head": true
   },
-  "commits_since_tag": 181,
+  "commits_since_tag": 185,
   "smoke": {
     "file": "docs/smoke-tests.md",
     "checks": 790,
@@ -2142,6 +2144,30 @@
       }
     ],
     "commits": [
+      {
+        "sha": "e5581cb0ad",
+        "subject": "Docs: last sync before 2.3.0 (every entry of the minimap button's menu)",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "fae7761a8f",
+        "subject": "Docs: last sync before 2.3.0 (the README names Tool window scale)",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "47e732bfd0",
+        "subject": "Docs: last sync before 2.3.0 (another addon's case list, the gold tooltip in test mode, sources and exports)",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "f1895ef4f0",
+        "subject": "Record release checklist 2027-01-02",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
       {
         "sha": "b536a01ca8",
         "subject": "Debug coverage of 2027-01-02: nothing to fix",

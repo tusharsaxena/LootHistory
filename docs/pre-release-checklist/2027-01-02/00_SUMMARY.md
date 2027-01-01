@@ -1,16 +1,16 @@
 # LootHistory: release checklist, 2027-01-02
 
-- Moment: `check`, run by hand after the showcase rebuild and the gold tooltip's test mode
+- Moment: `check`, after the last docs sync before the release
 - Standard: v2.154.0
-- HEAD: b536a01c on feat/2026-12-30-pre-release, clean and level with everything on origin/master
-- Last release: 2.2.0-release (2026-12-26), 196 commits since
+- HEAD: e5581cb0 on feat/2026-12-30-pre-release, clean, holding everything on origin/master
+- Last release: 2.2.0-release (2026-12-26), 200 commits since, merges included
 
 Verdict: ready
 
-The commit gate is green at HEAD on both clients, and the battery and the debug coverage were made again after fafb600b, the gold tooltip's test mode. The owner passed its smoke check, GOLD-23, and approved the new showcase deck on 2027-01-02. No question is open. B11, the in-game capture, blocks on its own evidence; the owner waived it for this release on 2027-01-01.
+Only documents changed since the record of 2027-01-02. The commit gate is green at HEAD, the 2.3.0 battery still covers the tree, and no question is open. B11, the in-game capture, blocks on its own evidence; the owner waived it.
 
-Proposed version: 2.3.0 (minor). It is the owner's own number, from 2026-12-31; the owner confirms it.
+Proposed version: 2.3.0 (minor); the owner confirms it.
 
-Next: releasing-§4, the release itself. `/dev-copilot:wow-release`, on the owner's go-ahead.
+Next: releasing-§4. `/dev-copilot:wow-release`, on the owner's go-ahead.
 
-Blockers: 15 passed / 1 blocking but waived (B11) / 2 owed (B12, B14) / 0 n/a / 0 not evaluated. Warnings raised: 3 (W1, W2, W6).
+Blockers: 15 passed / 1 blocking but waived / 2 owed / 0 n/a / 0 not evaluated. Warnings raised: 3.

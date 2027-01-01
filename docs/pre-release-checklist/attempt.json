@@ -912,6 +912,22 @@
       "answer": "yes",
       "date": "2027-01-01",
       "applied": true
+    },
+    {
+      "id": "DOCS:comments:stale-2027-01-02",
+      "asked_by": "docs",
+      "apply_in": "docs",
+      "kind": "docs",
+      "question": "Leave the code comments that no longer match the code until after 2.3.0?",
+      "evidence": "`modules/GoldTab.lua:643-644`, `modules/GoldModel.lua:789`, `locales/enUS.lua:211`, `:216` and `:224`",
+      "before": "Comments with old counts, names or line numbers; nothing a player sees.",
+      "after": "Corrected after the release, tracked in LibKa0s#193.",
+      "recommendation": "Leave: a code edit, even in a comment, outdates the 2.3.0 battery.",
+      "changes_files": true,
+      "blocks_release": false,
+      "answer": "leave",
+      "date": "2027-01-02",
+      "applied": false
     }
   ],
   "version": {
