@@ -21,14 +21,14 @@ The helper flagged it: "default key(s) removed since the tag with no re-add: far
 - ac4697c6 LH-08: add the Gold tab with its Summary page: minor, reads as something new a player can use
 - 1f81c5c9 LH-04: record gold by source per day and per session, with a one-time backfill: minor, adds default key(s) goldDaily
 
-b7ae5d5f is a fix and sets nothing new. 394ea557, 8c045627 and 1eb2b1ab add settings too, and the helper read them lower; the level does not change. Counts by the helper over 164 commits: 12 minor, 57 none, 95 patch. Every commit with its level is in facts.json.
+b7ae5d5f is a fix and sets nothing new. 394ea557, 8c045627 and 1eb2b1ab add settings too, and the helper read them lower; the level does not change. Counts by the helper over 171 commits: 12 minor, 63 none, 96 patch. Every commit with its level is in facts.json.
 
-No slash command was removed, and `NS.API.v1` did not change.
+5173c466 reads as a patch: it moves and renames pages. `/lh gold history` still opens the gold Timeline. No slash command was removed, and `NS.API.v1` did not change.
 
 ## Draft release notes
 
-The version step's words, except the line on the History tab, which an earlier run of this step today changed for the rename (84fbe8ce) and read again for AI phrasing. Nothing a player sees changed since. The range is 2.2.0-release to HEAD.
+The version step's words, except the line on the window's tabs, which this run rewrote for the three tabs (5173c466) and read again for AI phrasing. The range is 2.2.0-release to HEAD.
 
-- Added a Gold tab: what each character holds, where your gold comes from and goes, and your balance day by day. A broker display can show it too<br>- Farm sessions now start on their own after a few loots, or when you enter a dungeon, raid, delve, battleground or arena. Turn this off under Farm > Auto start<br>- Keep history for now defaults to 90 days, and a stored 30 moves to 90. Gold and saved farm sessions are kept for good, so the Sessions kept per character setting is gone. A shorter time is saved only after you confirm it<br>- The History tab is now called Loot. Loot, farm and gold insights share one Insights tab, with a new chart of when you loot<br>- Added settings for the date and time format, the volume slider that toast and farm sounds follow, and the farm panel's own scale, opacity and Hide in combat
+- Added a Gold tab: what each character holds, where your gold comes from and goes, and your balance day by day. A broker display can show it too<br>- Farm sessions now start on their own after a few loots, or when you enter a dungeon, raid, delve, battleground or arena. Turn this off under Farm > Auto start<br>- Keep history for now defaults to 90 days, and a stored 30 moves to 90. Gold and saved farm sessions are kept for good, so the Sessions kept per character setting is gone. A shorter time is saved only after you confirm it<br>- The History window now has three tabs, Loot, Gold and Farm, each with its own pages and its own Insights. The loot table is the Browser page under Loot, and its Insights has a new chart of when you loot<br>- Added settings for the date and time format, the volume slider that toast and farm sounds follow, and the farm panel's own scale, opacity and Hide in combat
 
 Perf sentence: none. The perf suite ran: 18 scenarios, 93 of 93 budget checks within.

@@ -1,7 +1,7 @@
 {
   "repo": "/mnt/d/Profile/Users/Tushar/Documents/GIT/LootHistory",
   "addon": "LootHistory",
-  "head": "a3a6ef2a636d9b4b6e3e52de985abd539380fc05",
+  "head": "922a7ff91829dca4c3177eedab47e7db5bf4fe33",
   "roster": {
     "roster": "/mnt/d/Profile/Users/Tushar/Documents/GIT/WowAddonStandards/standards/ADDONS.md",
     "clients": "retail+forever",
@@ -24,10 +24,10 @@
     "date": "2026-12-26",
     "ancestor_of_head": true
   },
-  "commits_since_tag": 164,
+  "commits_since_tag": 171,
   "smoke": {
     "file": "docs/smoke-tests.md",
-    "checks": 788,
+    "checks": 789,
     "since_tag": [
       {
         "id": "INSTALL-9",
@@ -507,7 +507,7 @@
       },
       {
         "id": "HIST-81",
-        "line": 1770,
+        "line": 1771,
         "state": "cleared",
         "results": [
           {
@@ -521,7 +521,7 @@
       },
       {
         "id": "HIST-82",
-        "line": 1775,
+        "line": 1776,
         "state": "cleared",
         "results": [
           {
@@ -535,7 +535,7 @@
       },
       {
         "id": "HIST-83",
-        "line": 1779,
+        "line": 1780,
         "state": "cleared",
         "results": [
           {
@@ -549,7 +549,7 @@
       },
       {
         "id": "AC-1",
-        "line": 1792,
+        "line": 1794,
         "state": "cleared",
         "results": [
           {
@@ -563,7 +563,21 @@
       },
       {
         "id": "HIST-84",
-        "line": 1806,
+        "line": 1808,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (the owner's word, 2027-01-01) Superseded by HIST-85 the same day.",
+            "state": "cleared",
+            "date": "2027-01-01"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "HIST-85",
+        "line": 1815,
         "state": "cleared",
         "results": [
           {
@@ -577,26 +591,6 @@
       },
       {
         "id": "INS-26",
-        "line": 1943,
-        "state": "cleared",
-        "results": [
-          {
-            "label": "Retail",
-            "value": "pass (the owner's word, 2027-01-01)",
-            "state": "cleared",
-            "date": "2027-01-01"
-          },
-          {
-            "label": "WoW Forever",
-            "value": "pass (the owner's word, 2027-01-01)",
-            "state": "cleared",
-            "date": "2027-01-01"
-          }
-        ],
-        "why": "new since tag"
-      },
-      {
-        "id": "INS-27",
         "line": 1954,
         "state": "cleared",
         "results": [
@@ -616,8 +610,28 @@
         "why": "new since tag"
       },
       {
+        "id": "INS-27",
+        "line": 1965,
+        "state": "cleared",
+        "results": [
+          {
+            "label": "Retail",
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
+          },
+          {
+            "label": "WoW Forever",
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
         "id": "INS-28",
-        "line": 1964,
+        "line": 1975,
         "state": "cleared",
         "results": [
           {
@@ -637,7 +651,7 @@
       },
       {
         "id": "INS-29",
-        "line": 1972,
+        "line": 1983,
         "state": "cleared",
         "results": [
           {
@@ -651,7 +665,7 @@
       },
       {
         "id": "INS-30",
-        "line": 1978,
+        "line": 1989,
         "state": "cleared",
         "results": [
           {
@@ -665,7 +679,7 @@
       },
       {
         "id": "INS-31",
-        "line": 1983,
+        "line": 1994,
         "state": "cleared",
         "results": [
           {
@@ -679,7 +693,7 @@
       },
       {
         "id": "FILT-2",
-        "line": 2003,
+        "line": 2014,
         "state": "cleared",
         "results": [
           {
@@ -693,7 +707,7 @@
       },
       {
         "id": "FILT-13",
-        "line": 2043,
+        "line": 2054,
         "state": "cleared",
         "results": [
           {
@@ -707,7 +721,7 @@
       },
       {
         "id": "FILT-19",
-        "line": 2069,
+        "line": 2080,
         "state": "cleared",
         "results": [
           {
@@ -721,7 +735,7 @@
       },
       {
         "id": "DIAG-35",
-        "line": 2352,
+        "line": 2363,
         "state": "cleared",
         "results": [
           {
@@ -735,34 +749,6 @@
       },
       {
         "id": "DIAG-36",
-        "line": 2358,
-        "state": "cleared",
-        "results": [
-          {
-            "label": null,
-            "value": "pass (the owner's word, 2027-01-01)",
-            "state": "cleared",
-            "date": "2027-01-01"
-          }
-        ],
-        "why": "new since tag"
-      },
-      {
-        "id": "DIAG-37",
-        "line": 2364,
-        "state": "cleared",
-        "results": [
-          {
-            "label": null,
-            "value": "pass (the owner's word, 2027-01-01)",
-            "state": "cleared",
-            "date": "2027-01-01"
-          }
-        ],
-        "why": "new since tag"
-      },
-      {
-        "id": "DIAG-38",
         "line": 2369,
         "state": "cleared",
         "results": [
@@ -776,7 +762,7 @@
         "why": "new since tag"
       },
       {
-        "id": "DIAG-39",
+        "id": "DIAG-37",
         "line": 2375,
         "state": "cleared",
         "results": [
@@ -790,8 +776,8 @@
         "why": "new since tag"
       },
       {
-        "id": "DIAG-40",
-        "line": 2381,
+        "id": "DIAG-38",
+        "line": 2380,
         "state": "cleared",
         "results": [
           {
@@ -804,7 +790,7 @@
         "why": "new since tag"
       },
       {
-        "id": "DIAG-41",
+        "id": "DIAG-39",
         "line": 2386,
         "state": "cleared",
         "results": [
@@ -818,8 +804,36 @@
         "why": "new since tag"
       },
       {
+        "id": "DIAG-40",
+        "line": 2392,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "DIAG-41",
+        "line": 2397,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
         "id": "DIAG-42",
-        "line": 2390,
+        "line": 2401,
         "state": "cleared",
         "results": [
           {
@@ -833,7 +847,7 @@
       },
       {
         "id": "DIAG-43",
-        "line": 2395,
+        "line": 2406,
         "state": "cleared",
         "results": [
           {
@@ -847,7 +861,7 @@
       },
       {
         "id": "LED-11",
-        "line": 2515,
+        "line": 2526,
         "state": "cleared",
         "results": [
           {
@@ -861,7 +875,7 @@
       },
       {
         "id": "LED-12",
-        "line": 2542,
+        "line": 2553,
         "state": "cleared",
         "results": [
           {
@@ -875,7 +889,7 @@
       },
       {
         "id": "LED-P2-17",
-        "line": 2686,
+        "line": 2697,
         "state": "cleared",
         "results": [
           {
@@ -889,7 +903,7 @@
       },
       {
         "id": "LED-P2-19",
-        "line": 2697,
+        "line": 2708,
         "state": "cleared",
         "results": [
           {
@@ -903,7 +917,7 @@
       },
       {
         "id": "TIP-32",
-        "line": 3053,
+        "line": 3064,
         "state": "cleared",
         "results": [
           {
@@ -917,7 +931,7 @@
       },
       {
         "id": "TIP-33",
-        "line": 3062,
+        "line": 3073,
         "state": "cleared",
         "results": [
           {
@@ -931,7 +945,7 @@
       },
       {
         "id": "TIP-34",
-        "line": 3068,
+        "line": 3079,
         "state": "cleared",
         "results": [
           {
@@ -945,7 +959,7 @@
       },
       {
         "id": "TL-2",
-        "line": 3105,
+        "line": 3116,
         "state": "cleared",
         "results": [
           {
@@ -959,20 +973,6 @@
       },
       {
         "id": "TL-9",
-        "line": 3134,
-        "state": "cleared",
-        "results": [
-          {
-            "label": null,
-            "value": "pass (owner-marked 2026-10-10)",
-            "state": "cleared",
-            "date": "2026-10-10"
-          }
-        ],
-        "why": "id line changed since tag"
-      },
-      {
-        "id": "TL-12",
         "line": 3145,
         "state": "cleared",
         "results": [
@@ -986,8 +986,22 @@
         "why": "id line changed since tag"
       },
       {
+        "id": "TL-12",
+        "line": 3156,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-10-10)",
+            "state": "cleared",
+            "date": "2026-10-10"
+          }
+        ],
+        "why": "id line changed since tag"
+      },
+      {
         "id": "GOLD-1",
-        "line": 3238,
+        "line": 3249,
         "state": "cleared",
         "results": [
           {
@@ -1001,7 +1015,7 @@
       },
       {
         "id": "GOLD-2",
-        "line": 3245,
+        "line": 3256,
         "state": "cleared",
         "results": [
           {
@@ -1015,7 +1029,7 @@
       },
       {
         "id": "GOLD-3",
-        "line": 3251,
+        "line": 3262,
         "state": "cleared",
         "results": [
           {
@@ -1029,34 +1043,6 @@
       },
       {
         "id": "GOLD-4",
-        "line": 3254,
-        "state": "cleared",
-        "results": [
-          {
-            "label": null,
-            "value": "pass (owner-marked 2026-12-29)",
-            "state": "cleared",
-            "date": "2026-12-29"
-          }
-        ],
-        "why": "new since tag"
-      },
-      {
-        "id": "GOLD-5",
-        "line": 3260,
-        "state": "cleared",
-        "results": [
-          {
-            "label": null,
-            "value": "pass (owner-marked 2026-12-29)",
-            "state": "cleared",
-            "date": "2026-12-29"
-          }
-        ],
-        "why": "new since tag"
-      },
-      {
-        "id": "GOLD-6",
         "line": 3265,
         "state": "cleared",
         "results": [
@@ -1070,8 +1056,36 @@
         "why": "new since tag"
       },
       {
+        "id": "GOLD-5",
+        "line": 3271,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-29)",
+            "state": "cleared",
+            "date": "2026-12-29"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "GOLD-6",
+        "line": 3276,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-29)",
+            "state": "cleared",
+            "date": "2026-12-29"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
         "id": "GOLD-7",
-        "line": 3269,
+        "line": 3280,
         "state": "cleared",
         "results": [
           {
@@ -1085,34 +1099,6 @@
       },
       {
         "id": "GOLD-8",
-        "line": 3274,
-        "state": "cleared",
-        "results": [
-          {
-            "label": null,
-            "value": "pass (owner-marked 2026-12-29)",
-            "state": "cleared",
-            "date": "2026-12-29"
-          }
-        ],
-        "why": "new since tag"
-      },
-      {
-        "id": "GOLD-9",
-        "line": 3279,
-        "state": "cleared",
-        "results": [
-          {
-            "label": null,
-            "value": "pass (owner-marked 2026-12-29)",
-            "state": "cleared",
-            "date": "2026-12-29"
-          }
-        ],
-        "why": "new since tag"
-      },
-      {
-        "id": "GOLD-10",
         "line": 3285,
         "state": "cleared",
         "results": [
@@ -1126,8 +1112,36 @@
         "why": "new since tag"
       },
       {
-        "id": "GOLD-11",
+        "id": "GOLD-9",
         "line": 3290,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-29)",
+            "state": "cleared",
+            "date": "2026-12-29"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "GOLD-10",
+        "line": 3296,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-29)",
+            "state": "cleared",
+            "date": "2026-12-29"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "GOLD-11",
+        "line": 3301,
         "state": "cleared",
         "results": [
           {
@@ -1141,7 +1155,7 @@
       },
       {
         "id": "GOLD-12",
-        "line": 3298,
+        "line": 3309,
         "state": "cleared",
         "results": [
           {
@@ -1155,7 +1169,7 @@
       },
       {
         "id": "GOLD-16",
-        "line": 3308,
+        "line": 3319,
         "state": "cleared",
         "results": [
           {
@@ -1169,7 +1183,7 @@
       },
       {
         "id": "GOLD-17",
-        "line": 3313,
+        "line": 3324,
         "state": "cleared",
         "results": [
           {
@@ -1183,34 +1197,6 @@
       },
       {
         "id": "GOLD-18",
-        "line": 3319,
-        "state": "cleared",
-        "results": [
-          {
-            "label": null,
-            "value": "pass (owner, 2026-12-30)",
-            "state": "cleared",
-            "date": "2026-12-30"
-          }
-        ],
-        "why": "new since tag"
-      },
-      {
-        "id": "GOLD-20",
-        "line": 3323,
-        "state": "cleared",
-        "results": [
-          {
-            "label": null,
-            "value": "pass (owner, 2026-12-30)",
-            "state": "cleared",
-            "date": "2026-12-30"
-          }
-        ],
-        "why": "new since tag"
-      },
-      {
-        "id": "GOLD-19",
         "line": 3330,
         "state": "cleared",
         "results": [
@@ -1224,8 +1210,36 @@
         "why": "new since tag"
       },
       {
+        "id": "GOLD-20",
+        "line": 3334,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner, 2026-12-30)",
+            "state": "cleared",
+            "date": "2026-12-30"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "GOLD-19",
+        "line": 3341,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner, 2026-12-30)",
+            "state": "cleared",
+            "date": "2026-12-30"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
         "id": "GOLD-13",
-        "line": 3336,
+        "line": 3347,
         "state": "cleared",
         "results": [
           {
@@ -1239,7 +1253,7 @@
       },
       {
         "id": "GOLD-14",
-        "line": 3342,
+        "line": 3353,
         "state": "cleared",
         "results": [
           {
@@ -1253,7 +1267,7 @@
       },
       {
         "id": "GOLD-15",
-        "line": 3351,
+        "line": 3362,
         "state": "cleared",
         "results": [
           {
@@ -1267,7 +1281,7 @@
       },
       {
         "id": "GOLD-21",
-        "line": 3359,
+        "line": 3370,
         "state": "cleared",
         "results": [
           {
@@ -1281,7 +1295,7 @@
       },
       {
         "id": "GOLD-22",
-        "line": 3366,
+        "line": 3377,
         "state": "cleared",
         "results": [
           {
@@ -1295,7 +1309,7 @@
       },
       {
         "id": "TOAST-44",
-        "line": 3886,
+        "line": 3897,
         "state": "cleared",
         "results": [
           {
@@ -1309,7 +1323,7 @@
       },
       {
         "id": "TOAST-45",
-        "line": 3892,
+        "line": 3903,
         "state": "cleared",
         "results": [
           {
@@ -1323,7 +1337,7 @@
       },
       {
         "id": "FARM-21",
-        "line": 4217,
+        "line": 4228,
         "state": "cleared",
         "results": [
           {
@@ -1337,7 +1351,7 @@
       },
       {
         "id": "FARM-24",
-        "line": 4249,
+        "line": 4260,
         "state": "cleared",
         "results": [
           {
@@ -1351,7 +1365,7 @@
       },
       {
         "id": "FARM-45",
-        "line": 4511,
+        "line": 4522,
         "state": "cleared",
         "results": [
           {
@@ -1365,7 +1379,7 @@
       },
       {
         "id": "FARM-46",
-        "line": 4528,
+        "line": 4539,
         "state": "cleared",
         "results": [
           {
@@ -1379,7 +1393,7 @@
       },
       {
         "id": "FARM-74",
-        "line": 4803,
+        "line": 4814,
         "state": "cleared",
         "results": [
           {
@@ -1393,7 +1407,7 @@
       },
       {
         "id": "FARM-75",
-        "line": 4814,
+        "line": 4825,
         "state": "cleared",
         "results": [
           {
@@ -1407,34 +1421,6 @@
       },
       {
         "id": "FARM-76",
-        "line": 4821,
-        "state": "cleared",
-        "results": [
-          {
-            "label": null,
-            "value": "pass (owner-marked 2026-12-29)",
-            "state": "cleared",
-            "date": "2026-12-29"
-          }
-        ],
-        "why": "new since tag"
-      },
-      {
-        "id": "FARM-77",
-        "line": 4826,
-        "state": "cleared",
-        "results": [
-          {
-            "label": null,
-            "value": "pass (owner-marked 2026-12-29)",
-            "state": "cleared",
-            "date": "2026-12-29"
-          }
-        ],
-        "why": "new since tag"
-      },
-      {
-        "id": "FARM-78",
         "line": 4832,
         "state": "cleared",
         "results": [
@@ -1448,7 +1434,7 @@
         "why": "new since tag"
       },
       {
-        "id": "FARM-79",
+        "id": "FARM-77",
         "line": 4837,
         "state": "cleared",
         "results": [
@@ -1462,8 +1448,36 @@
         "why": "new since tag"
       },
       {
+        "id": "FARM-78",
+        "line": 4843,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-29)",
+            "state": "cleared",
+            "date": "2026-12-29"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "FARM-79",
+        "line": 4848,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-29)",
+            "state": "cleared",
+            "date": "2026-12-29"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
         "id": "FARM-80",
-        "line": 4842,
+        "line": 4853,
         "state": "cleared",
         "results": [
           {
@@ -1477,7 +1491,7 @@
       },
       {
         "id": "FARM-81",
-        "line": 4852,
+        "line": 4863,
         "state": "cleared",
         "results": [
           {
@@ -1491,34 +1505,6 @@
       },
       {
         "id": "FARM-82",
-        "line": 4857,
-        "state": "cleared",
-        "results": [
-          {
-            "label": null,
-            "value": "pass (owner-marked 2026-12-29)",
-            "state": "cleared",
-            "date": "2026-12-29"
-          }
-        ],
-        "why": "new since tag"
-      },
-      {
-        "id": "FARM-83",
-        "line": 4862,
-        "state": "cleared",
-        "results": [
-          {
-            "label": null,
-            "value": "pass (owner-marked 2026-12-29)",
-            "state": "cleared",
-            "date": "2026-12-29"
-          }
-        ],
-        "why": "new since tag"
-      },
-      {
-        "id": "FARM-84",
         "line": 4868,
         "state": "cleared",
         "results": [
@@ -1532,7 +1518,7 @@
         "why": "new since tag"
       },
       {
-        "id": "FARM-85",
+        "id": "FARM-83",
         "line": 4873,
         "state": "cleared",
         "results": [
@@ -1546,8 +1532,36 @@
         "why": "new since tag"
       },
       {
+        "id": "FARM-84",
+        "line": 4879,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-29)",
+            "state": "cleared",
+            "date": "2026-12-29"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "FARM-85",
+        "line": 4884,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-29)",
+            "state": "cleared",
+            "date": "2026-12-29"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
         "id": "FARM-86",
-        "line": 4880,
+        "line": 4891,
         "state": "cleared",
         "results": [
           {
@@ -1561,7 +1575,7 @@
       },
       {
         "id": "FARM-87",
-        "line": 4885,
+        "line": 4896,
         "state": "cleared",
         "results": [
           {
@@ -1575,7 +1589,7 @@
       },
       {
         "id": "FARM-88",
-        "line": 4892,
+        "line": 4903,
         "state": "cleared",
         "results": [
           {
@@ -1589,7 +1603,7 @@
       },
       {
         "id": "FARM-89",
-        "line": 4898,
+        "line": 4909,
         "state": "cleared",
         "results": [
           {
@@ -1603,7 +1617,7 @@
       },
       {
         "id": "FARM-90",
-        "line": 4901,
+        "line": 4912,
         "state": "cleared",
         "results": [
           {
@@ -1617,7 +1631,7 @@
       },
       {
         "id": "FARM-91",
-        "line": 4909,
+        "line": 4920,
         "state": "cleared",
         "results": [
           {
@@ -1631,7 +1645,7 @@
       },
       {
         "id": "FARM-92",
-        "line": 4916,
+        "line": 4927,
         "state": "cleared",
         "results": [
           {
@@ -1645,7 +1659,7 @@
       },
       {
         "id": "SIM-22",
-        "line": 5126,
+        "line": 5137,
         "state": "cleared",
         "results": [
           {
@@ -1659,7 +1673,7 @@
       },
       {
         "id": "SIM-23",
-        "line": 5131,
+        "line": 5142,
         "state": "cleared",
         "results": [
           {
@@ -1673,7 +1687,7 @@
       },
       {
         "id": "SIM-24",
-        "line": 5139,
+        "line": 5150,
         "state": "cleared",
         "results": [
           {
@@ -1687,7 +1701,7 @@
       },
       {
         "id": "SIM-25",
-        "line": 5146,
+        "line": 5157,
         "state": "cleared",
         "results": [
           {
@@ -1701,7 +1715,7 @@
       },
       {
         "id": "SIM-26",
-        "line": 5151,
+        "line": 5162,
         "state": "cleared",
         "results": [
           {
@@ -1715,7 +1729,7 @@
       },
       {
         "id": "SKIN-19",
-        "line": 5292,
+        "line": 5303,
         "state": "cleared",
         "results": [
           {
@@ -1729,7 +1743,7 @@
       },
       {
         "id": "ICON-3",
-        "line": 5562,
+        "line": 5573,
         "state": "cleared",
         "results": [
           {
@@ -1743,7 +1757,7 @@
       },
       {
         "id": "ICON-4",
-        "line": 5566,
+        "line": 5577,
         "state": "cleared",
         "results": [
           {
@@ -1757,7 +1771,7 @@
       },
       {
         "id": "SKIN-47",
-        "line": 5589,
+        "line": 5600,
         "state": "cleared",
         "results": [
           {
@@ -1771,7 +1785,7 @@
       },
       {
         "id": "SKIN-56",
-        "line": 5608,
+        "line": 5619,
         "state": "cleared",
         "results": [
           {
@@ -1791,7 +1805,7 @@
       },
       {
         "id": "SEEDS-LH-2",
-        "line": 5731,
+        "line": 5742,
         "state": "cleared",
         "results": [
           {
@@ -1805,7 +1819,7 @@
       },
       {
         "id": "FOREVER-3",
-        "line": 5757,
+        "line": 5768,
         "state": "cleared",
         "results": [
           {
@@ -1819,7 +1833,7 @@
       },
       {
         "id": "FOREVER-5",
-        "line": 5761,
+        "line": 5772,
         "state": "cleared",
         "results": [
           {
@@ -1833,7 +1847,7 @@
       },
       {
         "id": "FOREVER-7",
-        "line": 5765,
+        "line": 5776,
         "state": "cleared",
         "results": [
           {
@@ -1847,62 +1861,6 @@
       },
       {
         "id": "FOREVER-8",
-        "line": 5767,
-        "state": "cleared",
-        "results": [
-          {
-            "label": null,
-            "value": "PASS (owner, 2026-11-24)",
-            "state": "cleared",
-            "date": "2026-11-24"
-          }
-        ],
-        "why": "id line changed since tag"
-      },
-      {
-        "id": "FOREVER-9",
-        "line": 5769,
-        "state": "cleared",
-        "results": [
-          {
-            "label": null,
-            "value": "PASS (owner, 2026-11-24)",
-            "state": "cleared",
-            "date": "2026-11-24"
-          }
-        ],
-        "why": "id line changed since tag"
-      },
-      {
-        "id": "FOREVER-10",
-        "line": 5771,
-        "state": "cleared",
-        "results": [
-          {
-            "label": null,
-            "value": "PASS (owner, 2026-11-24)",
-            "state": "cleared",
-            "date": "2026-11-24"
-          }
-        ],
-        "why": "id line changed since tag"
-      },
-      {
-        "id": "FOREVER-11",
-        "line": 5773,
-        "state": "cleared",
-        "results": [
-          {
-            "label": null,
-            "value": "PASS (owner, 2026-11-24)",
-            "state": "cleared",
-            "date": "2026-11-24"
-          }
-        ],
-        "why": "id line changed since tag"
-      },
-      {
-        "id": "FOREVER-13",
         "line": 5778,
         "state": "cleared",
         "results": [
@@ -1916,8 +1874,64 @@
         "why": "id line changed since tag"
       },
       {
+        "id": "FOREVER-9",
+        "line": 5780,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "PASS (owner, 2026-11-24)",
+            "state": "cleared",
+            "date": "2026-11-24"
+          }
+        ],
+        "why": "id line changed since tag"
+      },
+      {
+        "id": "FOREVER-10",
+        "line": 5782,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "PASS (owner, 2026-11-24)",
+            "state": "cleared",
+            "date": "2026-11-24"
+          }
+        ],
+        "why": "id line changed since tag"
+      },
+      {
+        "id": "FOREVER-11",
+        "line": 5784,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "PASS (owner, 2026-11-24)",
+            "state": "cleared",
+            "date": "2026-11-24"
+          }
+        ],
+        "why": "id line changed since tag"
+      },
+      {
+        "id": "FOREVER-13",
+        "line": 5789,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "PASS (owner, 2026-11-24)",
+            "state": "cleared",
+            "date": "2026-11-24"
+          }
+        ],
+        "why": "id line changed since tag"
+      },
+      {
         "id": "FOREVER-15",
-        "line": 5786,
+        "line": 5797,
         "state": "cleared",
         "results": [
           {
@@ -1931,7 +1945,7 @@
       },
       {
         "id": "FOREVER-16",
-        "line": 5788,
+        "line": 5799,
         "state": "cleared",
         "results": [
           {
@@ -1945,7 +1959,7 @@
       },
       {
         "id": "FOREVER-23",
-        "line": 5856,
+        "line": 5867,
         "state": "cleared",
         "results": [
           {
@@ -2114,6 +2128,48 @@
       }
     ],
     "commits": [
+      {
+        "sha": "922a7ff918",
+        "subject": "Docs: the link to Gold: Insights",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "624bb1387d",
+        "subject": "Record automated tests 20270101-225817 for 2.3.0",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "6db8ff47a8",
+        "subject": "Docs: what the three tabs left behind",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "458d3e3a36",
+        "subject": "Debug coverage of 2027-01-01, second run: nothing to fix",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "e1dd77b871",
+        "subject": "HIST-85: the owner's pass on the three tabs",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "5173c4668b",
+        "subject": "Three tabs, Loot, Gold and Farm, each with its pages",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "37de40c74d",
+        "subject": "Record release checklist 2027-01-01",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
       {
         "sha": "a3a6ef2a63",
         "subject": "Debug coverage of 2027-01-01: nothing to fix",

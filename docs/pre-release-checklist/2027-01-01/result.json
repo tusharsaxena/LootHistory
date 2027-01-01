@@ -4,7 +4,7 @@
   "date": "2027-01-01",
   "moment": "check",
   "verdict": "ready",
-  "evaluated_head": "a3a6ef2a636d9b4b6e3e52de985abd539380fc05",
+  "evaluated_head": "922a7ff91829dca4c3177eedab47e7db5bf4fe33",
   "standard_version": "2.154.0",
   "libka0s": "v1.152.0",
   "interface": {
@@ -58,12 +58,12 @@
       "ac4697c6 LH-08: add the Gold tab with its Summary page",
       "1f81c5c9 LH-04: record gold by source per day and per session, with a one-time backfill"
     ],
-    "notes": "- Added a Gold tab: what each character holds, where your gold comes from and goes, and your balance day by day. A broker display can show it too<br>- Farm sessions now start on their own after a few loots, or when you enter a dungeon, raid, delve, battleground or arena. Turn this off under Farm > Auto start<br>- Keep history for now defaults to 90 days, and a stored 30 moves to 90. Gold and saved farm sessions are kept for good, so the Sessions kept per character setting is gone. A shorter time is saved only after you confirm it<br>- The History tab is now called Loot. Loot, farm and gold insights share one Insights tab, with a new chart of when you loot<br>- Added settings for the date and time format, the volume slider that toast and farm sounds follow, and the farm panel's own scale, opacity and Hide in combat",
+    "notes": "- Added a Gold tab: what each character holds, where your gold comes from and goes, and your balance day by day. A broker display can show it too<br>- Farm sessions now start on their own after a few loots, or when you enter a dungeon, raid, delve, battleground or arena. Turn this off under Farm > Auto start<br>- Keep history for now defaults to 90 days, and a stored 30 moves to 90. Gold and saved farm sessions are kept for good, so the Sessions kept per character setting is gone. A shorter time is saved only after you confirm it<br>- The History window now has three tabs, Loot, Gold and Farm, each with its own pages and its own Insights. The loot table is the Browser page under Loot, and its Insights has a new chart of when you loot<br>- Added settings for the date and time format, the volume slider that toast and farm sounds follow, and the farm panel's own scale, opacity and Hide in combat",
     "perf_note": null
   },
   "battery": {
-    "bundle": "docs/automated-tests/20270101-200949",
-    "sha": "16949f50f9f30b099883a08837949f28475de209",
+    "bundle": "docs/automated-tests/20270101-225817",
+    "sha": "6db8ff47a8b2a6dfd16e76388f767ccc5d4a4acd",
     "release": "2.3.0"
   },
   "closed_deviations": [
@@ -1004,9 +1004,17 @@
     {
       "id": "debug",
       "status": "done",
-      "head": "a3a6ef2a636d9b4b6e3e52de985abd539380fc05",
+      "head": "458d3e3a36ea433fadadc4ea79cbe7ef0fab5cc3",
       "commits": [
-        "a3a6ef2a636d9b4b6e3e52de985abd539380fc05"
+        "458d3e3a36ea433fadadc4ea79cbe7ef0fab5cc3"
+      ]
+    },
+    {
+      "id": "tests",
+      "status": "done",
+      "head": "624bb1387d0eb7a9f060733acada2e1e915e1932",
+      "commits": [
+        "624bb1387d0eb7a9f060733acada2e1e915e1932"
       ]
     }
   ]
