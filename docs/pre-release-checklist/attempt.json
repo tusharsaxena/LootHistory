@@ -909,9 +909,9 @@
       "recommendation": "Leave them out of this release and correct them with the next code change. Changing these files means recording a new test battery, and neither comment affects the addon.",
       "changes_files": true,
       "blocks_release": false,
-      "answer": null,
-      "date": null,
-      "applied": false
+      "answer": "yes",
+      "date": "2027-01-01",
+      "applied": true
     }
   ],
   "version": {
@@ -919,6 +919,13 @@
     "by": "owner",
     "date": "2026-12-31"
   },
-  "waivers": [],
+  "waivers": [
+    {
+      "id": "B11",
+      "by": "owner",
+      "date": "2027-01-01",
+      "reason": "Owner, 2027-01-01: \"skip perf\". No further reason given."
+    }
+  ],
   "interface": null
 }
