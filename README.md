@@ -8,7 +8,7 @@
 [![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)](https://github.com/tusharsaxena/WowAddonStandards)
 [![Tests](https://img.shields.io/badge/Tests-4076%2F4076_passing-green)](docs/automated-tests/RESULTS.md)
 
-![Loot History: Every item you loot, and where it came from](https://media.forgecdn.net/attachments/2505/236/loothistory-showcase-webp.webp)
+![Loot History: Every item you loot, and where it came from](https://media.forgecdn.net/attachments/2583/768/loothistory-showcase-webp.webp)
 
 Loot History is a passive loot tracker for World of Warcraft. It records every item you pick up and works out where it came from: a kill, a chest, the mailbox, the auction house. Open its window to read back your loot, or its **Insights** page to see it broken down by source, value and quality. A **Gold** tab keeps count of what all your characters hold, earn and spend. As you play, toasts pop up for what you just gained, and farm mode times a farming run and tells you what it earned per hour.
 
@@ -39,39 +39,59 @@ Supports Retail and WoW Forever.
 
 **_Every item, every source_**
 
-![Every item, every source](https://media.forgecdn.net/attachments/2505/237/loothistory-showcase-01-jpg.jpg)
+![Every item, every source](https://media.forgecdn.net/attachments/2583/769/loothistory-showcase-01-jpg.jpg)
 
 **_Your loot, broken down_**
 
-![Your loot, broken down](https://media.forgecdn.net/attachments/2505/238/loothistory-showcase-02-jpg.jpg)
+![Your loot, broken down](https://media.forgecdn.net/attachments/2583/770/loothistory-showcase-02-jpg.jpg)
 
 **_Chart anything over time_**
 
-![Chart anything over time](https://media.forgecdn.net/attachments/2505/239/loothistory-showcase-03-jpg.jpg)
+![Chart anything over time](https://media.forgecdn.net/attachments/2583/771/loothistory-showcase-03-jpg.jpg)
 
 **_Every gain, as it lands_**
 
-![Every gain, as it lands](https://media.forgecdn.net/attachments/2505/240/loothistory-showcase-04-jpg.jpg)
-
-**_What your farm earns per hour_**
-
-![What your farm earns per hour](https://media.forgecdn.net/attachments/2505/241/loothistory-showcase-05-jpg.jpg)
-
-**_Every run, compared_**
-
-![Every run, compared](https://media.forgecdn.net/attachments/2505/242/loothistory-showcase-06-jpg.jpg)
+![Every gain, as it lands](https://media.forgecdn.net/attachments/2583/772/loothistory-showcase-04-jpg.jpg)
 
 **_All you own, in one list_**
 
-![All you own, in one list](https://media.forgecdn.net/attachments/2505/243/loothistory-showcase-07-jpg.jpg)
+![All you own, in one list](https://media.forgecdn.net/attachments/2583/773/loothistory-showcase-05-jpg.jpg)
+
+**_Who has it, and where_**
+
+![Who has it, and where](https://media.forgecdn.net/attachments/2583/774/loothistory-showcase-06-jpg.jpg)
+
+**_All your gold, by character_**
+
+![All your gold, by character](https://media.forgecdn.net/attachments/2583/775/loothistory-showcase-07-jpg.jpg)
+
+**_Where your gold comes and goes_**
+
+![Where your gold comes and goes](https://media.forgecdn.net/attachments/2583/776/loothistory-showcase-08-jpg.jpg)
+
+**_How you make your gold_**
+
+![How you make your gold](https://media.forgecdn.net/attachments/2583/777/loothistory-showcase-09-jpg.jpg)
+
+**_Your gold, one hover away_**
+
+![Your gold, one hover away](https://media.forgecdn.net/attachments/2583/778/loothistory-showcase-10-jpg.jpg)
+
+**_What your farm earns per hour_**
+
+![What your farm earns per hour](https://media.forgecdn.net/attachments/2583/779/loothistory-showcase-11-jpg.jpg)
+
+**_Every run, compared_**
+
+![Every run, compared](https://media.forgecdn.net/attachments/2583/780/loothistory-showcase-12-jpg.jpg)
 
 **_Where farming pays best_**
 
-![Where farming pays best](https://media.forgecdn.net/attachments/2505/244/loothistory-showcase-08-jpg.jpg)
+![Where farming pays best](https://media.forgecdn.net/attachments/2583/781/loothistory-showcase-13-jpg.jpg)
 
 **_Nine skins, one click_**
 
-![Nine skins, one click](https://media.forgecdn.net/attachments/2505/245/loothistory-showcase-09-jpg.jpg)
+![Nine skins, one click](https://media.forgecdn.net/attachments/2583/782/loothistory-showcase-14-jpg.jpg)
 
 ## Usage
 
