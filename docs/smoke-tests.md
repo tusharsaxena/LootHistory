@@ -550,7 +550,7 @@ Fail: no default, the default twice, or a Lua error. Result: pass (owner-marked 
 **PANEL-35. Tool window scale names this addon's windows (R2-LH, LibKa0s#179).** Client: both. `/lh config` → General →
 **Window** → hover **Tool window scale**. **Expected:** "Scales this addon's debug console, copy, export, simulator,
 performance, icon and skin picker windows. Separate from Master scale.", then its default, 1. **Fail:** another window, one
-of the seven missing, or no line on Master scale. Result:
+of the seven missing, or no line on Master scale. Result: pass (the owner's word, 2027-01-01)
 
 **PANEL-36. What the two keep-for settings say.** Client: both. General > **History**, hover **Keep history for** →
 it drops loot records older than this and clears the Log and Kills detail of older farm sessions, gold and farm
@@ -562,7 +562,7 @@ balances, gold is always kept. On **Farm > General** there is no **Sessions kept
 window, group by **Day**, then `/lh config` → General → **Interface** → **Date format**: pick each entry. **Expected:** the
 Date cells and the day headings change at once, and so do the Gold and Farm tabs' full dates. Set **Time format** to
 12-hour → the Time cells read like 03:04 PM on one line. Export the Loot tab → the file still says 11-Jul-2026 and
-15:04. Set both back. **Fail:** a heading in the old form, a Time cell on two lines or cut, or an export that moved. Result:
+15:04. Set both back. **Fail:** a heading in the old form, a Time cell on two lines or cut, or an export that moved. Result: pass (the owner's word, 2027-01-01)
 
 **PANEL-38. The General page's words (settings review 2026-12-31).** Client: both. `/lh config` → General. Hover every
 control on **Capture**, **AH price**, **Interface** and **History**, and three of the source boxes. **Expected:** each
@@ -570,7 +570,7 @@ tooltip says what the control does, then *Default: <value>.*, then what it needs
 says *Default: on.* on WoW Forever and *Default: off.* on Retail. **Interface** reads *Row height (px)* and *Maximum
 Timeline lines*. On **Capture** untick **Track holdings and losses** → **Record gold** grays and keeps its tick; tick it
 again → it is live. **Fail:** a label cut or on two lines, a tooltip with no default or a wrong one, or Record gold live
-while the ledger is off. Result:
+while the ledger is off. Result: pass (the owner's word, 2027-01-01)
 
 ## Profiles
 
@@ -770,7 +770,7 @@ part left on after combat, or a start in combat. Result: owner reported pass (20
 then `/lh probe status` → the console's status line says `probe: stopped, N entries`. Loot something and
 run it again → the same N. `/lh probe start` → one line naming `/lh enable`, and the status still says
 stopped. `/lh enable`, then `/lh probe status` → still stopped, the same N; `/lh probe clear` empties it.
-Fail: a count that grows while disabled, a probe that starts while disabled or comes back by itself. Result:
+Fail: a count that grows while disabled, a probe that starts while disabled or comes back by itself. Result: pass (the owner's word, 2027-01-01)
 
 **TM-1. Test mode fills Holdings and Timeline too.** `/lh test`, open **Holdings** → sample things
 held by four sample characters and the Warband (expand one to see the holders; the Character list
@@ -860,7 +860,7 @@ your own figures are back. The broker showed your real gold all along. Result: p
 Forever Duskwood), with no star. Open its **Details** → **Kills** and **Log** read *Cleared with old history (Keep
 history for). The session's totals are kept.*; Items, Money, Currencies and Activity are filled, and the total at
 the top reads 300 gold. **Insights: Farm** → its trend has one more column, on the left. Fail: *This session was
-saved before kills were recorded* on it, an empty Items tab, or a Lua error. Result:
+saved before kills were recorded* on it, an empty Items tab, or a Lua error. Result: pass (the owner's word, 2027-01-01)
 
 **TM-9. The newest settings in test mode (test-sim 2026-12-31-2 TS-3).** Client: both, run on each. `/lh test`.
 `/lh config` → **Tooltip** → General → set **Maximum characters (0 = no limit)** to 1 → the sample tooltip drops the
@@ -869,7 +869,7 @@ second character for a "+1 more" line, and its **Total** does not move. General 
 follow. **Farm** → General → **Farm panel scale** and **Farm panel opacity** → the sample panel follows each. Tick
 **Hide in combat** there, close the farm panel, turn test mode off and on, then pull something → test mode ends and the
 panel goes; after the fight it stays closed. Set all of it back. **Fail:** a sample that ignores a setting, an empty farm
-panel after the fight, or a Lua error. Result:
+panel after the fight, or a Lua error. Result: pass (the owner's word, 2027-01-01)
 
 ## Combat
 
@@ -1779,7 +1779,7 @@ follows Tool window scale only. Result: pass (owner-marked 2026-12-29)
 **HIST-83. Insights is the last tab.** Client: both. `/lh show`. **Expected:** the tabs read Loot, Timeline,
 Holdings, Gold, Farm, Insights. Click each: the underline and the page follow the tab. Narrow the window to its
 minimum: no label is cut off or overlaps. This replaces the order HIST-80 names.
-Result:
+Result: pass (the owner's word, 2027-01-01)
 
 **FB-1. The filter bar fills the window (P6).** `/lh show`, drag the grip down to the minimum width
 → both filter rows end the same distance in from the right border as they start from the left
@@ -1808,7 +1808,7 @@ old build, update, then `/lh show`. **Expected:** the tabs read Loot, Timeline, 
 Insights: Loot, Farm, Gold. The saved view and its filters are as you left them. **Save** says "Loot view saved as
 default."; **Export** opens **Export Loot**, and **Export Insights: Loot** from Insights. **Gold** still has its own
 **History** page, and the window and its settings are still the History window. **Fail:** a tab still called History
-outside Gold, a saved view that is gone, or a label that does not fit its button. Result:
+outside Gold, a saved view that is gone, or a label that does not fit its button. Result: pass (the owner's word, 2027-01-01)
 
 ## Insights
 
@@ -1948,8 +1948,8 @@ size they were. Narrow the window to its minimum → a long value (value, riches
 busiest day) shrinks to fit and stays centered under its label, never touching it. Switch skins with
 the tab open → the boxes, labels and figures follow with no reload. Fail: a gold figure, a figure over
 its label, the two overlapping, or a card that keeps the old skin.
-Result (Retail):
-Result (WoW Forever):
+Result (Retail): pass (the owner's word, 2027-01-01)
+Result (WoW Forever): pass (the owner's word, 2027-01-01)
 
 **INS-27. Insights opened in combat says why it waits.** Client: both, run on each. With several thousand
 rows of history, `/reload`, start a fight and open **Insights: Loot** in it → under the empty cards one
@@ -1958,16 +1958,16 @@ still that line alone. End the fight → the totals come within a second or two.
 tab out of combat and pull at once → the same line if the read was still going, and the totals after.
 Change a filter during a fight → the old figures go and the line shows. Fail: "Reading 0 of ..." standing
 still, "No loot in this range." while it waits, two lines over each other, or totals that never come.
-Result (Retail):
-Result (WoW Forever):
+Result (Retail): pass (the owner's word, 2027-01-01)
+Result (WoW Forever): pass (the owner's word, 2027-01-01)
 
 **INS-28. The bars reach close to their names and numbers (LibKa0s v1.145.0).** Client: both, run on each.
 Open **Insights: Loot** with loot recorded (or test mode) → in every section the bars start a small gap
 after the longest name and end a small gap before the numbers, all bars of a section start and end level, and
 a legend stands under its section's bars. Change the skin → the same at once. Fail: a wide empty strip beside
 the numbers, text over a bar, or a name newly cut with "…".
-Result (Retail):
-Result (WoW Forever):
+Result (Retail): pass (the owner's word, 2027-01-01)
+Result (WoW Forever): pass (the owner's word, 2027-01-01)
 
 **INS-29. When you loot (LH-12, LibKa0s#169).** Client: both. **Insights > Loot**, scroll to **When you loot**, right
 after **Loot By Weekday**. **Expected:** seven rows, Monday to Sunday, and 24 columns; empty hours look like an empty
@@ -1985,7 +1985,7 @@ with a lot of vendor value (or `/lh test`), then read **Value By Source**, its *
 By Character**; then **Insights > Gold** on All time. **Expected:** every amount shows its gold, silver and copper with
 their coins on one line, also past 10,000 gold; the bars start and end level, and the legend stands under them. The
 count charts (Loot By Source, By Quality) look as before. Repeat at the window's smallest size. **Fail:** an amount cut
-with "…", wrapped, or drawn over a bar. Result:
+with "…", wrapped, or drawn over a bar. Result: pass (the owner's word, 2027-01-01)
 
 ## Filter lists
 
@@ -2353,49 +2353,49 @@ Result: pass (owner-marked 2026-12-16)
 mail another player sent and one from auction house mail → two `[Mail] mail-take` lines: the player's one
 ends `sender=<name> -> MAIL` with no subject, the auction house one carries `subject=<text> -> AH`.
 Fail: the words another player wrote anywhere in the console.
-Result:
+Result: pass (the owner's word, 2027-01-01)
 
 **DIAG-36. The scan line says what it wrote and what it refused (DC-3).** Client: both. `/lh debug on`,
 **Record gold** off, then sell an item to a vendor → one `[Holdings] flush: 1 holder(s) changed; rows: OUT
 <item id> x1 SELL; refused: gold +<copper> (recordGold off)` line. Turn the setting on again, sell another → the gold
 is named under `rows:`. Stand still for a minute → no more `[Holdings]` lines.
-Result:
+Result: pass (the owner's word, 2027-01-01)
 
 **DIAG-37. Forget this character leaves a line (DC-4).** Client: both. `/lh debug on`, History window →
 Holdings → right-click an old character → **Forget this character** and confirm → one `[Data] forgot
 <name>: holdings yes, <n> day cells` line. Fail: no line, or a character name you did not pick.
-Result:
+Result: pass (the owner's word, 2027-01-01)
 
 **DIAG-38. A wait names what it waits for (DC-6).** Client: both. `/lh debug on`, start a fight and loot or
 use an item in it, end the fight → `[Holdings] scan held: combat` once during the fight and `held scan ran after
 <n> s (combat)` once after it. Pull several more times without gaining anything → no line per pull. `/reload`
 in a fight with logging turned on at once → each `held: combat` line has its closing line after the fight.
-Result:
+Result: pass (the owner's word, 2027-01-01)
 
 **DIAG-39. An empty page says why (DC-5, DC-12).** Client: both. `/lh debug on`, open the History window and step
 through Timeline, Holdings, the three Gold pages, Insights: Gold and Farm → one `[UI]` summary each, such as `gold
 history: 12 days, period month, character all`. Resize the window over Holdings → no more lines. Turn **Record gold**
 off and open Gold again → `gold summary: empty (gold recording off)`.
-Result:
+Result: pass (the owner's word, 2027-01-01)
 
 **DIAG-40. The filters are named (DC-9).** Client: both. With logging on, pick a source and type a search on the Loot tab →
 the `[Table]` line ends `filters=search,source`. `/lh diagnostics` → `browser: tab Loot, range …, filters search set,
 source=…`. Fail: the text you typed anywhere in the console.
-Result:
+Result: pass (the owner's word, 2027-01-01)
 
 **DIAG-41. A list setting shows its value (DC-7).** Client: both. With logging on, Settings → General → **Capture** → **Record data from** →
 untick a source → `[Set] settings.excludedSources = {MAIL}` with the source you picked. Fail: `table: 0x…`.
-Result:
+Result: pass (the owner's word, 2027-01-01)
 
 **DIAG-42. The pickers and the missing toast (DC-10, DC-11).** Client: both. With logging on, `/lh skin`, then close it →
 `[UI] skin picker shown (by command)` and `skin picker closed`. Raise the Loot toasts' minimum quality to Epic and
 loot a common item → `[Feed] no toast for ITEM <id>: loot quality`, plus each other type that is on with its reason.
-Result:
+Result: pass (the owner's word, 2027-01-01)
 
 **DIAG-43. The report's ledger and toast sections (DC-8).** Client: both. `/lh diagnostics` → `ledger: on, gold on, scan
 waiting=…; <n> holders, <n> partial`, `toasts: <n> of 3 types on (…)`, `history: by kind`, `history: by direction`, and
 each `tail:` row names its kind, direction and holder.
-Result:
+Result: pass (the owner's word, 2027-01-01)
 
 ## Ledger and holdings
 
@@ -3063,7 +3063,7 @@ Result: owner reported pass (2026-12-28)
 characters hold, `/lh config` → **Tooltip** → General → set **Maximum characters (0 = no limit)** to 2 and hover it →
 two characters, this one among them if it holds any, then "+2 more", and the same **Total** as before. The Warband line
 still shows on Retail. Set it back to 0 → everyone again. **Fail:** this character missing, a smaller Total, or a wrong
-count left out. Result:
+count left out. Result: pass (the owner's word, 2027-01-01)
 
 **TIP-34. The Tooltip page's words (settings review 2026-12-31).** Client: both. `/lh config` → Tooltip. Hover every
 control on **General**, then **Icon size (px)**, **Layout** and **Show the age of old counts** on **Containers**.
@@ -3071,7 +3071,7 @@ control on **General**, then **Icon size (px)**, **Layout** and **Show the age o
 **Show holdings in tooltips** and has **Show the Warband** (WoW Forever: **Show the Account**), **Show a Total only for 2
 or more holders** and **Show the separator line**. On General → **Capture** untick **Track holdings and losses** → every
 Tooltip row grays, the container rows too, and no block draws; tick it again → they are live. **Fail:** a label cut or on
-two lines, a tooltip with no default or a wrong one, or a live row while the ledger is off. Result:
+two lines, a tooltip with no default or a wrong one, or a live row while the ledger is off. Result: pass (the owner's word, 2027-01-01)
 
 **API-1. The API answers what the tooltip shows.** Client: both. Hover an item this character holds
 and note its total, then `/dump LootHistory.API.v1.ItemCount(<itemID>)` → the same total, and a
@@ -3293,7 +3293,7 @@ session's change (a fat green up arrow or a fat red down arrow, no `+` or `-`); 
 character** or **This character and session** keeps it. **Account total** picked before this update was the default then
 and was never saved, so it shows the new default until it is picked once more; that pick then survives a `/reload`. With gold gained this session, `/reload`: the session's change is back a few seconds later.
 Left-click opens Gold: Summary, right-click opens the Gold settings page (GOLD-14). Disable the addon: it reads
-Off and a click says how to enable it. Result:
+Off and a click says how to enable it. Result: pass (the owner's word, 2027-01-01)
 
 **GOLD-12. Its hover window.** Client: both, on an EllesmereUI data bar and, if installed, another broker display. Hover
 it. **Expected:** a window in your Ka0s skin, above the bar or below it when the bar is at the top:
@@ -3303,12 +3303,12 @@ in the mail between your characters has a line of its own. **Gold, last 30 days*
 your record began) to **Today**, with no axis numbers and nothing drawn outside its box. **Change, everyone**:
 eight periods with a bar and a fat green up or fat red down arrow, a dash for no change. Move off the bar: it closes. Move
 fast between two bar items: no window stays behind. Hovering does not stutter. Switch the skin and hover again: the colors
-follow. **Fail:** two tooltips at once, text over a bar, cut-off amounts, a stray line outside the chart, or a green square. Result:
+follow. **Fail:** two tooltips at once, text over a bar, cut-off amounts, a stray line outside the chart, or a green square. Result: pass (the owner's word, 2027-01-01)
 
 **GOLD-16. The Warband bank in the hover window.** Client: Retail. Hover the gold broker, then move some gold into the
 Warband bank and hover again. **Expected:** **Warband bank** has its own bar after your characters, and that gold is in the
 total. After the move its bar is longer and yours shorter, the total and the line's right end stay the same, and **Change,
-everyone** does not count the move. On WoW Forever there is no such line. Result:
+everyone** does not count the move. On WoW Forever there is no such line. Result: pass (the owner's word, 2027-01-01)
 
 **GOLD-17. Gold's All time outlives the history.** Client: both. Note **Gold > Summary** and **History** on
 **All time**, and **Insights > Gold**'s **When you earn gold**, all characters. Set **Keep Timeline history for** to
@@ -3346,7 +3346,7 @@ Income & Expenses** → it opens on **Period: All time** and **Character: All**,
 stand on the row with no gray band behind them, a thin center line between them; **History** opens on the same
 two. Switch the skin → still no band. Right-click **Loot History: Gold** on the broker bar → Settings opens on
 **Ka0s Loot History > Gold**, with Gold broker text and Week starts on; the Interface tab of General no longer
-has them. **Fail:** a gray band, a white stopwatch beside gray marks, This month, or the General page. Result:
+has them. **Fail:** a gray band, a white stopwatch beside gray marks, This month, or the General page. Result: pass (the owner's word, 2027-01-01)
 
 **GOLD-15. A line per character, Account, and the Timeline's bars (the owner, 2026-12-29).** Client: both. Open
 **Gold > History** on All time and **Character: All** → a thick Total and a line per character in class colors, with
@@ -3354,14 +3354,14 @@ a legend under the bars; hover a day → each line's balance, then the change; c
 goes and its name dims, click again → it is back. Pick **Account** → one line and no legend. Open **Timeline**, chart
 gold on Date: All and Character: All → every green and red bar is inside the window, under its day's point, today's
 too. Pick **Account** there → one line of the account's gold, no Total only box, and a footer that still counts rows.
-**Fail:** an empty chart, two entries named Account, or a bar past the right edge. Result:
+**Fail:** an empty chart, two entries named Account, or a bar past the right edge. Result: pass (the owner's word, 2027-01-01)
 
 **GOLD-21. What the gold tooltip shows (settings review 2026-12-31).** Client: both, on an EllesmereUI data bar and, if
 installed, a display that shows its own tooltip. `/lh config` → **Gold** → under **Gold tooltip** untick **Show characters**
 and hover the bar → no characters, the total still there. Tick it again, set **Maximum characters** to 1 → this character
 and "+N more". Untick **Show the 30-day chart**, then **Show changes by period**, hovering after each → each part goes and
 the window gets shorter, with no empty space. Set all four back. **Fail:** a part still drawn, a gap where it was, or a
-missing total. Result:
+missing total. Result: pass (the owner's word, 2027-01-01)
 
 **GOLD-22. The gold tooltip looks like Character Ledger's (the owner, 2027-01-01).** Client: both, on an EllesmereUI data
 bar, with Character Ledger installed. Hover **Loot History: Gold**, then a Character Ledger feed. **Expected:** the same
@@ -3369,7 +3369,7 @@ look: a title band with **Loot History · Gold** centered, a darker band behind 
 **Change, everyone** in the same heading color, every second row lighter from edge to edge, and a gray line of hints at the
 bottom. The total is at the right of the **Characters** band. Untick **Show characters** under `/lh config` → **Gold** → that
 band reads **Total**; tick it again. Switch the skin and hover both again → they still match. **Fail:** a stripe over a
-name, an amount or a bar, a stripe that stops short of an edge, a heading that cannot be read, or the total missing. Result:
+name, an amount or a bar, a stripe that stops short of an edge, a heading that cannot be read, or the total missing. Result: pass (the owner's word, 2027-01-01)
 
 ## Loot toasts
 
@@ -3887,7 +3887,7 @@ Result: owner reported pass (2026-12-25)
 **Legendaries**, give it a sound and set **Sound channel** to Effects; turn the game's Effects volume to 0 and play
 `/lh sim start loot` to its last step, *Loot: a legendary item* → no sound. Turn Effects up and play it again → it sounds. Back on Master with Effects at 0 → it plays. On **Farm** →
 Auto start tick **Play a sound**, set its **Sound channel** to Effects and let a session start by itself → the same.
-Set it all back. **Fail:** a sound with its slider at 0, or none with it up. Result:
+Set it all back. **Fail:** a sound with its slider at 0, or none with it up. Result: pass (the owner's word, 2027-01-01)
 
 **TOAST-45. The Toasts page's words (settings review 2026-12-31).** Client: both. `/lh config` → Toasts, the **Loot**
 feed. Hover every control on **General**, **Style**, **Motion**, **Countdown** and **Behavior**, then pick **Progress**
@@ -3898,7 +3898,7 @@ new names are **Growth direction**, **Toast spacing (px)**, **Hide loot and mone
 the countdown bar**, **Show the background track**, **Maximum toasts**, **Show item level**, **Show how many you hold**
 and **Show the source**. Then hover the header's **Defaults** on Tooltip, Toasts, Farm and Gold → each reads *Restore
 every <page> setting on this profile to its default:* and what that is. **Fail:** a label cut or on two lines, a tooltip
-with no default or a wrong one, or a tail naming an old label. Result:
+with no default or a wrong one, or a tail naming an old label. Result: pass (the owner's word, 2027-01-01)
 
 ## Toast presets
 
@@ -4809,7 +4809,7 @@ in instances without asking** and **Offer a farm session in instances** → the 
 either → they light up. Hover each row → it says its default, then what it needs. The page's **Defaults**
 puts every row back. Fail: a row gray with its parent on or live with it off, a tooltip without its
 default, or a Lua error.
-Result:
+Result: pass (the owner's word, 2027-01-01)
 
 **FARM-75. A session starts by itself (LH#61).** Client: both. **Start farm sessions
 automatically** on (Settings → Farm → Auto start). Outside a rest area, loot three mobs within 5 minutes →
@@ -4887,7 +4887,7 @@ and touch no farm setting. Outside a rest area, loot three mobs within 5 minutes
 its notice and chat line. Finish it, enter a dungeon → a session starts there and no question shows.
 Untick **Start farm sessions automatically**, `/reload`, loot three more mobs → nothing starts, and the
 switch is still off. Fail: nothing starts on the new profile, or the switch comes back on.
-Result:
+Result: pass (the owner's word, 2027-01-01)
 
 **FARM-88. An old session keeps its totals.** Client: both. After CAP-45 answered **Yes**, open the Details of a session
 older than the retention. **Expected:** **Log** and **Kills** are empty and say *Cleared with old history (Keep history
@@ -4904,21 +4904,21 @@ button, with no empty strip beside them. Click through the other tabs → the sa
 that the rows no longer fit → the scroll bar appears beside the rows, inside the window, covering no column;
 drag it tall again → the bar goes and the table widens back. Do the same on the Farm tab's sessions list.
 Fail: a gap at the right with no scroll bar, a bar over the last column, or a column that jumps while scrolling.
-Result:
+Result: pass (the owner's word, 2027-01-01)
 
 **FARM-91. The farm panel's own scale, opacity and combat rule (settings review 2026-12-31).** Client: both. Start a
 session with the panel up. `/lh config` → **Farm** → General → set **Farm panel scale** to 1.5 → the panel alone grows,
 the Sessions list and the History window do not. **Farm panel opacity** to 50% → the panel alone fades. Tick **Hide in
 combat** and pull something → the panel goes and comes back after the fight, the clock having run on. Close the panel,
 fight again → it stays closed. Set all three back. **Fail:** another window changed, the clock stopped, a closed panel
-came back, or a Lua error in combat. Result:
+came back, or a Lua error in combat. Result: pass (the owner's word, 2027-01-01)
 
 **FARM-92. The Farm page's words (settings review 2026-12-31).** Client: both. `/lh config` → Farm. Hover every control
 on **General**, **Auto start** and **Activity**. **Expected:** each tooltip says what the control does, then *Default:
 <value>.*, then what it needs. General has **Gross or net values**; Auto start has **End after idle (minutes, 0 =
 never)**, **Minimum session kept (minutes, 0 = all)** and **Notice duration (seconds)**, each on one line. Set **Gross
 or net values** to Net → the panel's switch follows. **Fail:** a label cut or on two lines, a tooltip with no default or
-a wrong one, or a value that moved on update. Result:
+a wrong one, or a value that moved on update. Result: pass (the owner's word, 2027-01-01)
 
 ## Simulator
 
@@ -5134,25 +5134,25 @@ farm session started in that zone, and the farm panel shows a new session there;
 The sessions list then holds three. Open **Details** on the second → its start line's hover says it ended because
 you looted in a new zone; on the third → it started by itself after 3 loots in a new zone. `/lh sim stop` → all three
 are gone and your own Auto start settings are as you left them. Fail: no new session, the second one read as
-idle, or a Lua error. Result:
+idle, or a Lua error. Result: pass (the owner's word, 2027-01-01)
 
 **SIM-24. Retail's current dungeon, item levels and kill (test-sim 2026-12-31 TS-3).** Client: Retail. `/lh sim start key` →
 the panel's steps read *Enter: Den of Nalorakk*, *Pull: The Hoardmonger* and *Pull: Sentinel of Winter*, and
 the Loot tab's rows carry that zone. `/lh sim stop`; `/lh sim start loot` → the first step reads *Kill: Mana Wyrm*. `/lh sim
 stop`; `/lh test` → the Loot tab's gear reads item levels 231 to 330, the epics 279 to 318. Read the dungeon's and the
 bosses' names against the Dungeon Journal. Fail: Priory of the Sacred Flame, a Rookery Bat, an item level in the
-500s or 600s, or a Lua error. Result:
+500s or 600s, or a Lua error. Result: pass (the owner's word, 2027-01-01)
 
 **SIM-25. A paused farm session (test-sim 2026-12-31 TS-4).** Client: both. `/lh sim start farm`, and press **Pause** in
 the step panel once *Farm: pause* has played → the farm panel reads as paused, its clock stands still and its button offers to
 resume; *Farm: resume* → the clock runs on. `/lh sim stop`. Fail: a clock that keeps running while paused, or a Lua
-error. Result:
+error. Result: pass (the owner's word, 2027-01-01)
 
 **SIM-26. A simulated legendary (test-sim 2026-12-31-2 TS-4).** Client: both, run on each. With the Loot feed on and
 **Legendaries** ticked on its Behavior tab, `/lh sim start loot` and let it play → the last step reads *Loot: a legendary
 item*; Thunderfury, Blessed Blade of the Windseeker toasts in the legendary color with its icon and the highlight
 glow, and the Loot tab has it as a **Kill**. `/lh sim stop` → the row is gone. Fail: no glow, a question-mark icon, a long
-name drawn past the toast's edge, or a Lua error. Result:
+name drawn past the toast's edge, or a Lua error. Result: pass (the owner's word, 2027-01-01)
 
 ## Skins
 
@@ -6441,7 +6441,7 @@ on both clients: TM-9 and SIM-26. TOAST-44, still unrun, now plays the simulated
   (`/console scriptErrors 1`, or BugSack), log in to the world on Retail, then `/reload`; repeat on WoW
   Forever. No Lua error and no taint warning at login or after the reload, on either client. **Fail:**
   any Lua error naming this addon or LibKa0s, at login or after the reload.
-  Result: Retail: owner reported pass (2026-12-25); Forever: owner reported pass (2026-12-25)
+  Result: Retail: owner reported pass (2027-01-01); Forever: owner reported pass (2027-01-01)
 
 Added by the tooltip gaps (the owner, 2026-12-27; LibKa0s v1.147.0's `block:Header` and `block:Hint`),
 signed off by the owner on 2026-12-28, on both clients: TIP-32, new; TIP-11's words on the space above the hint now point to
