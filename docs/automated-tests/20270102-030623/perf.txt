@@ -1,0 +1,163 @@
+PASS  harness: NS.Perf is the live instance, not the stub
+PASS  zero-overhead: dropped loot line, capture off  (0.0 B/iter bracketed vs 0.0 bare)
+PASS  harness: a toast feed listens for items
+PASS  harness: watching, with its receiver up
+PASS  farmAuto: the buffer fills to its cap and never past it  (200 events at most)
+PASS  farmAuto: nothing started
+PASS  harness: off, nothing listens and nothing is held
+PASS  harness: the flush wrote a gold row, tallied with the hook on alone
+PASS  lootDroppedBracketed: bytes under the ceiling  (0.0 B/iter, ceiling 0)
+PASS  lootDroppedBracketed: scans pinned  (0.00 scans/iter, pinned at 0)
+PASS  lootDroppedBare: bytes under the ceiling  (0.0 B/iter, ceiling 0)
+PASS  lootDroppedBare: scans pinned  (0.00 scans/iter, pinned at 0)
+PASS  lootDroppedToasted: bytes under the ceiling  (22270.9 B/iter, ceiling 23200)
+PASS  lootDroppedToasted: scans pinned  (0.00 scans/iter, pinned at 0)
+PASS  combatBagUpdate: bytes under the ceiling  (0.0 B/iter, ceiling 0)
+PASS  combatBagUpdate: scans pinned  (0.00 scans/iter, pinned at 0)
+PASS  reconcileCleanBags: bytes under the ceiling  (118120.0 B/iter, ceiling 124000)
+PASS  reconcileCleanBags: scans pinned  (1.00 scans/iter, pinned at 1)
+PASS  tallyItemCold: bytes under the ceiling  (102920.0 B/iter, ceiling 108100)
+PASS  tallyItemCold: scans pinned  (0.00 scans/iter, pinned at 0)
+PASS  tallyItemWarm: bytes under the ceiling  (0.0 B/iter, ceiling 0)
+PASS  tallyItemWarm: scans pinned  (0.00 scans/iter, pinned at 0)
+PASS  tooltipBlockReplay: bytes under the ceiling  (0.0 B/iter, ceiling 0)
+PASS  tooltipBlockReplay: scans pinned  (0.00 scans/iter, pinned at 0)
+PASS  repUnchanged: bytes under the ceiling  (0.0 B/iter, ceiling 0)
+PASS  repUnchanged: scans pinned  (0.00 scans/iter, pinned at 0)
+PASS  toastMerge200: bytes under the ceiling  (19770.1 B/iter, ceiling 21700)
+PASS  toastMerge200: scans pinned  (0.00 scans/iter, pinned at 0)
+PASS  toastContent200: bytes under the ceiling  (56.4 B/iter, ceiling 60)
+PASS  toastContent200: scans pinned  (0.00 scans/iter, pinned at 0)
+PASS  farmGain: bytes under the ceiling  (350.8 B/iter, ceiling 368)
+PASS  farmGain: scans pinned  (0.00 scans/iter, pinned at 0)
+PASS  farmAuto: bytes under the ceiling  (1091.1 B/iter, ceiling 1310)
+PASS  farmAuto: scans pinned  (0.00 scans/iter, pinned at 0)
+PASS  farmAutoOff: bytes under the ceiling  (0.0 B/iter, ceiling 0)
+PASS  farmAutoOff: scans pinned  (0.00 scans/iter, pinned at 0)
+PASS  auctionGather: bytes under the ceiling  (0.0 B/iter, ceiling 0)
+PASS  auctionGather: scans pinned  (0.00 scans/iter, pinned at 0)
+PASS  auctionGatherPriced: bytes under the ceiling  (208.0 B/iter, ceiling 220)
+PASS  auctionGatherPriced: scans pinned  (0.00 scans/iter, pinned at 0)
+PASS  moneyFlush: bytes under the ceiling  (3256.0 B/iter, ceiling 3420)
+PASS  moneyFlush: scans pinned  (0.00 scans/iter, pinned at 0)
+PASS  goldMoneyFlush: bytes under the ceiling  (3256.0 B/iter, ceiling 3420)
+PASS  goldMoneyFlush: scans pinned  (0.00 scans/iter, pinned at 0)
+budget: browserWarm step ok ms=1.860/10 bytes=440446/472100 api=0/0 rows=0/0 steps=30/30 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0
+budget: windowFirstOpen open ok ms=11.006/100 bytes=6131714/6283100 api=2558/2612 rows=40/40 frames=150/163 queries=0/0 refresh=3/3 stats=0/0 storage=2/2 widgets=0/0
+budget: windowReopen open ok ms=2.583/100 bytes=293079/313900 api=743/767 rows=20/20 frames=0/0 queries=0/0 refresh=1/1 stats=0/0 storage=1/1 widgets=0/0
+budget: historyScrollBind frame ok ms=1.889/32 bytes=225516/231100 api=695/713 rows=20/20 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0
+budget: tabInsights transition ok ms=7.111/32 bytes=1129902/1174400 api=345/356 rows=0/0 frames=46/47 queries=0/0 refresh=0/0 stats=1/1 storage=1/1 widgets=0/0
+budget: tabTimeline transition ok ms=3.530/32 bytes=467522/481100 api=844/858 rows=0/0 frames=10/10 queries=0/0 refresh=0/0 stats=0/0 storage=1/1 widgets=0/0
+budget: tabHoldings transition ok ms=12.504/32 bytes=4824272/4911700 api=2844/2894 rows=0/0 frames=47/47 queries=0/0 refresh=0/0 stats=0/0 storage=1/1 widgets=0/0
+budget: tabFarm transition ok ms=5.086/32 bytes=276884/279100 api=142/146 rows=0/0 frames=13/13 queries=0/0 refresh=0/0 stats=0/0 storage=1/1 widgets=0/0
+budget: tabFarmInsights transition ok ms=1.328/32 bytes=592830/617800 api=232/243 rows=0/0 frames=33/33 queries=0/0 refresh=0/0 stats=0/0 storage=1/1 widgets=0/0
+budget: tabHistory transition ok ms=1.979/32 bytes=306696/323000 api=751/773 rows=20/20 frames=0/0 queries=0/0 refresh=1/1 stats=0/0 storage=1/1 widgets=0/0
+budget: tabAgainInsights transition ok ms=0.798/32 bytes=72728/86900 api=54/60 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=1/1 widgets=0/0
+budget: tabAgainTimeline transition ok ms=2.039/32 bytes=192724/202800 api=432/441 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=1/1 widgets=0/0
+budget: tabAgainHoldings transition ok ms=6.310/32 bytes=339975/350900 api=914/932 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=1/1 widgets=0/0
+budget: tabAgainFarm transition ok ms=6.733/32 bytes=97003/104900 api=89/95 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=1/1 widgets=0/0
+budget: tabAgainFarmInsights transition ok ms=0.725/32 bytes=93655/108500 api=85/91 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=1/1 widgets=0/0
+budget: tabAgainHistory transition ok ms=2.002/32 bytes=295580/311600 api=749/770 rows=20/20 frames=0/0 queries=0/0 refresh=1/1 stats=0/0 storage=1/1 widgets=0/0
+budget: historySort repaint ok ms=8.215/32 bytes=387436/396800 api=702/717 rows=20/20 frames=0/0 queries=1/1 refresh=1/1 stats=0/0 storage=0/0 widgets=0/0
+budget: historyGroup repaint ok ms=6.999/32 bytes=359751/387700 api=652/679 rows=20/20 frames=0/0 queries=1/1 refresh=1/1 stats=0/0 storage=0/0 widgets=0/0
+budget: searchKey repaint ok ms=9.887/32 bytes=738198/752000 api=865/887 rows=20/20 frames=17/17 queries=2/2 refresh=1/1 stats=0/0 storage=0/0 widgets=0/0
+budget: searchKeyNarrow repaint ok ms=2.935/32 bytes=307743/314100 api=781/798 rows=20/20 frames=0/0 queries=1/1 refresh=1/1 stats=0/0 storage=0/0 widgets=0/0
+budget: searchSuggest frame ok ms=0.034/32 bytes=2837/2900 api=0/0 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0
+budget: historyLive repaint ok ms=1.838/32 bytes=247622/253400 api=712/733 rows=20/20 frames=0/0 queries=0/0 refresh=1/1 stats=0/0 storage=1/1 widgets=0/0
+budget: historyBurst repaint ok ms=1.977/32 bytes=252114/259100 api=715/738 rows=20/20 frames=0/0 queries=1/1 refresh=1/1 stats=0/0 storage=1/1 widgets=0/0
+budget: settingsChanged repaint ok ms=1.659/32 bytes=231423/237100 api=711/730 rows=20/20 frames=0/0 queries=0/0 refresh=1/1 stats=0/0 storage=0/0 widgets=0/0
+budget: insightsBuild step ok ms=2.052/10 bytes=613920/826100 api=777/957 rows=0/0 steps=14/14 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0
+budget: insightsFirstDraw open ok ms=10.927/100 bytes=8070753/8230700 api=1643/1675 rows=0/0 frames=502/502 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0
+budget: insightsRedraw repaint ok ms=3.856/32 bytes=822970/831900 api=275/278 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0
+budget: insightsFilter repaint ok ms=5.787/32 bytes=12744/12900 api=3/5 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=1/1 storage=0/0 widgets=0/0
+budget: insightsLive repaint ok ms=0.203/32 bytes=24170/24600 api=17/20 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=1/1 widgets=0/0
+budget: windowUnfold transition ok ms=0.183/32 bytes=15005/15400 api=0/0 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0
+budget: farmSessionsFirstOpen open ok ms=1.905/100 bytes=512884/522500 api=128/135 rows=0/0 frames=30/31 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0
+budget: testStart open ok ms=28.006/100 bytes=9839933/9928400 api=3396/3470 rows=20/20 frames=392/399 queries=2/2 refresh=2/2 stats=1/1 storage=2/2 widgets=0/0
+budget: testEnd transition ok ms=3.209/32 bytes=316368/321500 api=791/831 rows=20/20 frames=0/0 queries=0/0 refresh=1/1 stats=1/1 storage=1/1 widgets=0/0
+budget: windowFold transition ok ms=0.612/32 bytes=13760/14100 api=0/0 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0
+budget: rowMenuFirstOpen open ok ms=0.351/100 bytes=95019/96300 api=48/49 rows=0/0 frames=6/7 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0
+budget: exportFirstOpen open ok ms=0.670/100 bytes=193876/197600 api=35/36 rows=0/0 frames=12/13 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0
+budget: exportAllGather step ok ms=3.134/10 bytes=58371072/59658200 api=222/227 rows=0/0 steps=21/21 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0
+budget: exportAllWrite step ok ms=10.079/32 bytes=94815755/99448300 api=41353/42200 rows=0/0 steps=668/668 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0
+budget: holdingsRefresh repaint ok ms=1.903/32 bytes=261649/267700 api=854/872 rows=0/0 bound=32/32 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0
+budget: farmPanelShow open ok ms=0.088/100 bytes=3680/3900 api=20/29 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0
+budget: farmDetailsFirstOpen open ok ms=2.027/100 bytes=867821/928400 api=171/182 rows=0/0 frames=38/46 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0
+budget: farmDetailsTabItems transition ok ms=0.564/32 bytes=67623/72500 api=40/41 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0
+budget: farmDetailsTabMoney transition ok ms=0.732/32 bytes=218035/230400 api=54/56 rows=0/0 frames=10/11 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0
+budget: farmDetailsTabCurrencies transition ok ms=0.643/32 bytes=138977/143800 api=32/33 rows=0/0 frames=8/9 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0
+budget: farmDetailsTabCosts transition ok ms=0.683/32 bytes=177833/190000 api=51/53 rows=0/0 frames=9/10 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0
+budget: farmDetailsTabActivity transition ok ms=1.392/32 bytes=551782/562400 api=170/174 rows=0/0 frames=22/23 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0
+budget: farmDetailsTabKills transition ok ms=1.471/32 bytes=707377/842900 api=157/161 rows=0/0 frames=29/30 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0
+budget: farmDetailsTabLog transition ok ms=2.256/32 bytes=1152432/1297300 api=295/301 rows=0/0 frames=29/30 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0
+budget: farmDetailsTabAgain transition ok ms=0.798/32 bytes=107930/113400 api=96/98 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0
+budget: farmSummaryFirstOpen open ok ms=2.299/100 bytes=1309138/1315900 api=400/407 rows=0/0 frames=55/56 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0
+budget: farmOfferFirstOpen open ok ms=0.512/100 bytes=185205/193500 api=26/27 rows=0/0 frames=11/12 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0
+budget: farmTestStart transition ok ms=3.053/32 bytes=466014/962900 api=351/457 rows=0/0 frames=0/9 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0
+budget: farmTestEnd transition ok ms=0.247/32 bytes=24430/25200 api=72/90 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0
+budget: settingsGeneralFirstOpen open ok ms=0.774/100 bytes=495480/499900 api=14/15 rows=0/0 frames=11/12 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=25/26
+budget: settingsGeneralCapture transition ok ms=0.645/32 bytes=484220/496600 api=2/3 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=43/44
+budget: settingsGeneralFilters transition ok ms=0.708/32 bytes=257640/275900 api=7/8 rows=0/0 frames=3/4 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=13/14
+budget: settingsGeneralAHprice transition ok ms=4.845/32 bytes=1992511/2028500 api=60/61 rows=0/0 frames=47/48 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=20/21
+budget: settingsGeneralInterface transition ok ms=0.700/32 bytes=369424/541600 api=2/3 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=30/33
+budget: settingsGeneralHistory transition ok ms=0.458/32 bytes=136581/139300 api=3/4 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=1/1 widgets=7/7
+budget: settingsGeneralWindow transition ok ms=0.349/32 bytes=142750/145700 api=2/3 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=8/8
+budget: settingsGeneralAppearance transition ok ms=0.762/32 bytes=527280/540000 api=2/3 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=48/49
+budget: settingsGeneralKeybindings transition ok ms=0.606/32 bytes=290152/354500 api=14/14 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=24/24
+budget: settingsTooltipFirstOpen open ok ms=0.552/100 bytes=362411/414900 api=5/6 rows=0/0 frames=3/4 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=30/30
+budget: settingsTooltipContainers transition ok ms=3.321/32 bytes=1383383/1406700 api=34/35 rows=0/0 frames=26/27 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=61/63
+budget: settingsToastsFirstOpen open ok ms=0.966/100 bytes=554998/562900 api=10/11 rows=0/0 frames=8/9 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=37/38
+budget: settingsToastsPresets transition ok ms=1.453/32 bytes=453220/455000 api=2/3 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=16/17
+budget: settingsToastsLayout transition ok ms=4.414/32 bytes=1705043/1935500 api=116/138 rows=0/0 frames=32/57 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=62/64
+budget: settingsToastsStyle transition ok ms=1.829/32 bytes=1224974/1324900 api=20/21 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=111/114
+budget: settingsToastsMotion transition ok ms=0.775/32 bytes=256784/260700 api=2/3 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=20/21
+budget: settingsToastsCountdown transition ok ms=0.859/32 bytes=504503/511200 api=4/5 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=47/48
+budget: settingsToastsBehavior transition ok ms=1.397/32 bytes=967509/986900 api=2/3 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=95/97
+budget: settingsFarmFirstOpen open ok ms=0.644/100 bytes=355968/364200 api=6/6 rows=0/0 frames=4/4 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=27/28
+budget: settingsFarmAutostart transition ok ms=0.979/32 bytes=544905/546100 api=1/2 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=55/55
+budget: settingsFarmActivity transition ok ms=0.467/32 bytes=323091/329600 api=1/2 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=31/32
+budget: settingsGoldFirstOpen open ok ms=0.521/100 bytes=243248/248200 api=4/5 rows=0/0 frames=2/2 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=20/21
+budget: reportHoldings frame ok ms=0.889/32 bytes=312821/320000 api=158/162 rows=0/0 frames=17/18 lines=12/13 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0
+budget: reportList frame ok ms=1.741/32 bytes=262320/267600 api=0/0 rows=0/0 frames=0/0 lines=450/459 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0
+budget: reportDiagnostics frame ok ms=20.263/32 bytes=266759/272100 api=125/130 rows=0/0 frames=0/0 lines=117/118 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0
+budget: simStart transition ok ms=3.769/32 bytes=877325/911300 api=257/276 rows=0/0 frames=38/39 queries=1/1 refresh=2/2 stats=1/1 storage=2/2 widgets=0/0
+budget: tabGoldSummary transition ok ms=9.908/32 bytes=4093622/4195300 api=1426/1460 rows=0/0 frames=42/42 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0
+budget: tabGoldIncome transition ok ms=12.392/32 bytes=1045066/1096600 api=564/638 rows=0/0 frames=26/26 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0
+budget: tabGoldHistory transition ok ms=17.035/32 bytes=1976705/2033600 api=2665/2692 rows=0/0 frames=21/21 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0
+budget: tabGoldInsights transition ok ms=6.695/32 bytes=3463824/3862800 api=1014/1243 rows=0/0 frames=238/245 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0
+budget: tabAgainGoldSummary transition ok ms=8.370/32 bytes=1679854/1731500 api=823/846 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0
+budget: tabAgainGoldIncome transition ok ms=17.577/32 bytes=1570069/1624700 api=328/337 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0
+budget: tabAgainGoldHistory transition ok ms=14.278/32 bytes=2362135/2422000 api=189/237 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0
+budget: tabAgainGoldInsights transition ok ms=9.131/32 bytes=1867573/1955300 api=454/598 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0
+budget: goldTooltip frame ok ms=9.796/32 bytes=1512214/1538600 api=534/547 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0
+budget: goldHoverFirst transition ok ms=5.047/32 bytes=1116899/1443900 api=443/452 rows=0/0 frames=5/5 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0
+budget: goldHover frame ok ms=11.247/32 bytes=1732163/1743600 api=612/625 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0
+budget: goldBrokerRefresh frame ok ms=6.787/32 bytes=1337220/1366100 api=8/10 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0
+budget: farmAutoStart200 frame ok ms=2.409/10 bytes=83706/237300 api=52/85 rows=0/0 frames=0/9 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0
+budget: farmTrimLogin600 frame ok ms=0.835/10 bytes=52772/53900 api=5/7 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0
+budget: 93 checks, 0 over (factor 2)
+
+Ka0s Loot History — offline perf  (v2.3.0, label 'offline')
+
+scenario                    iters     ms/iter scans/iter  bytes/iter
+lootDroppedBracketed         2000     0.00429       0.00         0.0
+lootDroppedBare              2000     0.00389       0.00         0.0
+lootDroppedToasted           2000     0.32365       0.00     22270.9
+combatBagUpdate              5000     0.00053       0.00         0.0
+reconcileCleanBags            200     0.20806       1.00    118120.0
+tallyItemCold                1000     0.43965       0.00    102920.0
+tallyItemWarm                1000     0.31201       0.00         0.0
+tooltipBlockReplay           1000     0.89233       0.00         0.0
+repUnchanged                 2000     0.00355       0.00         0.0
+toastMerge200                 200     0.26890       0.00     19770.1
+toastContent200               200     0.02911       0.00        56.4
+farmGain                     1000     0.01186       0.00       350.8
+farmAuto                     1000     0.00948       0.00      1091.1
+farmAutoOff                  2000     0.00381       0.00         0.0
+auctionGather                1000     0.00074       0.00         0.0
+auctionGatherPriced          1000     0.00107       0.00       208.0
+moneyFlush                    500     0.07360       0.00      3256.0
+goldMoneyFlush                500     0.08003       0.00      3256.0
+
+timings are for orientation only — compare scenarios within a run, never across machines
+wrote docs/automated-tests/20270102-030623/perf.json

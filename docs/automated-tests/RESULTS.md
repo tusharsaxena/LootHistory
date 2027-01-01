@@ -32,6 +32,7 @@ archaeology, for the same reason a skip is never a pass (`automated-tests-§4`).
 
 | Run | Commit | Tree | Version | Lint w/e | Files | Tests | Perf | NLOC | Funcs | Avg NLOC | Avg CCN | Max CCN | CCN warn | Verdict |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| [`20270102-030623`](20270102-030623/) | `f533eafc` | clean | 2.3.0 → 2.3.0 | 0/0 | 314 | 4076/4/4080 | pass (budgets 93/93) | 107707 | 16591 | 6.4 | 2.3 | 15 | 0 | **green** |
 | [`20270102-005858`](20270102-005858/) | `285cdb8b` | clean | 2.2.0 → 2.3.0 | 0/0 | 314 | 4076/4/4080 | pass (budgets 93/93) | 107707 | 16591 | 6.4 | 2.3 | 15 | 0 | **green** |
 | [`20270101-225817`](20270101-225817/) | `6db8ff47` | clean | 2.2.0 → 2.3.0 | 0/0 | 314 | 4073/4/4077 | pass (budgets 93/93) | 107621 | 16577 | 6.4 | 2.3 | 15 | 0 | **green** |
 | [`20270101-200949`](20270101-200949/) | `16949f50` | clean | 2.2.0 → 2.3.0 | 0/0 | 314 | 4073/4/4077 | pass (budgets 93/93) | 107605 | 16576 | 6.4 | 2.3 | 15 | 0 | **green** |
@@ -72,10 +73,10 @@ archaeology, for the same reason a skip is never a pass (`automated-tests-§4`).
 ## Test suite
 
 **4080 cases** — 4076 passed, 0 failed, 4 skipped. The generated inventory
-[`20270102-005858/test-cases.md`](20270102-005858/test-cases.md) is the authority on which cases existed at this run;
+[`20270102-030623/test-cases.md`](20270102-030623/test-cases.md) is the authority on which cases existed at this run;
 `docs/test-cases.md` is that same list at HEAD.
 
-Moved **4077 → 4080** since the previous run.
+Unchanged from the previous run at 4080 cases.
 
 **4 case(s) reported a `skip`.** A skip is counted in the total and never in `passed`, and at
 the release gate it is NOT EVALUATED rather than passed (`automated-tests-§3`).
@@ -92,28 +93,28 @@ to whoever thinks to open `.luacheckrc`.
 ## Perf
 
 **18 scenarios** from `tests/perf.lua`; the measurements are in
-[`20270102-005858/perf.json`](20270102-005858/perf.json).
+[`20270102-030623/perf.json`](20270102-030623/perf.json).
 
 | `scenario` | `iters` | `ms/iter` | `scans/iter` | `bytes/iter` |
 |---|---|---|---|---|
-| `lootDroppedBracketed` | 2000 | 0.00409 | 0.00 | 0.0 |
-| `lootDroppedBare` | 2000 | 0.00404 | 0.00 | 0.0 |
-| `lootDroppedToasted` | 2000 | 0.39566 | 0.00 | 22270.9 |
-| `combatBagUpdate` | 5000 | 0.00067 | 0.00 | 0.0 |
-| `reconcileCleanBags` | 200 | 0.22375 | 1.00 | 118120.0 |
-| `tallyItemCold` | 1000 | 0.51844 | 0.00 | 102920.0 |
-| `tallyItemWarm` | 1000 | 0.38679 | 0.00 | 0.0 |
-| `tooltipBlockReplay` | 1000 | 1.00379 | 0.00 | 0.0 |
-| `repUnchanged` | 2000 | 0.00397 | 0.00 | 0.0 |
-| `toastMerge200` | 200 | 0.33751 | 0.00 | 19770.1 |
-| `toastContent200` | 200 | 0.03467 | 0.00 | 56.4 |
-| `farmGain` | 1000 | 0.01374 | 0.00 | 350.8 |
-| `farmAuto` | 1000 | 0.00846 | 0.00 | 1091.1 |
-| `farmAutoOff` | 2000 | 0.00407 | 0.00 | 0.0 |
-| `auctionGather` | 1000 | 0.00085 | 0.00 | 0.0 |
-| `auctionGatherPriced` | 1000 | 0.00185 | 0.00 | 208.0 |
-| `moneyFlush` | 500 | 0.07608 | 0.00 | 3256.0 |
-| `goldMoneyFlush` | 500 | 0.08038 | 0.00 | 3256.0 |
+| `lootDroppedBracketed` | 2000 | 0.00429 | 0.00 | 0.0 |
+| `lootDroppedBare` | 2000 | 0.00389 | 0.00 | 0.0 |
+| `lootDroppedToasted` | 2000 | 0.32365 | 0.00 | 22270.9 |
+| `combatBagUpdate` | 5000 | 0.00053 | 0.00 | 0.0 |
+| `reconcileCleanBags` | 200 | 0.20806 | 1.00 | 118120.0 |
+| `tallyItemCold` | 1000 | 0.43965 | 0.00 | 102920.0 |
+| `tallyItemWarm` | 1000 | 0.31201 | 0.00 | 0.0 |
+| `tooltipBlockReplay` | 1000 | 0.89233 | 0.00 | 0.0 |
+| `repUnchanged` | 2000 | 0.00355 | 0.00 | 0.0 |
+| `toastMerge200` | 200 | 0.26890 | 0.00 | 19770.1 |
+| `toastContent200` | 200 | 0.02911 | 0.00 | 56.4 |
+| `farmGain` | 1000 | 0.01186 | 0.00 | 350.8 |
+| `farmAuto` | 1000 | 0.00948 | 0.00 | 1091.1 |
+| `farmAutoOff` | 2000 | 0.00381 | 0.00 | 0.0 |
+| `auctionGather` | 1000 | 0.00074 | 0.00 | 0.0 |
+| `auctionGatherPriced` | 1000 | 0.00107 | 0.00 | 208.0 |
+| `moneyFlush` | 500 | 0.07360 | 0.00 | 3256.0 |
+| `goldMoneyFlush` | 500 | 0.08003 | 0.00 | 3256.0 |
 
 **Frame budgets: 93 of 93 checks within budget** (`performance-§13`; the kit's
 `perf_budget.lua`: ms against the budget times the machine factor, the other figures against
@@ -121,106 +122,106 @@ their ceilings).
 
 | Check | Kind | Result | Figures |
 |---|---|---|---|
-| `browserWarm` | step | ok | `ms=2.161/10 bytes=440446/472100 api=0/0 rows=0/0 steps=30/30 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
-| `windowFirstOpen` | open | ok | `ms=12.842/100 bytes=6131714/6283100 api=2558/2612 rows=40/40 frames=150/163 queries=0/0 refresh=3/3 stats=0/0 storage=2/2 widgets=0/0` |
-| `windowReopen` | open | ok | `ms=2.552/100 bytes=293079/313900 api=743/767 rows=20/20 frames=0/0 queries=0/0 refresh=1/1 stats=0/0 storage=1/1 widgets=0/0` |
-| `historyScrollBind` | frame | ok | `ms=2.054/32 bytes=225516/231100 api=695/713 rows=20/20 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
-| `tabInsights` | transition | ok | `ms=8.086/32 bytes=1129902/1174400 api=345/356 rows=0/0 frames=46/47 queries=0/0 refresh=0/0 stats=1/1 storage=1/1 widgets=0/0` |
-| `tabTimeline` | transition | ok | `ms=3.942/32 bytes=467522/481100 api=844/858 rows=0/0 frames=10/10 queries=0/0 refresh=0/0 stats=0/0 storage=1/1 widgets=0/0` |
-| `tabHoldings` | transition | ok | `ms=17.180/32 bytes=4824272/4911700 api=2844/2894 rows=0/0 frames=47/47 queries=0/0 refresh=0/0 stats=0/0 storage=1/1 widgets=0/0` |
-| `tabFarm` | transition | ok | `ms=7.984/32 bytes=276884/279100 api=142/146 rows=0/0 frames=13/13 queries=0/0 refresh=0/0 stats=0/0 storage=1/1 widgets=0/0` |
-| `tabFarmInsights` | transition | ok | `ms=1.565/32 bytes=592830/617800 api=232/243 rows=0/0 frames=33/33 queries=0/0 refresh=0/0 stats=0/0 storage=1/1 widgets=0/0` |
-| `tabHistory` | transition | ok | `ms=2.466/32 bytes=306696/323000 api=751/773 rows=20/20 frames=0/0 queries=0/0 refresh=1/1 stats=0/0 storage=1/1 widgets=0/0` |
-| `tabAgainInsights` | transition | ok | `ms=1.116/32 bytes=72728/86900 api=54/60 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=1/1 widgets=0/0` |
-| `tabAgainTimeline` | transition | ok | `ms=2.516/32 bytes=192724/202800 api=432/441 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=1/1 widgets=0/0` |
-| `tabAgainHoldings` | transition | ok | `ms=8.193/32 bytes=339975/350900 api=914/932 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=1/1 widgets=0/0` |
-| `tabAgainFarm` | transition | ok | `ms=7.507/32 bytes=97003/104900 api=89/95 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=1/1 widgets=0/0` |
-| `tabAgainFarmInsights` | transition | ok | `ms=0.992/32 bytes=93655/108500 api=85/91 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=1/1 widgets=0/0` |
-| `tabAgainHistory` | transition | ok | `ms=2.458/32 bytes=295580/311600 api=749/770 rows=20/20 frames=0/0 queries=0/0 refresh=1/1 stats=0/0 storage=1/1 widgets=0/0` |
-| `historySort` | repaint | ok | `ms=13.968/32 bytes=387436/396800 api=702/717 rows=20/20 frames=0/0 queries=1/1 refresh=1/1 stats=0/0 storage=0/0 widgets=0/0` |
-| `historyGroup` | repaint | ok | `ms=9.342/32 bytes=359751/387700 api=652/679 rows=20/20 frames=0/0 queries=1/1 refresh=1/1 stats=0/0 storage=0/0 widgets=0/0` |
-| `searchKey` | repaint | ok | `ms=12.272/32 bytes=738198/752000 api=865/887 rows=20/20 frames=17/17 queries=2/2 refresh=1/1 stats=0/0 storage=0/0 widgets=0/0` |
-| `searchKeyNarrow` | repaint | ok | `ms=5.647/32 bytes=307743/314100 api=782/798 rows=20/20 frames=0/0 queries=1/1 refresh=1/1 stats=0/0 storage=0/0 widgets=0/0` |
-| `searchSuggest` | frame | ok | `ms=0.069/32 bytes=2837/2900 api=0/0 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
-| `historyLive` | repaint | ok | `ms=2.349/32 bytes=247622/253400 api=712/733 rows=20/20 frames=0/0 queries=0/0 refresh=1/1 stats=0/0 storage=1/1 widgets=0/0` |
-| `historyBurst` | repaint | ok | `ms=2.177/32 bytes=252114/259100 api=715/738 rows=20/20 frames=0/0 queries=1/1 refresh=1/1 stats=0/0 storage=1/1 widgets=0/0` |
-| `settingsChanged` | repaint | ok | `ms=1.920/32 bytes=231423/237100 api=711/730 rows=20/20 frames=0/0 queries=0/0 refresh=1/1 stats=0/0 storage=0/0 widgets=0/0` |
-| `insightsBuild` | step | ok | `ms=1.193/10 bytes=614848/826100 api=778/957 rows=0/0 steps=14/14 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
-| `insightsFirstDraw` | open | ok | `ms=11.053/100 bytes=8070254/8230700 api=1643/1675 rows=0/0 frames=502/502 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
-| `insightsRedraw` | repaint | ok | `ms=5.541/32 bytes=822636/831900 api=275/278 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
-| `insightsFilter` | repaint | ok | `ms=5.819/32 bytes=12744/12900 api=3/5 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=1/1 storage=0/0 widgets=0/0` |
-| `insightsLive` | repaint | ok | `ms=0.270/32 bytes=24170/24600 api=17/20 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=1/1 widgets=0/0` |
-| `windowUnfold` | transition | ok | `ms=0.139/32 bytes=15005/15400 api=0/0 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
-| `farmSessionsFirstOpen` | open | ok | `ms=1.536/100 bytes=512884/522500 api=128/135 rows=0/0 frames=30/31 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
-| `testStart` | open | ok | `ms=30.372/100 bytes=9786933/9928400 api=3385/3470 rows=20/20 frames=389/399 queries=2/2 refresh=2/2 stats=1/1 storage=2/2 widgets=0/0` |
-| `testEnd` | transition | ok | `ms=4.169/32 bytes=316332/321500 api=791/831 rows=20/20 frames=0/0 queries=0/0 refresh=1/1 stats=1/1 storage=1/1 widgets=0/0` |
-| `windowFold` | transition | ok | `ms=0.882/32 bytes=13760/14100 api=0/0 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
-| `rowMenuFirstOpen` | open | ok | `ms=0.383/100 bytes=95019/96300 api=48/49 rows=0/0 frames=6/7 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
-| `exportFirstOpen` | open | ok | `ms=0.933/100 bytes=193876/197600 api=35/36 rows=0/0 frames=12/13 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
-| `exportAllGather` | step | ok | `ms=3.289/10 bytes=58371072/59658200 api=222/227 rows=0/0 steps=21/21 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
-| `exportAllWrite` | step | ok | `ms=8.881/32 bytes=94815755/99448300 api=41353/42200 rows=0/0 steps=668/668 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
-| `holdingsRefresh` | repaint | ok | `ms=2.509/32 bytes=261649/267700 api=854/872 rows=0/0 bound=32/32 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
-| `farmPanelShow` | open | ok | `ms=0.145/100 bytes=3680/3900 api=20/29 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
-| `farmDetailsFirstOpen` | open | ok | `ms=3.204/100 bytes=867821/928400 api=171/182 rows=0/0 frames=38/46 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
-| `farmDetailsTabItems` | transition | ok | `ms=0.672/32 bytes=67623/72500 api=40/41 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
-| `farmDetailsTabMoney` | transition | ok | `ms=0.983/32 bytes=218035/230400 api=54/56 rows=0/0 frames=10/11 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
-| `farmDetailsTabCurrencies` | transition | ok | `ms=0.661/32 bytes=138977/143800 api=32/33 rows=0/0 frames=8/9 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
-| `farmDetailsTabCosts` | transition | ok | `ms=0.987/32 bytes=177833/190000 api=51/53 rows=0/0 frames=9/10 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
-| `farmDetailsTabActivity` | transition | ok | `ms=1.656/32 bytes=551782/562400 api=170/174 rows=0/0 frames=22/23 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
-| `farmDetailsTabKills` | transition | ok | `ms=2.268/32 bytes=707377/842900 api=157/161 rows=0/0 frames=29/30 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
-| `farmDetailsTabLog` | transition | ok | `ms=2.294/32 bytes=1152432/1297300 api=295/301 rows=0/0 frames=29/30 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
-| `farmDetailsTabAgain` | transition | ok | `ms=1.141/32 bytes=107930/113400 api=96/98 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
-| `farmSummaryFirstOpen` | open | ok | `ms=3.196/100 bytes=1309138/1315900 api=400/407 rows=0/0 frames=55/56 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
-| `farmOfferFirstOpen` | open | ok | `ms=0.634/100 bytes=185205/193500 api=26/27 rows=0/0 frames=11/12 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
-| `farmTestStart` | transition | ok | `ms=4.349/32 bytes=466014/962900 api=351/457 rows=0/0 frames=0/9 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
-| `farmTestEnd` | transition | ok | `ms=0.351/32 bytes=24430/25200 api=72/90 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
-| `settingsGeneralFirstOpen` | open | ok | `ms=1.042/100 bytes=495480/499900 api=14/15 rows=0/0 frames=11/12 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=25/26` |
-| `settingsGeneralCapture` | transition | ok | `ms=1.057/32 bytes=484220/496600 api=2/3 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=43/44` |
-| `settingsGeneralFilters` | transition | ok | `ms=0.737/32 bytes=257640/275900 api=7/8 rows=0/0 frames=3/4 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=13/14` |
-| `settingsGeneralAHprice` | transition | ok | `ms=7.390/32 bytes=1992511/2028500 api=60/61 rows=0/0 frames=47/48 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=20/21` |
-| `settingsGeneralInterface` | transition | ok | `ms=0.726/32 bytes=369424/541600 api=2/3 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=30/33` |
-| `settingsGeneralHistory` | transition | ok | `ms=0.625/32 bytes=136581/139300 api=3/4 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=1/1 widgets=7/7` |
-| `settingsGeneralWindow` | transition | ok | `ms=0.629/32 bytes=142750/145700 api=2/3 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=8/8` |
-| `settingsGeneralAppearance` | transition | ok | `ms=1.107/32 bytes=527280/540000 api=2/3 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=48/49` |
-| `settingsGeneralKeybindings` | transition | ok | `ms=0.675/32 bytes=290152/354500 api=14/14 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=24/24` |
-| `settingsTooltipFirstOpen` | open | ok | `ms=0.711/100 bytes=362411/414900 api=5/6 rows=0/0 frames=3/4 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=30/30` |
-| `settingsTooltipContainers` | transition | ok | `ms=3.591/32 bytes=1383383/1406700 api=34/35 rows=0/0 frames=26/27 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=61/63` |
-| `settingsToastsFirstOpen` | open | ok | `ms=1.206/100 bytes=554998/562900 api=10/11 rows=0/0 frames=8/9 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=37/38` |
-| `settingsToastsPresets` | transition | ok | `ms=1.447/32 bytes=453220/455000 api=2/3 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=16/17` |
-| `settingsToastsLayout` | transition | ok | `ms=4.108/32 bytes=1705043/1935500 api=116/138 rows=0/0 frames=32/57 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=62/64` |
-| `settingsToastsStyle` | transition | ok | `ms=2.131/32 bytes=1224974/1324900 api=20/21 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=111/114` |
-| `settingsToastsMotion` | transition | ok | `ms=1.049/32 bytes=256784/260700 api=2/3 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=20/21` |
-| `settingsToastsCountdown` | transition | ok | `ms=1.246/32 bytes=504503/511200 api=4/5 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=47/48` |
-| `settingsToastsBehavior` | transition | ok | `ms=1.495/32 bytes=967509/986900 api=2/3 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=95/97` |
-| `settingsFarmFirstOpen` | open | ok | `ms=0.756/100 bytes=355968/364200 api=6/6 rows=0/0 frames=4/4 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=27/28` |
-| `settingsFarmAutostart` | transition | ok | `ms=1.020/32 bytes=544905/546100 api=1/2 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=55/55` |
-| `settingsFarmActivity` | transition | ok | `ms=0.702/32 bytes=323091/329600 api=1/2 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=31/32` |
-| `settingsGoldFirstOpen` | open | ok | `ms=0.619/100 bytes=243248/248200 api=4/5 rows=0/0 frames=2/2 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=20/21` |
-| `reportHoldings` | frame | ok | `ms=1.174/32 bytes=312821/320000 api=158/162 rows=0/0 frames=17/18 lines=12/13 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
-| `reportList` | frame | ok | `ms=2.421/32 bytes=262320/267600 api=0/0 rows=0/0 frames=0/0 lines=450/459 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
-| `reportDiagnostics` | frame | ok | `ms=21.663/32 bytes=266787/272100 api=125/130 rows=0/0 frames=0/0 lines=117/118 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
-| `simStart` | transition | ok | `ms=3.119/32 bytes=877325/911300 api=257/276 rows=0/0 frames=38/39 queries=1/1 refresh=2/2 stats=1/1 storage=2/2 widgets=0/0` |
-| `tabGoldSummary` | transition | ok | `ms=11.275/32 bytes=4093622/4195300 api=1426/1460 rows=0/0 frames=42/42 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
-| `tabGoldIncome` | transition | ok | `ms=15.444/32 bytes=1045066/1096600 api=564/638 rows=0/0 frames=26/26 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
-| `tabGoldHistory` | transition | ok | `ms=19.943/32 bytes=1976705/2033600 api=2665/2692 rows=0/0 frames=21/21 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
-| `tabGoldInsights` | transition | ok | `ms=8.104/32 bytes=3463824/3862800 api=1014/1243 rows=0/0 frames=238/245 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
-| `tabAgainGoldSummary` | transition | ok | `ms=10.153/32 bytes=1679854/1731500 api=823/846 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
-| `tabAgainGoldIncome` | transition | ok | `ms=27.408/32 bytes=1569998/1624700 api=328/337 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
-| `tabAgainGoldHistory` | transition | ok | `ms=17.000/32 bytes=2362135/2422000 api=189/237 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
-| `tabAgainGoldInsights` | transition | ok | `ms=12.050/32 bytes=1867573/1955300 api=454/598 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
-| `goldTooltip` | frame | ok | `ms=10.235/32 bytes=1512214/1538600 api=534/547 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
-| `goldHoverFirst` | transition | ok | `ms=5.269/32 bytes=1116899/1443900 api=443/452 rows=0/0 frames=5/5 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
-| `goldHover` | frame | ok | `ms=11.326/32 bytes=1732163/1743600 api=612/625 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
-| `goldBrokerRefresh` | frame | ok | `ms=7.320/32 bytes=1337220/1366100 api=8/10 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
-| `farmAutoStart200` | frame | ok | `ms=2.699/10 bytes=83706/237300 api=52/85 rows=0/0 frames=0/9 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
-| `farmTrimLogin600` | frame | ok | `ms=0.978/10 bytes=52772/53900 api=5/7 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
+| `browserWarm` | step | ok | `ms=1.860/10 bytes=440446/472100 api=0/0 rows=0/0 steps=30/30 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
+| `windowFirstOpen` | open | ok | `ms=11.006/100 bytes=6131714/6283100 api=2558/2612 rows=40/40 frames=150/163 queries=0/0 refresh=3/3 stats=0/0 storage=2/2 widgets=0/0` |
+| `windowReopen` | open | ok | `ms=2.583/100 bytes=293079/313900 api=743/767 rows=20/20 frames=0/0 queries=0/0 refresh=1/1 stats=0/0 storage=1/1 widgets=0/0` |
+| `historyScrollBind` | frame | ok | `ms=1.889/32 bytes=225516/231100 api=695/713 rows=20/20 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
+| `tabInsights` | transition | ok | `ms=7.111/32 bytes=1129902/1174400 api=345/356 rows=0/0 frames=46/47 queries=0/0 refresh=0/0 stats=1/1 storage=1/1 widgets=0/0` |
+| `tabTimeline` | transition | ok | `ms=3.530/32 bytes=467522/481100 api=844/858 rows=0/0 frames=10/10 queries=0/0 refresh=0/0 stats=0/0 storage=1/1 widgets=0/0` |
+| `tabHoldings` | transition | ok | `ms=12.504/32 bytes=4824272/4911700 api=2844/2894 rows=0/0 frames=47/47 queries=0/0 refresh=0/0 stats=0/0 storage=1/1 widgets=0/0` |
+| `tabFarm` | transition | ok | `ms=5.086/32 bytes=276884/279100 api=142/146 rows=0/0 frames=13/13 queries=0/0 refresh=0/0 stats=0/0 storage=1/1 widgets=0/0` |
+| `tabFarmInsights` | transition | ok | `ms=1.328/32 bytes=592830/617800 api=232/243 rows=0/0 frames=33/33 queries=0/0 refresh=0/0 stats=0/0 storage=1/1 widgets=0/0` |
+| `tabHistory` | transition | ok | `ms=1.979/32 bytes=306696/323000 api=751/773 rows=20/20 frames=0/0 queries=0/0 refresh=1/1 stats=0/0 storage=1/1 widgets=0/0` |
+| `tabAgainInsights` | transition | ok | `ms=0.798/32 bytes=72728/86900 api=54/60 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=1/1 widgets=0/0` |
+| `tabAgainTimeline` | transition | ok | `ms=2.039/32 bytes=192724/202800 api=432/441 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=1/1 widgets=0/0` |
+| `tabAgainHoldings` | transition | ok | `ms=6.310/32 bytes=339975/350900 api=914/932 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=1/1 widgets=0/0` |
+| `tabAgainFarm` | transition | ok | `ms=6.733/32 bytes=97003/104900 api=89/95 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=1/1 widgets=0/0` |
+| `tabAgainFarmInsights` | transition | ok | `ms=0.725/32 bytes=93655/108500 api=85/91 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=1/1 widgets=0/0` |
+| `tabAgainHistory` | transition | ok | `ms=2.002/32 bytes=295580/311600 api=749/770 rows=20/20 frames=0/0 queries=0/0 refresh=1/1 stats=0/0 storage=1/1 widgets=0/0` |
+| `historySort` | repaint | ok | `ms=8.215/32 bytes=387436/396800 api=702/717 rows=20/20 frames=0/0 queries=1/1 refresh=1/1 stats=0/0 storage=0/0 widgets=0/0` |
+| `historyGroup` | repaint | ok | `ms=6.999/32 bytes=359751/387700 api=652/679 rows=20/20 frames=0/0 queries=1/1 refresh=1/1 stats=0/0 storage=0/0 widgets=0/0` |
+| `searchKey` | repaint | ok | `ms=9.887/32 bytes=738198/752000 api=865/887 rows=20/20 frames=17/17 queries=2/2 refresh=1/1 stats=0/0 storage=0/0 widgets=0/0` |
+| `searchKeyNarrow` | repaint | ok | `ms=2.935/32 bytes=307743/314100 api=781/798 rows=20/20 frames=0/0 queries=1/1 refresh=1/1 stats=0/0 storage=0/0 widgets=0/0` |
+| `searchSuggest` | frame | ok | `ms=0.034/32 bytes=2837/2900 api=0/0 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
+| `historyLive` | repaint | ok | `ms=1.838/32 bytes=247622/253400 api=712/733 rows=20/20 frames=0/0 queries=0/0 refresh=1/1 stats=0/0 storage=1/1 widgets=0/0` |
+| `historyBurst` | repaint | ok | `ms=1.977/32 bytes=252114/259100 api=715/738 rows=20/20 frames=0/0 queries=1/1 refresh=1/1 stats=0/0 storage=1/1 widgets=0/0` |
+| `settingsChanged` | repaint | ok | `ms=1.659/32 bytes=231423/237100 api=711/730 rows=20/20 frames=0/0 queries=0/0 refresh=1/1 stats=0/0 storage=0/0 widgets=0/0` |
+| `insightsBuild` | step | ok | `ms=2.052/10 bytes=613920/826100 api=777/957 rows=0/0 steps=14/14 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
+| `insightsFirstDraw` | open | ok | `ms=10.927/100 bytes=8070753/8230700 api=1643/1675 rows=0/0 frames=502/502 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
+| `insightsRedraw` | repaint | ok | `ms=3.856/32 bytes=822970/831900 api=275/278 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
+| `insightsFilter` | repaint | ok | `ms=5.787/32 bytes=12744/12900 api=3/5 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=1/1 storage=0/0 widgets=0/0` |
+| `insightsLive` | repaint | ok | `ms=0.203/32 bytes=24170/24600 api=17/20 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=1/1 widgets=0/0` |
+| `windowUnfold` | transition | ok | `ms=0.183/32 bytes=15005/15400 api=0/0 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
+| `farmSessionsFirstOpen` | open | ok | `ms=1.905/100 bytes=512884/522500 api=128/135 rows=0/0 frames=30/31 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
+| `testStart` | open | ok | `ms=28.006/100 bytes=9839933/9928400 api=3396/3470 rows=20/20 frames=392/399 queries=2/2 refresh=2/2 stats=1/1 storage=2/2 widgets=0/0` |
+| `testEnd` | transition | ok | `ms=3.209/32 bytes=316368/321500 api=791/831 rows=20/20 frames=0/0 queries=0/0 refresh=1/1 stats=1/1 storage=1/1 widgets=0/0` |
+| `windowFold` | transition | ok | `ms=0.612/32 bytes=13760/14100 api=0/0 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
+| `rowMenuFirstOpen` | open | ok | `ms=0.351/100 bytes=95019/96300 api=48/49 rows=0/0 frames=6/7 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
+| `exportFirstOpen` | open | ok | `ms=0.670/100 bytes=193876/197600 api=35/36 rows=0/0 frames=12/13 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
+| `exportAllGather` | step | ok | `ms=3.134/10 bytes=58371072/59658200 api=222/227 rows=0/0 steps=21/21 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
+| `exportAllWrite` | step | ok | `ms=10.079/32 bytes=94815755/99448300 api=41353/42200 rows=0/0 steps=668/668 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
+| `holdingsRefresh` | repaint | ok | `ms=1.903/32 bytes=261649/267700 api=854/872 rows=0/0 bound=32/32 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
+| `farmPanelShow` | open | ok | `ms=0.088/100 bytes=3680/3900 api=20/29 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
+| `farmDetailsFirstOpen` | open | ok | `ms=2.027/100 bytes=867821/928400 api=171/182 rows=0/0 frames=38/46 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
+| `farmDetailsTabItems` | transition | ok | `ms=0.564/32 bytes=67623/72500 api=40/41 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
+| `farmDetailsTabMoney` | transition | ok | `ms=0.732/32 bytes=218035/230400 api=54/56 rows=0/0 frames=10/11 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
+| `farmDetailsTabCurrencies` | transition | ok | `ms=0.643/32 bytes=138977/143800 api=32/33 rows=0/0 frames=8/9 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
+| `farmDetailsTabCosts` | transition | ok | `ms=0.683/32 bytes=177833/190000 api=51/53 rows=0/0 frames=9/10 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
+| `farmDetailsTabActivity` | transition | ok | `ms=1.392/32 bytes=551782/562400 api=170/174 rows=0/0 frames=22/23 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
+| `farmDetailsTabKills` | transition | ok | `ms=1.471/32 bytes=707377/842900 api=157/161 rows=0/0 frames=29/30 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
+| `farmDetailsTabLog` | transition | ok | `ms=2.256/32 bytes=1152432/1297300 api=295/301 rows=0/0 frames=29/30 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
+| `farmDetailsTabAgain` | transition | ok | `ms=0.798/32 bytes=107930/113400 api=96/98 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
+| `farmSummaryFirstOpen` | open | ok | `ms=2.299/100 bytes=1309138/1315900 api=400/407 rows=0/0 frames=55/56 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
+| `farmOfferFirstOpen` | open | ok | `ms=0.512/100 bytes=185205/193500 api=26/27 rows=0/0 frames=11/12 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
+| `farmTestStart` | transition | ok | `ms=3.053/32 bytes=466014/962900 api=351/457 rows=0/0 frames=0/9 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
+| `farmTestEnd` | transition | ok | `ms=0.247/32 bytes=24430/25200 api=72/90 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
+| `settingsGeneralFirstOpen` | open | ok | `ms=0.774/100 bytes=495480/499900 api=14/15 rows=0/0 frames=11/12 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=25/26` |
+| `settingsGeneralCapture` | transition | ok | `ms=0.645/32 bytes=484220/496600 api=2/3 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=43/44` |
+| `settingsGeneralFilters` | transition | ok | `ms=0.708/32 bytes=257640/275900 api=7/8 rows=0/0 frames=3/4 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=13/14` |
+| `settingsGeneralAHprice` | transition | ok | `ms=4.845/32 bytes=1992511/2028500 api=60/61 rows=0/0 frames=47/48 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=20/21` |
+| `settingsGeneralInterface` | transition | ok | `ms=0.700/32 bytes=369424/541600 api=2/3 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=30/33` |
+| `settingsGeneralHistory` | transition | ok | `ms=0.458/32 bytes=136581/139300 api=3/4 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=1/1 widgets=7/7` |
+| `settingsGeneralWindow` | transition | ok | `ms=0.349/32 bytes=142750/145700 api=2/3 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=8/8` |
+| `settingsGeneralAppearance` | transition | ok | `ms=0.762/32 bytes=527280/540000 api=2/3 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=48/49` |
+| `settingsGeneralKeybindings` | transition | ok | `ms=0.606/32 bytes=290152/354500 api=14/14 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=24/24` |
+| `settingsTooltipFirstOpen` | open | ok | `ms=0.552/100 bytes=362411/414900 api=5/6 rows=0/0 frames=3/4 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=30/30` |
+| `settingsTooltipContainers` | transition | ok | `ms=3.321/32 bytes=1383383/1406700 api=34/35 rows=0/0 frames=26/27 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=61/63` |
+| `settingsToastsFirstOpen` | open | ok | `ms=0.966/100 bytes=554998/562900 api=10/11 rows=0/0 frames=8/9 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=37/38` |
+| `settingsToastsPresets` | transition | ok | `ms=1.453/32 bytes=453220/455000 api=2/3 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=16/17` |
+| `settingsToastsLayout` | transition | ok | `ms=4.414/32 bytes=1705043/1935500 api=116/138 rows=0/0 frames=32/57 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=62/64` |
+| `settingsToastsStyle` | transition | ok | `ms=1.829/32 bytes=1224974/1324900 api=20/21 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=111/114` |
+| `settingsToastsMotion` | transition | ok | `ms=0.775/32 bytes=256784/260700 api=2/3 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=20/21` |
+| `settingsToastsCountdown` | transition | ok | `ms=0.859/32 bytes=504503/511200 api=4/5 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=47/48` |
+| `settingsToastsBehavior` | transition | ok | `ms=1.397/32 bytes=967509/986900 api=2/3 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=95/97` |
+| `settingsFarmFirstOpen` | open | ok | `ms=0.644/100 bytes=355968/364200 api=6/6 rows=0/0 frames=4/4 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=27/28` |
+| `settingsFarmAutostart` | transition | ok | `ms=0.979/32 bytes=544905/546100 api=1/2 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=55/55` |
+| `settingsFarmActivity` | transition | ok | `ms=0.467/32 bytes=323091/329600 api=1/2 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=31/32` |
+| `settingsGoldFirstOpen` | open | ok | `ms=0.521/100 bytes=243248/248200 api=4/5 rows=0/0 frames=2/2 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=20/21` |
+| `reportHoldings` | frame | ok | `ms=0.889/32 bytes=312821/320000 api=158/162 rows=0/0 frames=17/18 lines=12/13 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
+| `reportList` | frame | ok | `ms=1.741/32 bytes=262320/267600 api=0/0 rows=0/0 frames=0/0 lines=450/459 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
+| `reportDiagnostics` | frame | ok | `ms=20.263/32 bytes=266759/272100 api=125/130 rows=0/0 frames=0/0 lines=117/118 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
+| `simStart` | transition | ok | `ms=3.769/32 bytes=877325/911300 api=257/276 rows=0/0 frames=38/39 queries=1/1 refresh=2/2 stats=1/1 storage=2/2 widgets=0/0` |
+| `tabGoldSummary` | transition | ok | `ms=9.908/32 bytes=4093622/4195300 api=1426/1460 rows=0/0 frames=42/42 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
+| `tabGoldIncome` | transition | ok | `ms=12.392/32 bytes=1045066/1096600 api=564/638 rows=0/0 frames=26/26 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
+| `tabGoldHistory` | transition | ok | `ms=17.035/32 bytes=1976705/2033600 api=2665/2692 rows=0/0 frames=21/21 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
+| `tabGoldInsights` | transition | ok | `ms=6.695/32 bytes=3463824/3862800 api=1014/1243 rows=0/0 frames=238/245 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
+| `tabAgainGoldSummary` | transition | ok | `ms=8.370/32 bytes=1679854/1731500 api=823/846 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
+| `tabAgainGoldIncome` | transition | ok | `ms=17.577/32 bytes=1570069/1624700 api=328/337 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
+| `tabAgainGoldHistory` | transition | ok | `ms=14.278/32 bytes=2362135/2422000 api=189/237 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
+| `tabAgainGoldInsights` | transition | ok | `ms=9.131/32 bytes=1867573/1955300 api=454/598 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
+| `goldTooltip` | frame | ok | `ms=9.796/32 bytes=1512214/1538600 api=534/547 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
+| `goldHoverFirst` | transition | ok | `ms=5.047/32 bytes=1116899/1443900 api=443/452 rows=0/0 frames=5/5 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
+| `goldHover` | frame | ok | `ms=11.247/32 bytes=1732163/1743600 api=612/625 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
+| `goldBrokerRefresh` | frame | ok | `ms=6.787/32 bytes=1337220/1366100 api=8/10 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
+| `farmAutoStart200` | frame | ok | `ms=2.409/10 bytes=83706/237300 api=52/85 rows=0/0 frames=0/9 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
+| `farmTrimLogin600` | frame | ok | `ms=0.835/10 bytes=52772/53900 api=5/7 rows=0/0 frames=0/0 queries=0/0 refresh=0/0 stats=0/0 storage=0/0 widgets=0/0` |
 
 `perf` never fails a run and never blocks a commit — it is recorded, read and compared, not
 thresholded (`performance-§9`). It does gate the **tag** (`automated-tests-§3`).
 
 ## Complexity watch list
 
-Current as of [`20270102-005858`](20270102-005858/) — **this run's measurement, not its diff.** Max CCN **15** across 16591
+Current as of [`20270102-030623`](20270102-030623/) — **this run's measurement, not its diff.** Max CCN **15** across 16591
 functions, **0** of them warned on; 31 file(s) in the 1000–1500 band and 0 over the 1500 cap
 (`layout-§1`).
 
