@@ -150,7 +150,7 @@ end
 -- The loading state's words: the rows read of the rows to read, or, in a fight, that the read waits
 -- for its end (the library's stepper takes no step in combat). `self._fight` is the combat edges'
 -- (Analytics:OnCombat), read once from the client at Enable: asking it here is a client call at every
--- unfold and filter change (tests/perf_budgets.lua's `windowUnfold` allows none).
+-- unfold and filter change (tests/perf_budget_scenarios.lua's `windowUnfold` allows none).
 local PAUSED_TEXT = "Paused while you are in combat. Your totals show when the fight ends."
 local function progressText(self, S)
   if self._fight then return PAUSED_TEXT end
