@@ -896,6 +896,22 @@
       "answer": "yes, as recommended",
       "date": "2027-01-01",
       "applied": true
+    },
+    {
+      "id": "DOCS:comments:stale-names",
+      "asked_by": "checklist",
+      "apply_in": "fixes",
+      "kind": "code",
+      "question": "Correct two source comments that name things that no longer exist, and drop the unused lint permission beside the first?",
+      "evidence": ".luacheckrc:157",
+      "before": "The comment at .luacheckrc:156-157 describes NS.WatchSimWindow, which 78729135 removed, and the LootHistorySimPanel permission at :160 is no longer used. The comment at modules/Analytics.lua:153 names tests/perf_budgets.lua; the file is tests/perf_budget_scenarios.lua.",
+      "after": "The first comment and its permission are gone, and the second names the right file. Nothing a player sees changes.",
+      "recommendation": "Leave them out of this release and correct them with the next code change. Changing these files means recording a new test battery, and neither comment affects the addon.",
+      "changes_files": true,
+      "blocks_release": false,
+      "answer": null,
+      "date": null,
+      "applied": false
     }
   ],
   "version": {

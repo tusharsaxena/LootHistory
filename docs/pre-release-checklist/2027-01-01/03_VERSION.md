@@ -21,7 +21,7 @@ The helper flagged it: "default key(s) removed since the tag with no re-add: far
 - ac4697c6 LH-08: add the Gold tab with its Summary page: minor, reads as something new a player can use
 - 1f81c5c9 LH-04: record gold by source per day and per session, with a one-time backfill: minor, adds default key(s) goldDaily
 
-b7ae5d5f is a fix and sets nothing new. 394ea557, 8c045627 and 1eb2b1ab add settings too, and the helper read them lower; the level does not change. Counts by the helper over 150 commits: 12 minor, 46 none, 92 patch. Every commit with its level is in facts.json.
+b7ae5d5f is a fix and sets nothing new. 394ea557, 8c045627 and 1eb2b1ab add settings too, and the helper read them lower; the level does not change. Counts by the helper over 152 commits: 12 minor, 48 none, 92 patch. Every commit with its level is in facts.json.
 
 No slash command was removed, and `NS.API.v1` did not change.
 

@@ -46,6 +46,7 @@
 
 ## The owner, a decision
 
+- **B13**, `DOCS:comments:stale-names` (.luacheckrc:157, modules/Analytics.lua:153): correct two stale source comments, and drop the unused lint grant beside the first? Nothing a player sees. Recommended: leave them out of this release, because any change to these files means a new test battery, and correct them with the next code change. Until it is answered B13 blocks.
 - **The version:** 2.3.0 is your number. The standard's rule reads 3.0.0, because *Sessions kept per character* was removed and its stored value is dropped (03_VERSION.md). Yours stands unless you change it.
 - **LH-115** (settings/SchemaGeneral.lua:158): the label "Collect & rank these prices" should read "and". Small, does not block, and was never asked. Recommended: fix it with the next edit.
 - **LH-116** (tests/perf_budget_scenarios.lua): re-pin four WoW Forever ceilings with their reason. Your standing ruling on explained ceilings covers it; it does not block.
@@ -53,15 +54,6 @@
 
 ## A command
 
-- **B13:** `/dev-copilot:sync-docs`, for these:
-  - docs/ARCHITECTURE.md:191: `NS.RepairBindingChords` is said to move any key of "the four bindings"; it walks `NS.BINDINGS`, which holds five (core/LauncherSetup.lua:202, :283)
-  - docs/ARCHITECTURE.md:344: "129 addon-specific shims"; the count command in the same row prints 130
-  - docs/debug.md:13: links LibKa0s's DebugLog page for 24.17.2.5 and calls that the vendored set; the vendored minors are 28, 19, 2, 7 and 1 (libs/LibKa0s/DebugLog.lua:61, DebugLogDiagnostics.lua:50, DebugLogGates.lua:71, DebugLogWindow.lua:88, DebugLogTiming.lua:44), whose page is version-28.19.2.7.1-docs.md
-  - docs/module-map.md:3: "127 authored source files" and a load-order list that "numbers 123"; LootHistory.toc lists 130 and the list ends at 126
-  - docs/settings-panel.md:144 and :232: `NS.WatchSimWindow` (core/LauncherSetup.lua) is named as the hook that refreshes the Sim mode box; 78729135 removed it, and modules/SimPanel.lua's `onShown` does it now
-  - docs/testing.md:135: the Auto start tab's "twenty rows"; there are 21 (tests/test_farm_auto_rules.lua:271)
-  - docs/testing.md:203: "the eighteen hook rows"; there are 19 (tests/test_dispatch.lua:356)
-  - docs/testing.md:231: an open farm session's "five rows"; there are seven (modules/Farm.lua:662-668)
 - **W3:** `/dev-copilot:wow-screenshot-showcase`.
 
 ## The bump

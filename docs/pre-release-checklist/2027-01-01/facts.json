@@ -1,7 +1,7 @@
 {
   "repo": "/mnt/d/Profile/Users/Tushar/Documents/GIT/LootHistory",
   "addon": "LootHistory",
-  "head": "cf532461331593e9ed16c9ad6ca462df69b932b8",
+  "head": "cfc22ec992bbf8da9856413c67f228403d7d2d63",
   "roster": {
     "roster": "/mnt/d/Profile/Users/Tushar/Documents/GIT/WowAddonStandards/standards/ADDONS.md",
     "clients": "retail+forever",
@@ -24,7 +24,7 @@
     "date": "2026-12-26",
     "ancestor_of_head": true
   },
-  "commits_since_tag": 150,
+  "commits_since_tag": 152,
   "smoke": {
     "file": "docs/smoke-tests.md",
     "checks": 786,
@@ -1630,6 +1630,18 @@
       }
     ],
     "commits": [
+      {
+        "sha": "cfc22ec992",
+        "subject": "SD-FIN-14: Sync the docs with the release checklist of 2027-01-01",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "df5e63b904",
+        "subject": "Record release checklist 2027-01-01",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
       {
         "sha": "cf53246133",
         "subject": "Record automated tests 20270101-105534 for 2.3.0",
