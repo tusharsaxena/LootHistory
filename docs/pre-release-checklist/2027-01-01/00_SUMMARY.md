@@ -2,15 +2,15 @@
 
 - Moment: `check`, run by the `/dev-copilot:wow-pre-release` chain
 - Standard: v2.154.0
-- HEAD: 50378bc3 on feat/2026-12-30-pre-release, clean and level with everything on origin/master
-- Last release: 2.2.0-release (2026-12-26), 161 commits since
+- HEAD: a3a6ef2a on feat/2026-12-30-pre-release, clean and level with everything on origin/master
+- Last release: 2.2.0-release (2026-12-26), 164 commits since
 
-Verdict: blocked by B4, B13, B18
+Verdict: ready
 
-B4 and B18 are `not evaluated`, which blocks. This run was told to run no suite, so B4's gate was not run at HEAD. The rename of the History tab (84fbe8ce) changed Lua after the last debug coverage check, so B18 has no current bundle. B13 has doc statements the rename left behind. No smoke check blocks any more, B11 is waived by the owner, and no question is open.
+The commit gate is green at HEAD on both clients, the docs and the debug coverage are current again, and no question is open. B11, the in-game capture, blocks on its own evidence; the owner waived it for this release on 2027-01-01.
 
 Proposed version: 2.3.0 (minor). It is the owner's own number, from 2026-12-31; the owner confirms it.
 
-Next: releasing-§4 step 2. `/dev-copilot:wow-pre-release LootHistory` again, with its debug, docs and checklist steps, and with this step allowed to run the commit gate.
+Next: releasing-§4, the release itself. `/dev-copilot:wow-release`, on the owner's go-ahead.
 
-Blockers: 12 passed / 4 not passed (B11 blocks but is waived; B13 blocks; B4 and B18 not evaluated) / 2 owed / 0 n/a. Warnings raised: 4.
+Blockers: 15 passed / 1 blocking but waived (B11) / 2 owed (B12, B14) / 0 n/a / 0 not evaluated. Warnings raised: 4 (W1, W2, W3, W6).

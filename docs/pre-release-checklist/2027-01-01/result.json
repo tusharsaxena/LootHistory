@@ -3,8 +3,8 @@
   "addon": "LootHistory",
   "date": "2027-01-01",
   "moment": "check",
-  "verdict": "blocked",
-  "evaluated_head": "50378bc3d272b35f587c9141fe2439db1d89fdf5",
+  "verdict": "ready",
+  "evaluated_head": "a3a6ef2a636d9b4b6e3e52de985abd539380fc05",
   "standard_version": "2.154.0",
   "libka0s": "v1.152.0",
   "interface": {
@@ -17,7 +17,7 @@
     "B1": "pass",
     "B2": "pass",
     "B3": "pass",
-    "B4": "not evaluated",
+    "B4": "pass",
     "B5": "pass",
     "B6": "pass",
     "B7": "pass",
@@ -26,12 +26,12 @@
     "B10": "pass",
     "B11": "block",
     "B12": "owed",
-    "B13": "block",
+    "B13": "pass",
     "B14": "owed",
     "B15": "pass",
     "B16": "pass",
     "B17": "pass",
-    "B18": "not evaluated",
+    "B18": "pass",
     "W1": "warn",
     "W2": "warn",
     "W3": "warn",
@@ -1000,5 +1000,14 @@
       "applied": true
     }
   ],
-  "steps": []
+  "steps": [
+    {
+      "id": "debug",
+      "status": "done",
+      "head": "a3a6ef2a636d9b4b6e3e52de985abd539380fc05",
+      "commits": [
+        "a3a6ef2a636d9b4b6e3e52de985abd539380fc05"
+      ]
+    }
+  ]
 }

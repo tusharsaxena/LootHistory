@@ -1,7 +1,7 @@
 {
   "repo": "/mnt/d/Profile/Users/Tushar/Documents/GIT/LootHistory",
   "addon": "LootHistory",
-  "head": "50378bc3d272b35f587c9141fe2439db1d89fdf5",
+  "head": "a3a6ef2a636d9b4b6e3e52de985abd539380fc05",
   "roster": {
     "roster": "/mnt/d/Profile/Users/Tushar/Documents/GIT/WowAddonStandards/standards/ADDONS.md",
     "clients": "retail+forever",
@@ -24,7 +24,7 @@
     "date": "2026-12-26",
     "ancestor_of_head": true
   },
-  "commits_since_tag": 161,
+  "commits_since_tag": 164,
   "smoke": {
     "file": "docs/smoke-tests.md",
     "checks": 788,
@@ -2114,6 +2114,24 @@
       }
     ],
     "commits": [
+      {
+        "sha": "a3a6ef2a63",
+        "subject": "Debug coverage of 2027-01-01: nothing to fix",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "656f470d37",
+        "subject": "Docs: the last places that called the page Insights: History say Insights: Loot",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "1283992f60",
+        "subject": "Record release checklist 2027-01-01",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
       {
         "sha": "50378bc3d2",
         "subject": "Smoke tests: the open release checks passed, the owner's word 2027-01-01",

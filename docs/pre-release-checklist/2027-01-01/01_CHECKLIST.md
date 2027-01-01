@@ -1,40 +1,40 @@
 # LootHistory: release checklist, 2027-01-01
 
-Last release: 2.2.0-release (2026-12-26), 161 commits since. HEAD 50378bc3 on feat/2026-12-30-pre-release. Standard v2.154.0.
+Last release: 2.2.0-release (2026-12-26), 164 commits since. HEAD a3a6ef2a on feat/2026-12-30-pre-release. Standard v2.154.0.
 
 | Id | Check | State | Evidence |
 |---|---|---|---|
 | releasing-§2.B1 | Clean, current branch | pass | `git status --porcelain` prints nothing; `git rev-list --count HEAD..origin/master` prints 0 after the fetch. The branch is the changeset's feature branch, which is allowed before the bump |
-| releasing-§2.B2 | Vendored LibKa0s is the newest tag | pass | CLAUDE.md:62 names v1.152.0, the newest remote tag; the byte-identity suite passed in the battery at 16949f50, and only files under docs/ changed since |
+| releasing-§2.B2 | Vendored LibKa0s is the newest tag | pass | CLAUDE.md:62 names v1.152.0, the newest remote tag; the byte-identity suite passed in the gate at HEAD |
 | releasing-§2.B3 | Standard reference current | pass | all three places present (LootHistory.toc:12, the README badge at README.md:8, CLAUDE.md's section); both quirks stamps read v2.154.0, the current version |
-| releasing-§2.B4 | Four-suite battery | not evaluated | **The battery half is met:** docs/automated-tests/20270101-200949, release 2.3.0, all four suites pass, 0 failed, complexity 0 warnings (highest CCN 15), 0 blind and 0 crashed files; WoW Forever 4044 passed, 0 failed (its ANALYSIS.md); `holds --step tests --version 2.3.0` prints `holds`. **The gate at HEAD was not run:** the chain told this step to run no suite. Since the battery's commit 16949f50 only its own bundle and docs/smoke-tests.md changed, but suites read docs, so that is not a pass |
+| releasing-§2.B4 | Four-suite battery | pass | **The gate at HEAD a3a6ef2a:** `lua tests/run.lua` 4073 passed, 0 failed, 4 skipped; the same with `KA0S_KIT_CLIENT=forever` 4044 passed, 0 failed, 33 skipped; both again with `--jobs 4`, same totals; `ka0s-bounded luacheck .` 0 warnings / 0 errors in 314 files; `python3 -m pytest -q tools/seeds` 20 passed. **The battery:** docs/automated-tests/20270101-200949, release 2.3.0, all four suites pass, 0 failed, complexity 0 warnings (highest CCN 15), 0 blind and 0 crashed files; WoW Forever 0 failed (its ANALYSIS.md); `holds --step tests --version 2.3.0` prints `holds` |
 | releasing-§2.B5 | Interface numbers current | pass | LootHistory.toc:1 `120107, 16001`, the Retail and Forever shape. Both numbers were passed by the chain (`retail=120107 forever=16001`), not confirmed by the owner in the attempt file; 16001 is also the clients-§1 number. The README badges 12.1.7 and 1.60.1 match |
 | releasing-§2.B6 | Quirks catalogs current | pass | docs/midnight-quirks.md and docs/forever-quirks.md present, both stamped v2.154.0 |
 | releasing-§2.B7 | Loads clean on each client | pass | docs/smoke-tests.md:6444, REL-LOAD-1: `Retail: owner reported pass (2027-01-01); Forever: owner reported pass (2027-01-01)`, after the tag of 2026-12-26 |
 | releasing-§2.B8 | No smoke debt since the tag | pass | 136 checks new or changed since the tag, 0 blocking. 41 of them were passed on the owner's word of 2027-01-01 (list below) |
 | releasing-§2.B9 | No open critical or high bug | pass | `gh issue list --repo tusharsaxena/LootHistory --state open --label bug` with `severity:critical` and with `severity:high`: both empty |
-| releasing-§2.B10 | Changed schema has an upgrade test | pass | the schema went from 25 to 27. tests/test_retention.lua:124 seeds a 2.2.0 store stamped v25, runs the migrations and checks the kept values, the dropped `farmKeep` and the new gold record; it passes in the battery |
+| releasing-§2.B10 | Changed schema has an upgrade test | pass | the schema went from 25 to 27. tests/test_retention.lua:124 seeds a 2.2.0 store stamped v25, runs the migrations and checks the kept values, the dropped `farmKeep` and the new gold record; it passes in the gate at HEAD |
 | releasing-§2.B11 | Changed hot paths have a fresh capture | block | block (waived by the owner 2027-01-01: "skip perf". No further reason given.) The holdings tooltip fill changed since the tag (modules/HoldingsTip.lua:439, :529; libs/LibKa0s/TooltipBlockRoles.lua:499, :520, :544). The newest capture, docs/perf-analysis/20261210-121019, is from 2026-12-10 |
 | releasing-§2.B12 | Version named everywhere | owed | after the bump |
-| releasing-§2.B13 | No doc drift outside the README | block | the rename of the History tab to Loot (84fbe8ce) left 13 places behind: one broken link, 10 lines naming a page by its old title, and a line count in two docs (list below). No question holds a ruling on them |
+| releasing-§2.B13 | No doc drift outside the README | pass | the 13 places the last run listed are corrected (656f470d), read again at HEAD. A scan of every link and heading anchor in the live docs finds none broken, and modules/Browser.lua is 1432 lines, as docs/ARCHITECTURE.md:455 and docs/common-tasks.md:233 say. Only docs changed since. The old page title in a few source comments is noted below the table |
 | releasing-§2.B14 | CurseForge page matches the repo | owed | docs/curseforge.json exists at HEAD; published (LootHistory.toc carries project 1607560). After the bump: `/dev-copilot:wow-update-curseforge-project apply` |
 | releasing-§2.B15 | Test and sim data re-looked at | pass | docs/automated-tests/20270101-200949/ANALYSIS.md, *Preview and simulation data*: Current, from docs/test-sim/2026-12-31-3/, whose fix list is empty. No P1 row is open |
 | releasing-§2.B16 | README passes wow-readme check | pass | no finding in README.md (227 lines). Since the last full read only the Tests badge and five lines of wording changed, read here; the counter, placeholder and list scans were run again (rows below the table). The Tests badge, 4073, equals the total in docs/test-cases.md:4773 |
 | releasing-§2.B17 | No open MUST deviation at Medium or above | pass | docs/audits/2026-12-31-3 (standard v2.154.0) has no row above Low |
-| releasing-§2.B18 | The log can explain a bug | not evaluated | docs/debug-coverage/2026-12-31-3 no longer covers the tree: `holds --step debug` prints "84fbe8cedf changed code since docs/debug-coverage/2026-12-31-3: core/LifecycleSetup.lua, modules/Browser.lua, modules/BrowserFilterBar.lua, modules/Diagnostics.lua, modules/Export.lua, modules/FarmDetails.lua, modules/FarmPanel.lua, settings/SchemaGeneral.lua". That bundle had nothing to fix. afc02f53 changed modules/GoldTip.lua after it as well |
+| releasing-§2.B18 | The log can explain a bug | pass | docs/debug-coverage/2027-01-01 covers the tree (`holds --step debug` prints `holds`); its 03_FIX_LIST.md says nothing to fix, and its plan is closed |
 | releasing-§2.W1 | Older smoke debt | warn | 8 older checks not cleared (list below) |
 | releasing-§2.W2 | Open lesser bugs and enhancements | warn | bugs: medium 0, low 0. Enhancements: 4. #64 a gold history table and a new place for Insights, #63 how farm costs are worked out, #49 merging Bank Ledger in, #16 refunds that return an item |
 | releasing-§2.W3 | Screenshots older than the look | warn | the newest images are from 2026-12-27 (b02c9581); 84fbe8ce touched only words in media/screenshots/showcase.json, which is why the helper lists no candidate. Visual commits after the images are listed below. Showcase: captured at bfb8cde0 (2026-12-12), 165 UI commits since. Re-run /dev-copilot:wow-screenshot-showcase to refresh the screenshots. |
 | releasing-§2.W4 | Nothing for players changed | pass | `pkgmeta.nothing_for_players` is false |
 | releasing-§2.W5 | Seed lists checked against the current build | pass | `seeds.py status`: retail CURRENT 12.1.7.71586, forever CURRENT 1.60.1.71619 |
 | releasing-§2.W6 | Open MUST deviations graded Low | warn | 2 open in docs/audits/2026-12-31-3. LH-115: one label joins two words with "&" (settings/SchemaGeneral.lua:158). LH-116: four WoW Forever byte and call ceilings are over in tests/perf_budget_scenarios.lua; the audit does not count it, because the release measures Retail, where all four pass |
-| releasing-§2.W7 | Noisy debug output | pass | docs/debug-coverage/2026-12-31-3/03_FIX_LIST.md lists no row; the bundle is older than the rename (B18) |
+| releasing-§2.W7 | Noisy debug output | pass | docs/debug-coverage/2027-01-01/03_FIX_LIST.md lists no row. One normal session writes 96 lines on Retail and 94 on Forever, the steady state 0 |
 
-Verdict: blocked by B4, B13, B18
+Verdict: ready (B11 waived by the owner; B12 and B14 owed after the bump)
 
 ## B4: what the battery recorded
 
-Run on 16949f50 by the tests step, read here from its manifest.json and ANALYSIS.md. Nothing was run by this step.
+Run on 16949f50 by the tests step, read here from its manifest.json and ANALYSIS.md. Only files under docs/ changed since. This step ran the commit gate, not the battery.
 
 | Part | Result |
 |---|---|
@@ -97,20 +97,10 @@ Judged not hot: the changes to modules/Attribution.lua add a nil test to its loo
 
 Since this morning's run only modules/GoldTip.lua changed its drawing (afc02f53), and that is the gold hover window.
 
-## B13: findings outside the README
+## B13: what was read
 
-- docs/browser.md:3: the link `#insights-history--analytics-key-insights` goes nowhere. The heading is now `## Insights: Loot — Analytics` (docs/browser.md:196), and the same line calls the page History
-- docs/browser.md:23: says `B:TabTitle` answers "Insights: History"; it answers "Insights: Loot" (modules/Browser.lua:280, :746)
-- docs/browser.md:108: says the export window is titled "Export Insights: History"; it reads "Export Insights: Loot"
-- docs/browser.md:341: the table of filters per tab names the page Insights: History
-- docs/browser.md:580 and :586, docs/ARCHITECTURE.md:32, docs/data-flow.md:357, docs/known-limitations.md:94, docs/scope.md:29, docs/schema.md:536: name the page Insights: History
-- docs/ARCHITECTURE.md:455 and docs/common-tasks.md:233: modules/Browser.lua at 1431 lines; `wc -l` prints 1432
-
-docs/browser.md:3 says the docs keep `History` as the key of the first tab, so lines that use it for that tab are not listed. The title "Insights: History" is neither a key nor a label any more.
-
-Comments in the source still say it too (modules/BrowserViews.lua:869 gives the export title as "Insights: History", and nine others in core/ and modules/ name the page so). They are left to the docs step, which puts a comment to the owner before changing it.
-
-The two stale comments of this morning's run, `DOCS:comments:stale-names`, are corrected (030a50a4). What was read: the files changed since cfc22ec9, where B13's last full read was made, and checks of every link, heading anchor and line count in the live docs.
+- The files changed since the last record (656f470d and the debug coverage bundle a3a6ef2a), plus the links, anchors and line counts of every live doc.
+- Noted, not a finding: ten comment lines still call the page by its old title, "Insights: History": core/Database.lua:215 and :348, modules/AnalyticsCharts.lua:92, modules/BrowserViews.lua:27, :155, :422 and :869, modules/BrowserWidgets.lua:47 and :126, modules/FarmInsightsView.lua:29. The comment check covers paths, symbols and versions, and a page title is none of these. Changing them means a new battery.
 
 ## B16: the Usage counter
 
