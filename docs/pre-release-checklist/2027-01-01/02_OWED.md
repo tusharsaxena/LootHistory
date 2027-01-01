@@ -1,60 +1,27 @@
 # LootHistory: what is owed before the release
 
-## The owner, in game
+## A command
 
-- **B7** REL-LOAD-1, docs/smoke-tests.md:6419: log in and `/reload` with Lua errors on, on Retail and on WoW Forever. Its last pass is from 2026-12-25, before the 2.2.0 tag.
-- **B8** PANEL-35, docs/smoke-tests.md:550: Tool window scale names this addon's windows. Blank; new since tag.
-- **B8** PANEL-37, docs/smoke-tests.md:561: Date format and Time format. Blank; new since tag.
-- **B8** PANEL-38, docs/smoke-tests.md:567: The General page's words. Blank; new since tag.
-- **B8** STATE-24, docs/smoke-tests.md:769: Disabling stops the probe. Blank; new since tag.
-- **B8** TM-8, docs/smoke-tests.md:858: A farm session cleared by the retention. Blank; new since tag.
-- **B8** TM-9, docs/smoke-tests.md:865: The newest settings in test mode. Blank; new since tag.
-- **B8** HIST-83, docs/smoke-tests.md:1779: Insights is the last tab. Blank; new since tag.
-- **B8** INS-26, docs/smoke-tests.md:1936: The KPI cards look like the Farm Session boxes. Blank; new since tag.
-- **B8** INS-27, docs/smoke-tests.md:1947: Insights opened in combat says why it waits. Blank; new since tag.
-- **B8** INS-28, docs/smoke-tests.md:1957: The bars reach close to their names and numbers. Blank; new since tag.
-- **B8** INS-31, docs/smoke-tests.md:1976: A large sum on a money bar is not cut. Blank; new since tag.
-- **B8** DIAG-35, docs/smoke-tests.md:2345: A mail's subject stays private. Blank; new since tag.
-- **B8** DIAG-36, docs/smoke-tests.md:2351: The scan line says what it wrote and what it refused. Blank; new since tag.
-- **B8** DIAG-37, docs/smoke-tests.md:2357: Forget this character leaves a line. Blank; new since tag.
-- **B8** DIAG-38, docs/smoke-tests.md:2362: A wait names what it waits for. Blank; new since tag.
-- **B8** DIAG-39, docs/smoke-tests.md:2368: An empty page says why. Blank; new since tag.
-- **B8** DIAG-40, docs/smoke-tests.md:2374: The filters are named. Blank; new since tag.
-- **B8** DIAG-41, docs/smoke-tests.md:2379: A list setting shows its value. Blank; new since tag.
-- **B8** DIAG-42, docs/smoke-tests.md:2383: The pickers and the missing toast. Blank; new since tag.
-- **B8** DIAG-43, docs/smoke-tests.md:2388: The report's ledger and toast sections. Blank; new since tag.
-- **B8** TIP-33, docs/smoke-tests.md:3055: A limit on the characters listed. Blank; new since tag.
-- **B8** TIP-34, docs/smoke-tests.md:3061: The Tooltip page's words. Blank; new since tag.
-- **B8** GOLD-11, docs/smoke-tests.md:3283: The gold broker. Blank; new since tag.
-- **B8** GOLD-12, docs/smoke-tests.md:3291: Its hover window. Blank; new since tag.
-- **B8** GOLD-16, docs/smoke-tests.md:3301: The Warband bank in the hover window. Blank; new since tag.
-- **B8** GOLD-14, docs/smoke-tests.md:3335: The gold feedback. Blank; new since tag.
-- **B8** GOLD-15, docs/smoke-tests.md:3344: A line per character, Account, and the Timeline's bars. Blank; new since tag.
-- **B8** GOLD-21, docs/smoke-tests.md:3352: What the gold tooltip shows. Blank; new since tag.
-- **B8** TOAST-44, docs/smoke-tests.md:3871: The sound's volume slider. Blank; new since tag.
-- **B8** TOAST-45, docs/smoke-tests.md:3877: The Toasts page's words. Blank; new since tag.
-- **B8** FARM-74, docs/smoke-tests.md:4788: The Auto start tab. Blank; new since tag.
-- **B8** FARM-87, docs/smoke-tests.md:4870: On without asking for it. Blank; new since tag.
-- **B8** FARM-90, docs/smoke-tests.md:4886: A table that fits reaches the window's right edge. Blank; new since tag.
-- **B8** FARM-91, docs/smoke-tests.md:4894: The farm panel's own scale, opacity and combat rule. Blank; new since tag.
-- **B8** FARM-92, docs/smoke-tests.md:4901: The Farm page's words. Blank; new since tag.
-- **B8** SIM-23, docs/smoke-tests.md:5116: A farm session split by a new zone. Blank; new since tag.
-- **B8** SIM-24, docs/smoke-tests.md:5124: Retail's current dungeon, item levels and kill. Blank; new since tag.
-- **B8** SIM-25, docs/smoke-tests.md:5131: A paused farm session. Blank; new since tag.
-- **B8** SIM-26, docs/smoke-tests.md:5136: A simulated legendary. Blank; new since tag.
-- **B11** a perf capture (`/lh perf`) that hovers items and currencies with the holdings block on, for modules/HoldingsTip.lua `buildLines` and `writeBlock` and libs/LibKa0s/TooltipBlockRoles.lua `B:Header`, `B:Gap` and `B:Hint`. Record it with `/dev-copilot:wow-perf-analysis`, or waive B11 with a reason.
+- **B4:** the commit gate at HEAD, as CLAUDE.md writes it. `/dev-copilot:wow-release-checklist LootHistory commit` runs it. The battery itself is done and still holds.
+- **B13:** `/dev-copilot:sync-docs`, then commit:
+  - docs/browser.md:3: the link `#insights-history--analytics-key-insights` goes nowhere. The heading is now `## Insights: Loot — Analytics` (docs/browser.md:196), and the same line calls the page History
+  - docs/browser.md:23: says `B:TabTitle` answers "Insights: History"; it answers "Insights: Loot" (modules/Browser.lua:280, :746)
+  - docs/browser.md:108: says the export window is titled "Export Insights: History"; it reads "Export Insights: Loot"
+  - docs/browser.md:341: the table of filters per tab names the page Insights: History
+  - docs/browser.md:580 and :586, docs/ARCHITECTURE.md:32, docs/data-flow.md:357, docs/known-limitations.md:94, docs/scope.md:29, docs/schema.md:536: name the page Insights: History
+  - docs/ARCHITECTURE.md:455 and docs/common-tasks.md:233: modules/Browser.lua at 1431 lines; `wc -l` prints 1432
+- **B18:** `/dev-copilot:wow-debug-coverage`, because the rename (84fbe8ce) and the gold window's new look (afc02f53) changed Lua after docs/debug-coverage/2026-12-31-3.
+- **W3:** `/dev-copilot:wow-screenshot-showcase`.
+
+`/dev-copilot:wow-pre-release LootHistory` runs the first three in order. If none of them changes Lua, the battery still counts.
 
 ## The owner, a decision
 
-- **B13**, `DOCS:comments:stale-names` (.luacheckrc:157, modules/Analytics.lua:153): correct two stale source comments, and drop the unused lint grant beside the first? Nothing a player sees. Recommended: leave them out of this release, because any change to these files means a new test battery, and correct them with the next code change. Until it is answered B13 blocks.
 - **The version:** 2.3.0 is your number. The standard's rule reads 3.0.0, because *Sessions kept per character* was removed and its stored value is dropped (03_VERSION.md). Yours stands unless you change it.
-- **LH-115** (settings/SchemaGeneral.lua:158): the label "Collect & rank these prices" should read "and". Small, does not block, and was never asked. Recommended: fix it with the next edit.
+- **LH-115** (settings/SchemaGeneral.lua:158): the label "Collect & rank these prices" should read "and". Small, does not block, and was never asked. Recommended: fix it with the next code change.
 - **LH-116** (tests/perf_budget_scenarios.lua): re-pin four WoW Forever ceilings with their reason. Your standing ruling on explained ceilings covers it; it does not block.
-- **Warnings to read:** W1 (8 older smoke checks), W2 (4 enhancements), W3 (screenshots older than the Gold tab), W6 (LH-115 and LH-116).
-
-## A command
-
-- **W3:** `/dev-copilot:wow-screenshot-showcase`.
+- **W1:** eight older smoke checks have no result (docs/smoke-tests.md: SLASH-11, SLASH-12, PANEL-26, PANEL-27, PANEL-28, INS-23, SKIN-7, SKIN-48). They do not block. If your pass of 2027-01-01 covers them too, they can be marked.
+- **Warnings to read:** W1, W2 (4 enhancements), W3 (screenshots older than the Gold tab), W6 (LH-115 and LH-116).
 
 ## The bump
 

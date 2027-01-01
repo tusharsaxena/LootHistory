@@ -1,7 +1,7 @@
 {
   "repo": "/mnt/d/Profile/Users/Tushar/Documents/GIT/LootHistory",
   "addon": "LootHistory",
-  "head": "cfc22ec992bbf8da9856413c67f228403d7d2d63",
+  "head": "50378bc3d272b35f587c9141fe2439db1d89fdf5",
   "roster": {
     "roster": "/mnt/d/Profile/Users/Tushar/Documents/GIT/WowAddonStandards/standards/ADDONS.md",
     "clients": "retail+forever",
@@ -24,10 +24,10 @@
     "date": "2026-12-26",
     "ancestor_of_head": true
   },
-  "commits_since_tag": 152,
+  "commits_since_tag": 161,
   "smoke": {
     "file": "docs/smoke-tests.md",
-    "checks": 786,
+    "checks": 788,
     "since_tag": [
       {
         "id": "INSTALL-9",
@@ -116,13 +116,13 @@
       {
         "id": "PANEL-35",
         "line": 550,
-        "state": "blank",
+        "state": "cleared",
         "results": [
           {
             "label": null,
-            "value": "",
-            "state": "blank",
-            "date": null
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
           }
         ],
         "why": "new since tag"
@@ -144,13 +144,13 @@
       {
         "id": "PANEL-37",
         "line": 561,
-        "state": "blank",
+        "state": "cleared",
         "results": [
           {
             "label": null,
-            "value": "",
-            "state": "blank",
-            "date": null
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
           }
         ],
         "why": "new since tag"
@@ -158,13 +158,13 @@
       {
         "id": "PANEL-38",
         "line": 567,
-        "state": "blank",
+        "state": "cleared",
         "results": [
           {
             "label": null,
-            "value": "",
-            "state": "blank",
-            "date": null
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
           }
         ],
         "why": "new since tag"
@@ -172,16 +172,30 @@
       {
         "id": "STATE-24",
         "line": 769,
-        "state": "blank",
+        "state": "cleared",
         "results": [
           {
             "label": null,
-            "value": "",
-            "state": "blank",
-            "date": null
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
           }
         ],
         "why": "new since tag"
+      },
+      {
+        "id": "TM-2",
+        "line": 786,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "owner reported pass (2026-12-25)",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "id line changed since tag"
       },
       {
         "id": "TM-7",
@@ -200,13 +214,13 @@
       {
         "id": "TM-8",
         "line": 858,
-        "state": "blank",
+        "state": "cleared",
         "results": [
           {
             "label": null,
-            "value": "",
-            "state": "blank",
-            "date": null
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
           }
         ],
         "why": "new since tag"
@@ -214,13 +228,13 @@
       {
         "id": "TM-9",
         "line": 865,
-        "state": "blank",
+        "state": "cleared",
         "results": [
           {
             "label": null,
-            "value": "",
-            "state": "blank",
-            "date": null
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
           }
         ],
         "why": "new since tag"
@@ -254,6 +268,160 @@
         "why": "new since tag"
       },
       {
+        "id": "REP-4",
+        "line": 1134,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "owner reported pass (2026-12-25)",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "id line changed since tag"
+      },
+      {
+        "id": "HIST-18",
+        "line": 1245,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-10-10)",
+            "state": "cleared",
+            "date": "2026-10-10"
+          }
+        ],
+        "why": "id line changed since tag"
+      },
+      {
+        "id": "HIST-24",
+        "line": 1274,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-10-10)",
+            "state": "cleared",
+            "date": "2026-10-10"
+          }
+        ],
+        "why": "id line changed since tag"
+      },
+      {
+        "id": "HIST-25",
+        "line": 1278,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-10-10)",
+            "state": "cleared",
+            "date": "2026-10-10"
+          }
+        ],
+        "why": "id line changed since tag"
+      },
+      {
+        "id": "HIST-28",
+        "line": 1300,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-10-10)",
+            "state": "cleared",
+            "date": "2026-10-10"
+          }
+        ],
+        "why": "id line changed since tag"
+      },
+      {
+        "id": "HIST-30",
+        "line": 1307,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-10-10)",
+            "state": "cleared",
+            "date": "2026-10-10"
+          }
+        ],
+        "why": "id line changed since tag"
+      },
+      {
+        "id": "HIST-36",
+        "line": 1346,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-10-10)",
+            "state": "cleared",
+            "date": "2026-10-10"
+          }
+        ],
+        "why": "id line changed since tag"
+      },
+      {
+        "id": "HIST-37",
+        "line": 1358,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-10-23)",
+            "state": "cleared",
+            "date": "2026-10-23"
+          }
+        ],
+        "why": "id line changed since tag"
+      },
+      {
+        "id": "HIST-38",
+        "line": 1365,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner, 2026-10-24)",
+            "state": "cleared",
+            "date": "2026-10-24"
+          }
+        ],
+        "why": "id line changed since tag"
+      },
+      {
+        "id": "HIST-39",
+        "line": 1370,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner, 2026-10-24)",
+            "state": "cleared",
+            "date": "2026-10-24"
+          }
+        ],
+        "why": "id line changed since tag"
+      },
+      {
+        "id": "HIST-44",
+        "line": 1411,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "Passed (owner, 2026-11-02)",
+            "state": "cleared",
+            "date": "2026-11-02"
+          }
+        ],
+        "why": "id line changed since tag"
+      },
+      {
         "id": "HIST-57",
         "line": 1578,
         "state": "cleared",
@@ -284,6 +452,34 @@
       {
         "id": "HIST-73",
         "line": 1706,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "owner reported pass (2026-12-25)",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "id line changed since tag"
+      },
+      {
+        "id": "HIST-78",
+        "line": 1744,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "owner reported pass (2026-12-25)",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "id line changed since tag"
+      },
+      {
+        "id": "HIST-79",
+        "line": 1753,
         "state": "cleared",
         "results": [
           {
@@ -340,80 +536,108 @@
       {
         "id": "HIST-83",
         "line": 1779,
-        "state": "blank",
+        "state": "cleared",
         "results": [
           {
             "label": null,
-            "value": "",
-            "state": "blank",
-            "date": null
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "AC-1",
+        "line": 1792,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-10-10)",
+            "state": "cleared",
+            "date": "2026-10-10"
+          }
+        ],
+        "why": "id line changed since tag"
+      },
+      {
+        "id": "HIST-84",
+        "line": 1806,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
           }
         ],
         "why": "new since tag"
       },
       {
         "id": "INS-26",
-        "line": 1936,
-        "state": "blank",
+        "line": 1943,
+        "state": "cleared",
         "results": [
           {
             "label": "Retail",
-            "value": "",
-            "state": "blank",
-            "date": null
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
           },
           {
             "label": "WoW Forever",
-            "value": "",
-            "state": "blank",
-            "date": null
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
           }
         ],
         "why": "new since tag"
       },
       {
         "id": "INS-27",
-        "line": 1947,
-        "state": "blank",
+        "line": 1954,
+        "state": "cleared",
         "results": [
           {
             "label": "Retail",
-            "value": "",
-            "state": "blank",
-            "date": null
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
           },
           {
             "label": "WoW Forever",
-            "value": "",
-            "state": "blank",
-            "date": null
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
           }
         ],
         "why": "new since tag"
       },
       {
         "id": "INS-28",
-        "line": 1957,
-        "state": "blank",
+        "line": 1964,
+        "state": "cleared",
         "results": [
           {
             "label": "Retail",
-            "value": "",
-            "state": "blank",
-            "date": null
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
           },
           {
             "label": "WoW Forever",
-            "value": "",
-            "state": "blank",
-            "date": null
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
           }
         ],
         "why": "new since tag"
       },
       {
         "id": "INS-29",
-        "line": 1965,
+        "line": 1972,
         "state": "cleared",
         "results": [
           {
@@ -427,7 +651,7 @@
       },
       {
         "id": "INS-30",
-        "line": 1971,
+        "line": 1978,
         "state": "cleared",
         "results": [
           {
@@ -441,147 +665,203 @@
       },
       {
         "id": "INS-31",
-        "line": 1976,
-        "state": "blank",
+        "line": 1983,
+        "state": "cleared",
         "results": [
           {
             "label": null,
-            "value": "",
-            "state": "blank",
-            "date": null
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
           }
         ],
         "why": "new since tag"
       },
       {
-        "id": "DIAG-35",
-        "line": 2345,
-        "state": "blank",
+        "id": "FILT-2",
+        "line": 2003,
+        "state": "cleared",
         "results": [
           {
             "label": null,
-            "value": "",
-            "state": "blank",
-            "date": null
+            "value": "pass (owner, 2026-10-24)",
+            "state": "cleared",
+            "date": "2026-10-24"
+          }
+        ],
+        "why": "id line changed since tag"
+      },
+      {
+        "id": "FILT-13",
+        "line": 2043,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-10-10)",
+            "state": "cleared",
+            "date": "2026-10-10"
+          }
+        ],
+        "why": "id line changed since tag"
+      },
+      {
+        "id": "FILT-19",
+        "line": 2069,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-10-10)",
+            "state": "cleared",
+            "date": "2026-10-10"
+          }
+        ],
+        "why": "id line changed since tag"
+      },
+      {
+        "id": "DIAG-35",
+        "line": 2352,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
           }
         ],
         "why": "new since tag"
       },
       {
         "id": "DIAG-36",
-        "line": 2351,
-        "state": "blank",
+        "line": 2358,
+        "state": "cleared",
         "results": [
           {
             "label": null,
-            "value": "",
-            "state": "blank",
-            "date": null
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
           }
         ],
         "why": "new since tag"
       },
       {
         "id": "DIAG-37",
-        "line": 2357,
-        "state": "blank",
+        "line": 2364,
+        "state": "cleared",
         "results": [
           {
             "label": null,
-            "value": "",
-            "state": "blank",
-            "date": null
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
           }
         ],
         "why": "new since tag"
       },
       {
         "id": "DIAG-38",
-        "line": 2362,
-        "state": "blank",
+        "line": 2369,
+        "state": "cleared",
         "results": [
           {
             "label": null,
-            "value": "",
-            "state": "blank",
-            "date": null
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
           }
         ],
         "why": "new since tag"
       },
       {
         "id": "DIAG-39",
-        "line": 2368,
-        "state": "blank",
+        "line": 2375,
+        "state": "cleared",
         "results": [
           {
             "label": null,
-            "value": "",
-            "state": "blank",
-            "date": null
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
           }
         ],
         "why": "new since tag"
       },
       {
         "id": "DIAG-40",
-        "line": 2374,
-        "state": "blank",
+        "line": 2381,
+        "state": "cleared",
         "results": [
           {
             "label": null,
-            "value": "",
-            "state": "blank",
-            "date": null
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
           }
         ],
         "why": "new since tag"
       },
       {
         "id": "DIAG-41",
-        "line": 2379,
-        "state": "blank",
+        "line": 2386,
+        "state": "cleared",
         "results": [
           {
             "label": null,
-            "value": "",
-            "state": "blank",
-            "date": null
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
           }
         ],
         "why": "new since tag"
       },
       {
         "id": "DIAG-42",
-        "line": 2383,
-        "state": "blank",
+        "line": 2390,
+        "state": "cleared",
         "results": [
           {
             "label": null,
-            "value": "",
-            "state": "blank",
-            "date": null
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
           }
         ],
         "why": "new since tag"
       },
       {
         "id": "DIAG-43",
-        "line": 2388,
-        "state": "blank",
+        "line": 2395,
+        "state": "cleared",
         "results": [
           {
             "label": null,
-            "value": "",
-            "state": "blank",
-            "date": null
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
           }
         ],
         "why": "new since tag"
       },
       {
+        "id": "LED-11",
+        "line": 2515,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "Owner reported pass, 2026-10-31",
+            "state": "cleared",
+            "date": "2026-10-31"
+          }
+        ],
+        "why": "id line changed since tag"
+      },
+      {
         "id": "LED-12",
-        "line": 2535,
+        "line": 2542,
         "state": "cleared",
         "results": [
           {
@@ -594,8 +874,36 @@
         "why": "id line changed since tag"
       },
       {
+        "id": "LED-P2-17",
+        "line": 2686,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "Owner reported pass, 2026-10-31",
+            "state": "cleared",
+            "date": "2026-10-31"
+          }
+        ],
+        "why": "id line changed since tag"
+      },
+      {
+        "id": "LED-P2-19",
+        "line": 2697,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-10-08; not every scenario was exercised).",
+            "state": "cleared",
+            "date": "2026-10-08"
+          }
+        ],
+        "why": "id line changed since tag"
+      },
+      {
         "id": "TIP-32",
-        "line": 3046,
+        "line": 3053,
         "state": "cleared",
         "results": [
           {
@@ -609,35 +917,49 @@
       },
       {
         "id": "TIP-33",
-        "line": 3055,
-        "state": "blank",
+        "line": 3062,
+        "state": "cleared",
         "results": [
           {
             "label": null,
-            "value": "",
-            "state": "blank",
-            "date": null
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
           }
         ],
         "why": "new since tag"
       },
       {
         "id": "TIP-34",
-        "line": 3061,
-        "state": "blank",
+        "line": 3068,
+        "state": "cleared",
         "results": [
           {
             "label": null,
-            "value": "",
-            "state": "blank",
-            "date": null
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
           }
         ],
         "why": "new since tag"
       },
       {
         "id": "TL-2",
-        "line": 3098,
+        "line": 3105,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-10-10)",
+            "state": "cleared",
+            "date": "2026-10-10"
+          }
+        ],
+        "why": "id line changed since tag"
+      },
+      {
+        "id": "TL-9",
+        "line": 3134,
         "state": "cleared",
         "results": [
           {
@@ -651,7 +973,7 @@
       },
       {
         "id": "TL-12",
-        "line": 3138,
+        "line": 3145,
         "state": "cleared",
         "results": [
           {
@@ -665,20 +987,6 @@
       },
       {
         "id": "GOLD-1",
-        "line": 3231,
-        "state": "cleared",
-        "results": [
-          {
-            "label": null,
-            "value": "pass (owner-marked 2026-12-29)",
-            "state": "cleared",
-            "date": "2026-12-29"
-          }
-        ],
-        "why": "new since tag"
-      },
-      {
-        "id": "GOLD-2",
         "line": 3238,
         "state": "cleared",
         "results": [
@@ -692,8 +1000,22 @@
         "why": "new since tag"
       },
       {
+        "id": "GOLD-2",
+        "line": 3245,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-29)",
+            "state": "cleared",
+            "date": "2026-12-29"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
         "id": "GOLD-3",
-        "line": 3244,
+        "line": 3251,
         "state": "cleared",
         "results": [
           {
@@ -707,7 +1029,7 @@
       },
       {
         "id": "GOLD-4",
-        "line": 3247,
+        "line": 3254,
         "state": "cleared",
         "results": [
           {
@@ -721,7 +1043,7 @@
       },
       {
         "id": "GOLD-5",
-        "line": 3253,
+        "line": 3260,
         "state": "cleared",
         "results": [
           {
@@ -735,7 +1057,7 @@
       },
       {
         "id": "GOLD-6",
-        "line": 3258,
+        "line": 3265,
         "state": "cleared",
         "results": [
           {
@@ -749,7 +1071,7 @@
       },
       {
         "id": "GOLD-7",
-        "line": 3262,
+        "line": 3269,
         "state": "cleared",
         "results": [
           {
@@ -763,7 +1085,7 @@
       },
       {
         "id": "GOLD-8",
-        "line": 3267,
+        "line": 3274,
         "state": "cleared",
         "results": [
           {
@@ -777,7 +1099,7 @@
       },
       {
         "id": "GOLD-9",
-        "line": 3272,
+        "line": 3279,
         "state": "cleared",
         "results": [
           {
@@ -791,7 +1113,7 @@
       },
       {
         "id": "GOLD-10",
-        "line": 3278,
+        "line": 3285,
         "state": "cleared",
         "results": [
           {
@@ -805,49 +1127,49 @@
       },
       {
         "id": "GOLD-11",
-        "line": 3283,
-        "state": "blank",
+        "line": 3290,
+        "state": "cleared",
         "results": [
           {
             "label": null,
-            "value": "",
-            "state": "blank",
-            "date": null
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
           }
         ],
         "why": "new since tag"
       },
       {
         "id": "GOLD-12",
-        "line": 3291,
-        "state": "blank",
+        "line": 3298,
+        "state": "cleared",
         "results": [
           {
             "label": null,
-            "value": "",
-            "state": "blank",
-            "date": null
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
           }
         ],
         "why": "new since tag"
       },
       {
         "id": "GOLD-16",
-        "line": 3301,
-        "state": "blank",
+        "line": 3308,
+        "state": "cleared",
         "results": [
           {
             "label": null,
-            "value": "",
-            "state": "blank",
-            "date": null
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
           }
         ],
         "why": "new since tag"
       },
       {
         "id": "GOLD-17",
-        "line": 3306,
+        "line": 3313,
         "state": "cleared",
         "results": [
           {
@@ -861,7 +1183,7 @@
       },
       {
         "id": "GOLD-18",
-        "line": 3312,
+        "line": 3319,
         "state": "cleared",
         "results": [
           {
@@ -875,20 +1197,6 @@
       },
       {
         "id": "GOLD-20",
-        "line": 3316,
-        "state": "cleared",
-        "results": [
-          {
-            "label": null,
-            "value": "pass (owner, 2026-12-30)",
-            "state": "cleared",
-            "date": "2026-12-30"
-          }
-        ],
-        "why": "new since tag"
-      },
-      {
-        "id": "GOLD-19",
         "line": 3323,
         "state": "cleared",
         "results": [
@@ -902,8 +1210,22 @@
         "why": "new since tag"
       },
       {
+        "id": "GOLD-19",
+        "line": 3330,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner, 2026-12-30)",
+            "state": "cleared",
+            "date": "2026-12-30"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
         "id": "GOLD-13",
-        "line": 3329,
+        "line": 3336,
         "state": "cleared",
         "results": [
           {
@@ -917,77 +1239,91 @@
       },
       {
         "id": "GOLD-14",
-        "line": 3335,
-        "state": "blank",
+        "line": 3342,
+        "state": "cleared",
         "results": [
           {
             "label": null,
-            "value": "",
-            "state": "blank",
-            "date": null
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
           }
         ],
         "why": "new since tag"
       },
       {
         "id": "GOLD-15",
-        "line": 3344,
-        "state": "blank",
+        "line": 3351,
+        "state": "cleared",
         "results": [
           {
             "label": null,
-            "value": "",
-            "state": "blank",
-            "date": null
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
           }
         ],
         "why": "new since tag"
       },
       {
         "id": "GOLD-21",
-        "line": 3352,
-        "state": "blank",
+        "line": 3359,
+        "state": "cleared",
         "results": [
           {
             "label": null,
-            "value": "",
-            "state": "blank",
-            "date": null
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "GOLD-22",
+        "line": 3366,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
           }
         ],
         "why": "new since tag"
       },
       {
         "id": "TOAST-44",
-        "line": 3871,
-        "state": "blank",
+        "line": 3886,
+        "state": "cleared",
         "results": [
           {
             "label": null,
-            "value": "",
-            "state": "blank",
-            "date": null
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
           }
         ],
         "why": "new since tag"
       },
       {
         "id": "TOAST-45",
-        "line": 3877,
-        "state": "blank",
+        "line": 3892,
+        "state": "cleared",
         "results": [
           {
             "label": null,
-            "value": "",
-            "state": "blank",
-            "date": null
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
           }
         ],
         "why": "new since tag"
       },
       {
         "id": "FARM-21",
-        "line": 4202,
+        "line": 4217,
         "state": "cleared",
         "results": [
           {
@@ -1001,7 +1337,7 @@
       },
       {
         "id": "FARM-24",
-        "line": 4234,
+        "line": 4249,
         "state": "cleared",
         "results": [
           {
@@ -1015,7 +1351,7 @@
       },
       {
         "id": "FARM-45",
-        "line": 4496,
+        "line": 4511,
         "state": "cleared",
         "results": [
           {
@@ -1029,7 +1365,7 @@
       },
       {
         "id": "FARM-46",
-        "line": 4513,
+        "line": 4528,
         "state": "cleared",
         "results": [
           {
@@ -1043,21 +1379,21 @@
       },
       {
         "id": "FARM-74",
-        "line": 4788,
-        "state": "blank",
+        "line": 4803,
+        "state": "cleared",
         "results": [
           {
             "label": null,
-            "value": "",
-            "state": "blank",
-            "date": null
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
           }
         ],
         "why": "new since tag"
       },
       {
         "id": "FARM-75",
-        "line": 4799,
+        "line": 4814,
         "state": "cleared",
         "results": [
           {
@@ -1071,7 +1407,7 @@
       },
       {
         "id": "FARM-76",
-        "line": 4806,
+        "line": 4821,
         "state": "cleared",
         "results": [
           {
@@ -1085,7 +1421,7 @@
       },
       {
         "id": "FARM-77",
-        "line": 4811,
+        "line": 4826,
         "state": "cleared",
         "results": [
           {
@@ -1099,7 +1435,7 @@
       },
       {
         "id": "FARM-78",
-        "line": 4817,
+        "line": 4832,
         "state": "cleared",
         "results": [
           {
@@ -1113,34 +1449,6 @@
       },
       {
         "id": "FARM-79",
-        "line": 4822,
-        "state": "cleared",
-        "results": [
-          {
-            "label": null,
-            "value": "pass (owner-marked 2026-12-29)",
-            "state": "cleared",
-            "date": "2026-12-29"
-          }
-        ],
-        "why": "new since tag"
-      },
-      {
-        "id": "FARM-80",
-        "line": 4827,
-        "state": "cleared",
-        "results": [
-          {
-            "label": null,
-            "value": "pass (owner-marked 2026-12-29)",
-            "state": "cleared",
-            "date": "2026-12-29"
-          }
-        ],
-        "why": "new since tag"
-      },
-      {
-        "id": "FARM-81",
         "line": 4837,
         "state": "cleared",
         "results": [
@@ -1154,7 +1462,7 @@
         "why": "new since tag"
       },
       {
-        "id": "FARM-82",
+        "id": "FARM-80",
         "line": 4842,
         "state": "cleared",
         "results": [
@@ -1168,8 +1476,36 @@
         "why": "new since tag"
       },
       {
+        "id": "FARM-81",
+        "line": 4852,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-29)",
+            "state": "cleared",
+            "date": "2026-12-29"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "FARM-82",
+        "line": 4857,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-29)",
+            "state": "cleared",
+            "date": "2026-12-29"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
         "id": "FARM-83",
-        "line": 4847,
+        "line": 4862,
         "state": "cleared",
         "results": [
           {
@@ -1183,7 +1519,7 @@
       },
       {
         "id": "FARM-84",
-        "line": 4853,
+        "line": 4868,
         "state": "cleared",
         "results": [
           {
@@ -1197,7 +1533,7 @@
       },
       {
         "id": "FARM-85",
-        "line": 4858,
+        "line": 4873,
         "state": "cleared",
         "results": [
           {
@@ -1211,7 +1547,7 @@
       },
       {
         "id": "FARM-86",
-        "line": 4865,
+        "line": 4880,
         "state": "cleared",
         "results": [
           {
@@ -1225,21 +1561,21 @@
       },
       {
         "id": "FARM-87",
-        "line": 4870,
-        "state": "blank",
+        "line": 4885,
+        "state": "cleared",
         "results": [
           {
             "label": null,
-            "value": "",
-            "state": "blank",
-            "date": null
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
           }
         ],
         "why": "new since tag"
       },
       {
         "id": "FARM-88",
-        "line": 4877,
+        "line": 4892,
         "state": "cleared",
         "results": [
           {
@@ -1253,7 +1589,7 @@
       },
       {
         "id": "FARM-89",
-        "line": 4883,
+        "line": 4898,
         "state": "cleared",
         "results": [
           {
@@ -1267,49 +1603,49 @@
       },
       {
         "id": "FARM-90",
-        "line": 4886,
-        "state": "blank",
+        "line": 4901,
+        "state": "cleared",
         "results": [
           {
             "label": null,
-            "value": "",
-            "state": "blank",
-            "date": null
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
           }
         ],
         "why": "new since tag"
       },
       {
         "id": "FARM-91",
-        "line": 4894,
-        "state": "blank",
+        "line": 4909,
+        "state": "cleared",
         "results": [
           {
             "label": null,
-            "value": "",
-            "state": "blank",
-            "date": null
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
           }
         ],
         "why": "new since tag"
       },
       {
         "id": "FARM-92",
-        "line": 4901,
-        "state": "blank",
+        "line": 4916,
+        "state": "cleared",
         "results": [
           {
             "label": null,
-            "value": "",
-            "state": "blank",
-            "date": null
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
           }
         ],
         "why": "new since tag"
       },
       {
         "id": "SIM-22",
-        "line": 5111,
+        "line": 5126,
         "state": "cleared",
         "results": [
           {
@@ -1323,63 +1659,237 @@
       },
       {
         "id": "SIM-23",
-        "line": 5116,
-        "state": "blank",
+        "line": 5131,
+        "state": "cleared",
         "results": [
           {
             "label": null,
-            "value": "",
-            "state": "blank",
-            "date": null
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
           }
         ],
         "why": "new since tag"
       },
       {
         "id": "SIM-24",
-        "line": 5124,
-        "state": "blank",
+        "line": 5139,
+        "state": "cleared",
         "results": [
           {
             "label": null,
-            "value": "",
-            "state": "blank",
-            "date": null
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
           }
         ],
         "why": "new since tag"
       },
       {
         "id": "SIM-25",
-        "line": 5131,
-        "state": "blank",
+        "line": 5146,
+        "state": "cleared",
         "results": [
           {
             "label": null,
-            "value": "",
-            "state": "blank",
-            "date": null
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
           }
         ],
         "why": "new since tag"
       },
       {
         "id": "SIM-26",
-        "line": 5136,
-        "state": "blank",
+        "line": 5151,
+        "state": "cleared",
         "results": [
           {
             "label": null,
-            "value": "",
-            "state": "blank",
-            "date": null
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
           }
         ],
         "why": "new since tag"
       },
       {
+        "id": "SKIN-19",
+        "line": 5292,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-10-30)",
+            "state": "cleared",
+            "date": "2026-10-30"
+          }
+        ],
+        "why": "id line changed since tag"
+      },
+      {
+        "id": "ICON-3",
+        "line": 5562,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-10-23)",
+            "state": "cleared",
+            "date": "2026-10-23"
+          }
+        ],
+        "why": "id line changed since tag"
+      },
+      {
+        "id": "ICON-4",
+        "line": 5566,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-10-23)",
+            "state": "cleared",
+            "date": "2026-10-23"
+          }
+        ],
+        "why": "id line changed since tag"
+      },
+      {
+        "id": "SKIN-47",
+        "line": 5589,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "Passed (owner, 2026-11-02)",
+            "state": "cleared",
+            "date": "2026-11-02"
+          }
+        ],
+        "why": "id line changed since tag"
+      },
+      {
+        "id": "SKIN-56",
+        "line": 5608,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "PASS (owner, 2026-11-24) on Retail",
+            "state": "cleared",
+            "date": "2026-11-24"
+          },
+          {
+            "label": null,
+            "value": "PASS (owner, 2026-11-24) on WoW Forever",
+            "state": "cleared",
+            "date": "2026-11-24"
+          }
+        ],
+        "why": "id line changed since tag"
+      },
+      {
+        "id": "SEEDS-LH-2",
+        "line": 5731,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "PASS (owner, 2026-11-25)",
+            "state": "cleared",
+            "date": "2026-11-25"
+          }
+        ],
+        "why": "id line changed since tag"
+      },
+      {
+        "id": "FOREVER-3",
+        "line": 5757,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "PASS (owner, 2026-11-24)",
+            "state": "cleared",
+            "date": "2026-11-24"
+          }
+        ],
+        "why": "id line changed since tag"
+      },
+      {
+        "id": "FOREVER-5",
+        "line": 5761,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "PASS (owner, 2026-11-24)",
+            "state": "cleared",
+            "date": "2026-11-24"
+          }
+        ],
+        "why": "id line changed since tag"
+      },
+      {
+        "id": "FOREVER-7",
+        "line": 5765,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "PASS (owner, 2026-11-24)",
+            "state": "cleared",
+            "date": "2026-11-24"
+          }
+        ],
+        "why": "id line changed since tag"
+      },
+      {
+        "id": "FOREVER-8",
+        "line": 5767,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "PASS (owner, 2026-11-24)",
+            "state": "cleared",
+            "date": "2026-11-24"
+          }
+        ],
+        "why": "id line changed since tag"
+      },
+      {
+        "id": "FOREVER-9",
+        "line": 5769,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "PASS (owner, 2026-11-24)",
+            "state": "cleared",
+            "date": "2026-11-24"
+          }
+        ],
+        "why": "id line changed since tag"
+      },
+      {
+        "id": "FOREVER-10",
+        "line": 5771,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "PASS (owner, 2026-11-24)",
+            "state": "cleared",
+            "date": "2026-11-24"
+          }
+        ],
+        "why": "id line changed since tag"
+      },
+      {
         "id": "FOREVER-11",
-        "line": 5758,
+        "line": 5773,
         "state": "cleared",
         "results": [
           {
@@ -1393,7 +1903,7 @@
       },
       {
         "id": "FOREVER-13",
-        "line": 5763,
+        "line": 5778,
         "state": "cleared",
         "results": [
           {
@@ -1407,7 +1917,7 @@
       },
       {
         "id": "FOREVER-15",
-        "line": 5771,
+        "line": 5786,
         "state": "cleared",
         "results": [
           {
@@ -1421,7 +1931,7 @@
       },
       {
         "id": "FOREVER-16",
-        "line": 5773,
+        "line": 5788,
         "state": "cleared",
         "results": [
           {
@@ -1432,49 +1942,23 @@
           }
         ],
         "why": "id line changed since tag"
+      },
+      {
+        "id": "FOREVER-23",
+        "line": 5856,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "owner reported pass (2026-12-25)",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "id line changed since tag"
       }
     ],
-    "blocking": [
-      "PANEL-35",
-      "PANEL-37",
-      "PANEL-38",
-      "STATE-24",
-      "TM-8",
-      "TM-9",
-      "HIST-83",
-      "INS-26",
-      "INS-27",
-      "INS-28",
-      "INS-31",
-      "DIAG-35",
-      "DIAG-36",
-      "DIAG-37",
-      "DIAG-38",
-      "DIAG-39",
-      "DIAG-40",
-      "DIAG-41",
-      "DIAG-42",
-      "DIAG-43",
-      "TIP-33",
-      "TIP-34",
-      "GOLD-11",
-      "GOLD-12",
-      "GOLD-16",
-      "GOLD-14",
-      "GOLD-15",
-      "GOLD-21",
-      "TOAST-44",
-      "TOAST-45",
-      "FARM-74",
-      "FARM-87",
-      "FARM-90",
-      "FARM-91",
-      "FARM-92",
-      "SIM-23",
-      "SIM-24",
-      "SIM-25",
-      "SIM-26"
-    ],
+    "blocking": [],
     "older_open": [
       "SLASH-11",
       "SLASH-12",
@@ -1630,6 +2114,60 @@
       }
     ],
     "commits": [
+      {
+        "sha": "50378bc3d2",
+        "subject": "Smoke tests: the open release checks passed, the owner's word 2027-01-01",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "32ffd12d12",
+        "subject": "Record automated tests 20270101-200949 for 2.3.0",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "16949f50f9",
+        "subject": "Docs: the load notice names Loot",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "84fbe8cedf",
+        "subject": "The History tab is called Loot, and Insights: History is Insights: Loot",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "c3c6e3014c",
+        "subject": "Record automated tests 20270101-173935 for 2.3.0",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "afc02f534a",
+        "subject": "Gold tooltip: the look of Character Ledger's window",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "6790b19f6b",
+        "subject": "Pre-release: the owner waives the in-game capture for this release, 2027-01-01",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "030a50a4c2",
+        "subject": "Comments: two stale names corrected, and an unused lint grant dropped",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "64553d26ba",
+        "subject": "Record release checklist 2027-01-01",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
       {
         "sha": "cfc22ec992",
         "subject": "SD-FIN-14: Sync the docs with the release checklist of 2027-01-01",
@@ -3531,489 +4069,8 @@
     "note": "changed=null means migration or database files changed with no clear step; the command reads the diff (releasing-§2.B10)"
   },
   "screenshots": {
-    "last_commit_date": "2026-12-27",
-    "visual_candidates": [
-      {
-        "sha": "6114c94f9a",
-        "date": "2027-01-01",
-        "subject": "DEAD:private-handles:unused-test-names: remove ten test handles nothing uses"
-      },
-      {
-        "sha": "62137f35c2",
-        "date": "2027-01-01",
-        "subject": "DEAD:modules/ToastLayout.lua:TL.SEP_ORDER: remove the unused list"
-      },
-      {
-        "sha": "34ca828237",
-        "date": "2027-01-01",
-        "subject": "DEAD:modules/HoldingsTab.lua:HT.SumContainers: remove the unused public name"
-      },
-      {
-        "sha": "74ebb582d9",
-        "date": "2026-12-31",
-        "subject": "README: name show, hide, holdings and preset, and say that windows fade (documentation-§1)"
-      },
-      {
-        "sha": "1dbdf32a7a",
-        "date": "2026-12-31",
-        "subject": "TS-1 to TS-4: Test and sim mode re-look, second run of 2026-12-31"
-      },
-      {
-        "sha": "fbbc1418ef",
-        "date": "2026-12-31",
-        "subject": "DC-5 + DC-7 to DC-13: Page summaries, list values, picker and toast lines, and a fuller report"
-      },
-      {
-        "sha": "6d704be5e1",
-        "date": "2026-12-31",
-        "subject": "DC-1 + DC-2 + DC-3 + DC-4 + DC-6: Log what a scan wrote, refused and waited for, and no private mail words"
-      },
-      {
-        "sha": "0f15cd03a4",
-        "date": "2026-12-31",
-        "subject": "SR-PERF: Re-pin the byte and widget ceilings the settings review moved"
-      },
-      {
-        "sha": "a3b8ef0271",
-        "date": "2026-12-31",
-        "subject": "SR-D12 to D14: The Farm page's words"
-      },
-      {
-        "sha": "0a6e2958ee",
-        "date": "2026-12-31",
-        "subject": "SR-D7 to D11: The Toasts page's words"
-      },
-      {
-        "sha": "9f7bf9a151",
-        "date": "2026-12-31",
-        "subject": "SR-D5 + SR-D6: The Tooltip page's words"
-      },
-      {
-        "sha": "fd5ebfd1bd",
-        "date": "2026-12-31",
-        "subject": "SR-D1 to D4: The General page's words"
-      },
-      {
-        "sha": "1eb2b1abfa",
-        "date": "2026-12-31",
-        "subject": "SR-D19: Sound channel for toasts and farm sessions"
-      },
-      {
-        "sha": "b0c9010273",
-        "date": "2026-12-31",
-        "subject": "SR-D18: Choose what the gold tooltip shows"
-      },
-      {
-        "sha": "8c0456277c",
-        "date": "2026-12-31",
-        "subject": "SR-D17: Maximum characters in the holdings tooltip"
-      },
-      {
-        "sha": "394ea55711",
-        "date": "2026-12-31",
-        "subject": "SR-D16: The farm panel's own scale, opacity and Hide in combat"
-      },
-      {
-        "sha": "a4ff3b72d3",
-        "date": "2026-12-31",
-        "subject": "SR-D15: Date format and Time format for Loot History's windows"
-      },
-      {
-        "sha": "b5c89dce38",
-        "date": "2026-12-31",
-        "subject": "DEAD:modules/Farm.lua:Farm.KillRuntime: delete the unused test seam"
-      },
-      {
-        "sha": "5662e3884e",
-        "date": "2026-12-31",
-        "subject": "LH-68: parity cases for the Stepper and Export seams"
-      },
-      {
-        "sha": "5ed59997d5",
-        "date": "2026-12-31",
-        "subject": "LH-87: bring compileFilter and TM.Build under the complexity limit"
-      },
-      {
-        "sha": "a5815d8738",
-        "date": "2026-12-31",
-        "subject": "LH-107: drop the held key-binding repair when the addon is disabled"
-      },
-      {
-        "sha": "6c6c60299b",
-        "date": "2026-12-31",
-        "subject": "LH-106 + LH-111: stop a running probe when the addon is disabled"
-      },
-      {
-        "sha": "de0c03d973",
-        "date": "2026-12-31",
-        "subject": "SB-SET: LibKa0s v1.152.0, and the Layout tab's text boxes are plain again"
-      },
-      {
-        "sha": "37ae44422f",
-        "date": "2026-12-31",
-        "subject": "README: gold menu entry, skin window close, debug steps and icon credits (documentation-§1)"
-      },
-      {
-        "sha": "ebe7fe208a",
-        "date": "2026-12-31",
-        "subject": "TS-1 + TS-2 + TS-3 + TS-4: Bring test and sim mode up to this release"
-      },
-      {
-        "sha": "507b7b109d",
-        "date": "2026-12-31",
-        "subject": "B10: test the upgrade of a whole 2.2.0 store, v25 to v27"
-      },
-      {
-        "sha": "e5054446f6",
-        "date": "2026-12-31",
-        "subject": "Re-vendor LibKa0s v1.151.1, and pass on whether a row was reset"
-      },
-      {
-        "sha": "d61a5a97e7",
-        "date": "2026-12-31",
-        "subject": "History window: Insights is the last tab (HIST-83)"
-      },
-      {
-        "sha": "62a7c6719c",
-        "date": "2026-12-31",
-        "subject": "SB-REV: Reset feed drops that feed's unsaved Layout text"
-      },
-      {
-        "sha": "c472fcea83",
-        "date": "2026-12-31",
-        "subject": "SB-LH-03: smoke rows for the Layout tab's save boxes, and a refused write's case for each box"
-      },
-      {
-        "sha": "fd8d6d0658",
-        "date": "2026-12-31",
-        "subject": "SB-LH-02: the Layout tab's text boxes save on Enter or Save only, and show whether they are saved"
-      },
-      {
-        "sha": "10779448a0",
-        "date": "2026-12-31",
-        "subject": "SB-LH-01: re-vendor LibKa0s v1.151.0, and pass on whether a setting was stored"
-      },
-      {
-        "sha": "04f527ad1d",
-        "date": "2026-12-31",
-        "subject": "Re-vendor LibKa0s v1.150.0"
-      },
-      {
-        "sha": "9ef8a65539",
-        "date": "2026-12-31",
-        "subject": "Farm windows: a table that fits runs to the right edge, under Export (FARM-90)"
-      },
-      {
-        "sha": "b825f66a65",
-        "date": "2026-12-30",
-        "subject": "Docs: the Tests badge says 4015"
-      },
-      {
-        "sha": "bb06a209ee",
-        "date": "2026-12-30",
-        "subject": "LH-08: The gold window's zero line shows only while a period is a loss"
-      },
-      {
-        "sha": "49ef077da2",
-        "date": "2026-12-30",
-        "subject": "LH-07: Exact amounts in the gold hover window"
-      },
-      {
-        "sha": "783649c8ac",
-        "date": "2026-12-30",
-        "subject": "LH-06: A shorter Keep history for is stored only on Yes"
-      },
-      {
-        "sha": "3771dbb898",
-        "date": "2026-12-30",
-        "subject": "LH-05: Fat arrows for the gold launcher's signs"
-      },
-      {
-        "sha": "3c63f11cc8",
-        "date": "2026-12-30",
-        "subject": "LH-04: The settings, the README and the docs say what is kept for good"
-      },
-      {
-        "sha": "3f6cfbe5fa",
-        "date": "2026-12-30",
-        "subject": "LH-03: Farm sessions stay; the retention clears their log and kills"
-      },
-      {
-        "sha": "1806251c3f",
-        "date": "2026-12-30",
-        "subject": "LH-02: Gold is never pruned, and the week grid reads hours kept with the day"
-      },
-      {
-        "sha": "6f2fc2037d",
-        "date": "2026-12-30",
-        "subject": "LH-01: Keep history for defaults to 90 days, and a stored 30 moves to 90"
-      },
-      {
-        "sha": "d4b5a8a84f",
-        "date": "2026-12-30",
-        "subject": "LH-TIP2: Section headers and wider gaps in the gold hover window"
-      },
-      {
-        "sha": "66d8f6c8e1",
-        "date": "2026-12-30",
-        "subject": "LH-TIP2: The gold broker's hover is a window with bars and a 30-day line"
-      },
-      {
-        "sha": "cabbb891d5",
-        "date": "2026-12-29",
-        "subject": "R2-LH: re-vendor LibKa0s v1.149.0 and name this addon's own tool windows"
-      },
-      {
-        "sha": "b7ae5d5fe5",
-        "date": "2026-12-29",
-        "subject": "LH-DEF (fix): the schema listing gives the new default, and an old Account total pick is said not to survive"
-      },
-      {
-        "sha": "50271d3511",
-        "date": "2026-12-29",
-        "subject": "LH-TIP: the gold tooltip puts you first, with separators, faction badges and change arrows"
-      },
-      {
-        "sha": "f71357c42c",
-        "date": "2026-12-29",
-        "subject": "LH-DEF: the gold broker's text defaults to this character and the session"
-      },
-      {
-        "sha": "74e899ccc4",
-        "date": "2026-12-29",
-        "subject": "Gold charts: a line per character, an Account choice, and the Timeline's bars inside the plot"
-      },
-      {
-        "sha": "f85997baee",
-        "date": "2026-12-29",
-        "subject": "Gold feedback: no band behind the bars, All time first, a Gold settings page, one mark color"
-      },
-      {
-        "sha": "e0de127125",
-        "date": "2026-12-29",
-        "subject": "Start farm sessions automatically by default"
-      },
-      {
-        "sha": "2f5f375816",
-        "date": "2026-12-29",
-        "subject": "LH-22: loots on both sides of a zone border start an automatic session together"
-      },
-      {
-        "sha": "4174cce6a8",
-        "date": "2026-12-29",
-        "subject": "LH-24: split an automatic session after three loots in a row in another zone"
-      },
-      {
-        "sha": "453f805f7c",
-        "date": "2026-12-29",
-        "subject": "LH-22-F: date a start from the oldest gain held, and empty the buffer when the clock is set back"
-      },
-      {
-        "sha": "a9e27e1050",
-        "date": "2026-12-29",
-        "subject": "LH-23-F + LH-24-F: end an automatic session no earlier than its clock"
-      },
-      {
-        "sha": "9b5447e398",
-        "date": "2026-12-29",
-        "subject": "LH-20-F: start the loot count over when the clock is set back"
-      },
-      {
-        "sha": "b39d192f6d",
-        "date": "2026-12-29",
-        "subject": "LH-17-F: draw Gold Summary inside its 16 ms frame"
-      },
-      {
-        "sha": "b1a510c409",
-        "date": "2026-12-29",
-        "subject": "LH-16-F: drop a leftover comment above the mode strips"
-      },
-      {
-        "sha": "06748d15d6",
-        "date": "2026-12-29",
-        "subject": "LH-27: automatic farm sessions in test and sim mode, perf and docs"
-      },
-      {
-        "sha": "a9df6908a8",
-        "date": "2026-12-29",
-        "subject": "LH-26: automatic farm sessions carry a mark"
-      },
-      {
-        "sha": "21bf1a88ab",
-        "date": "2026-12-29",
-        "subject": "LH-26 (1 of 2): peel the summary's meta lines out of modules/FarmDetails.lua"
-      },
-      {
-        "sha": "3dfa30c3d1",
-        "date": "2026-12-29",
-        "subject": "LH-25: notice and chat link for automatic farm sessions"
-      },
-      {
-        "sha": "fd25be2b6f",
-        "date": "2026-12-29",
-        "subject": "LH-24: automatic farm sessions end when idle, split by zone and stay quiet after Stop"
-      },
-      {
-        "sha": "e514831c90",
-        "date": "2026-12-29",
-        "subject": "LH-23: instances start farm sessions without asking and pause when you leave"
-      },
-      {
-        "sha": "c86eadf077",
-        "date": "2026-12-29",
-        "subject": "LH-22: farm sessions start by themselves, backdated and replayed"
-      },
-      {
-        "sha": "ec679beebd",
-        "date": "2026-12-29",
-        "subject": "LH-22 (2 of 3): one writer of the gain feed's farm entry"
-      },
-      {
-        "sha": "7d66b2feff",
-        "date": "2026-12-29",
-        "subject": "LH-22 (1 of 3): read a farm activity apart from applying it"
-      },
-      {
-        "sha": "c1ececc2d1",
-        "date": "2026-12-29",
-        "subject": "LH-21: Auto start tab and defaults for farm sessions"
-      },
-      {
-        "sha": "7cace36d9d",
-        "date": "2026-12-28",
-        "subject": "LH-20: farm auto rules, pure start, end, keep, split and trim"
-      },
-      {
-        "sha": "4a1841796a",
-        "date": "2026-12-28",
-        "subject": "LH-17: cover gold in test mode, the simulator, the perf budgets and the docs"
-      },
-      {
-        "sha": "8b66f5cb44",
-        "date": "2026-12-28",
-        "subject": "LH-13: add gold insights under the Insights tab"
-      },
-      {
-        "sha": "e5e7bb2859",
-        "date": "2026-12-28",
-        "subject": "LH-16: mark sample data on the export windows and combine their scale with Master scale"
-      },
-      {
-        "sha": "4e8d51861e",
-        "date": "2026-12-28",
-        "subject": "LH-12: add the When you loot heatmap to Insights: History"
-      },
-      {
-        "sha": "85e25d0ee2",
-        "date": "2026-12-28",
-        "subject": "RV-LH: re-vendor LibKa0s v1.148.0 and add Tool window scale"
-      },
-      {
-        "sha": "dcd2193aa2",
-        "date": "2026-12-28",
-        "subject": "LH-14-F: put the session's change on the gold broker as soon as the login scan is over"
-      },
-      {
-        "sha": "ed2d3f7572",
-        "date": "2026-12-28",
-        "subject": "LH-09-F: show Expenses and Income without a sign, as on the approved board"
-      },
-      {
-        "sha": "85c8877611",
-        "date": "2026-12-28",
-        "subject": "LH-08-F: count Last seen from the clock, and work the gold figures out in half the time"
-      },
-      {
-        "sha": "8a839915c5",
-        "date": "2026-12-28",
-        "subject": "LH-05-F: doubt the warband's old zeros by the day of the upgrade, and start a week right on a midnight reset"
-      },
-      {
-        "sha": "beec366588",
-        "date": "2026-12-28",
-        "subject": "LH-04-F: end the last gold session at a login, and begin one when the ledger is turned on"
-      },
-      {
-        "sha": "a08af11313",
-        "date": "2026-12-28",
-        "subject": "LH-03-F: distrust a warband zero stored before the upgrade, and book a doubted login change as untracked"
-      },
-      {
-        "sha": "890d575508",
-        "date": "2026-12-28",
-        "subject": "LH-15: add gold settings, /lh gold, the menu entry and a key binding"
-      },
-      {
-        "sha": "035c26d60e",
-        "date": "2026-12-28",
-        "subject": "LH-14: add a gold data source for broker displays"
-      },
-      {
-        "sha": "c5f6f07c9a",
-        "date": "2026-12-28",
-        "subject": "LH-11: take gold out of the History list and its insights, and open the Gold tab from a money toast"
-      },
-      {
-        "sha": "13bf5f77e4",
-        "date": "2026-12-28",
-        "subject": "LH-10: chart gold over time on the Gold tab"
-      },
-      {
-        "sha": "6b820deb39",
-        "date": "2026-12-28",
-        "subject": "LH-09: add Income & Expenses to the Gold tab"
-      },
-      {
-        "sha": "ac4697c6a6",
-        "date": "2026-12-28",
-        "subject": "LH-08: add the Gold tab with its Summary page"
-      },
-      {
-        "sha": "d2c859c932",
-        "date": "2026-12-28",
-        "subject": "LH-07: put the history and farm insights under one Insights tab"
-      },
-      {
-        "sha": "33777b49cf",
-        "date": "2026-12-28",
-        "subject": "LH-06: let tabs share one header through sub headers"
-      },
-      {
-        "sha": "3d12504fb1",
-        "date": "2026-12-28",
-        "subject": "LH-05: work out gold balances, periods and sources, this year included"
-      },
-      {
-        "sha": "1f81c5c991",
-        "date": "2026-12-28",
-        "subject": "LH-04: record gold by source per day and per session, with a one-time backfill"
-      },
-      {
-        "sha": "6434ef432a",
-        "date": "2026-12-28",
-        "subject": "LH-03: distrust a lone zero warband reading, book flights as Travel, keep each character's faction"
-      },
-      {
-        "sha": "2ebf7eeda3",
-        "date": "2026-12-28",
-        "subject": "LH-02: draw every on-screen amount with gold, silver and copper coins"
-      },
-      {
-        "sha": "47fcf40517",
-        "date": "2026-12-28",
-        "subject": "LH-01: move the master chrome out of modules/Browser.lua"
-      },
-      {
-        "sha": "52871c1693",
-        "date": "2026-12-28",
-        "subject": "Link the README's License, Standard and Tests badges (LibKa0s#174)"
-      },
-      {
-        "sha": "bb039368d3",
-        "date": "2026-12-28",
-        "subject": "Tooltip block: the small gap under the title and over the key hint, through LibKa0s v1.147.0"
-      }
-    ],
+    "last_commit_date": "2027-01-01",
+    "visual_candidates": [],
     "note": "player-file commits newer than the newest screenshot commit; which change what a player sees is judged by the command (releasing-§2.W3)"
   },
   "pkgmeta": {
@@ -4211,7 +4268,14 @@
       "date": "2026-12-31"
     },
     "interface": null,
-    "waivers": [],
+    "waivers": [
+      {
+        "id": "B11",
+        "by": "owner",
+        "date": "2027-01-01",
+        "reason": "Owner, 2027-01-01: \"skip perf\". No further reason given."
+      }
+    ],
     "open_questions": []
   }
 }
