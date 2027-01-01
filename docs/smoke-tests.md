@@ -1817,7 +1817,7 @@ Insights; under Farm: Sessions, Insights. Coming back to a tab opens the page yo
 page's filters are as you left them, and nothing overlaps at the smallest size. **Save** on the loot table says "Loot:
 Browser view saved as default."; **Export** opens **Export Loot: Browser**. `/lh gold timeline` opens Gold: Timeline, and so
 does the old `/lh gold history`. **Fail:** a page missing or under the wrong tab, a saved view that is gone, a label that does
-not fit its button, or Gold's controls drawn over its page buttons. Result:
+not fit its button, or Gold's controls drawn over its page buttons. Result: pass (the owner's word, 2027-01-01)
 
 ## Insights
 
