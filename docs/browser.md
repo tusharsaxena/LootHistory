@@ -425,8 +425,9 @@ losses** or **Record gold**, `GT.Unavailable` puts it in place of the page, and 
 **On a broker bar.** `modules/GoldBroker.lua` is a second LibDataBroker object, `LootHistoryGold`: the
 current character's gold and the session's change as its text (**Gold broker text** picks), the change behind a
 green fat up arrow or a red fat down one, a left click for
-Summary and a right click for the Gold settings page. It reads the saved record, so test mode and a simulation do
-not show on it.
+Summary and a right click for the Gold settings page. The text reads the saved record, so test mode and a simulation do
+not show on it. Its hover does draw test mode's sample while the History window shows it, under the amber strip and
+with the sample's own character in place of the player (the owner, 2027-01-02); in a simulation it stays the saved record.
 
 Hovering it opens `modules/GoldTip.lua`'s window (the owner's board D, 2026-12-30), on a display that hands its
 button to the object's `OnEnter`, as EllesmereUI's data bars and Bazooka do. It wears the window's look (the owner,

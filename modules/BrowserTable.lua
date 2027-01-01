@@ -464,6 +464,7 @@ function BrowserTable:SetTestMode(on, why)
   NS.State.testRecords = on and self:BuildTestData() or nil
   -- ...and the Holdings / Timeline sample beside it (modules/TestData.lua), built from those rows.
   if NS.TestData then NS.TestData.Publish(NS.State.testRecords) end
+  if NS.GoldTip then NS.GoldTip:Hide() end   -- an open gold hover would keep the other mode's figures
   traceTestMode(on, why)
   showTestDataset(self, on)
   refreshPanel()

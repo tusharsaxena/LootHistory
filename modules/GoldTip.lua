@@ -64,9 +64,9 @@ local function holderRow(model, holder)
     color = warband and NS.SkinRGB("sem.warbandAlt") or NS.Analytics._classColor(meta.classFile) }
 end
 
--- The current character and the others by gold, `max` in all; answers how many were left out.
-local function characterRows(rows, model, max)
-  local me, others = NS.Util.PlayerKey(), 0
+-- The current character `me` and the others by gold, `max` in all; answers how many were left out.
+local function characterRows(rows, model, max, me)
+  local others = 0
   rows[1] = holderRow(model, me)
   for _, h in ipairs(model:Holders()) do
     if h ~= WARBAND and h ~= me then
@@ -78,9 +78,9 @@ local function characterRows(rows, model, max)
 end
 
 -- The characters `show` lets through, then the bank; each one's share of the largest.
-local function holderRows(model, show)
+local function holderRows(model, show, me)
   local rows = {}
-  local more = show.characters and characterRows(rows, model, show.max) or 0
+  local more = show.characters and characterRows(rows, model, show.max, me) or 0
   if C.FEATURE.warbandBank then rows[#rows + 1] = holderRow(model, WARBAND) end
   local most = 0
   for _, r in ipairs(rows) do most = math.max(most, r.copper) end
@@ -110,12 +110,14 @@ end
 --- or `{ note }` alone when there is a reason to draw no figure. `more` counts the characters left out, `since`
 --- is the day the record starts when that is inside this year, `chart` is GoldHistory's view of the last 30 days
 --- and `first` names the line's left end. `show` is GP.Contents's answer, read here when nil: `noNames` says
---- the characters are off, `chart` is nil and `changes` empty when theirs is.
-function GP.View(model, note, show)
+--- the characters are off, `chart` is nil and `changes` empty when theirs is. `sampleMe` is the sample's own
+--- character when `model` is test mode's: it stands where the player would, and `sample` marks the view.
+function GP.View(model, note, show, sampleMe)
   if note then return { note = note } end
   show = show or GP.Contents()
-  local v = { total = model:Balance(), mail = model:Mail(), noNames = not show.characters }
-  v.holders, v.more = holderRows(model, show)
+  local v = { total = model:Balance(), mail = model:Mail(), noNames = not show.characters,
+    sample = sampleMe ~= nil }
+  v.holders, v.more = holderRows(model, show, sampleMe or NS.Util.PlayerKey())
   if show.changes then v.changes, v.zero = changeRows(model) else v.changes, v.zero = {}, 0 end
   local since = model:Range("year").since
   v.since = since and L["since %s"]:format(NS.GoldModel.ShortDay(since)) or nil
@@ -308,6 +310,31 @@ local function needs(f, v)
   return math.max(most, label + GAP + BAR_W + GAP + value), value
 end
 
+--- The line that marks test mode's sample, on the strip here and under the plain tooltip's title (GB.Lines).
+GP.SAMPLE_LINE = "TEST MODE: sample gold, not yours."
+
+-- The test strip under the title while `v` is the sample's; answers where the first section starts. Made at the
+-- first sample hover, and it takes no mouse: the window never does. Without the library the title says it.
+local function drawStrip(f, v)
+  if not v.sample then
+    if f.strip then f.strip:Hide() end
+    return -f.top
+  end
+  if not f.strip then
+    f.strip = NS.MakeTestStrip(f, L[GP.SAMPLE_LINE], "test")
+    if not f.strip then
+      f.title:SetText(L["Loot History \194\183 Gold"] .. " \194\183 " .. L["TEST MODE"])
+      return -f.top
+    end
+    f.strip:EnableMouse(false)
+  end
+  f.strip:ClearAllPoints()
+  f.strip:SetPoint("TOPLEFT", f, "TOPLEFT", f.inset, -f.top)
+  f.strip:SetPoint("TOPRIGHT", f, "TOPRIGHT", -f.inset, -f.top)
+  f.strip:Show()
+  return -f.top - f.strip:GetHeight()
+end
+
 -- Size the window for `v`: `f.w` wide, with `f.valueW` for the changes' amounts.
 local function fit(f, v)
   local w = 0
@@ -412,7 +439,7 @@ local function draw(f, v)
   f.title:SetText(L["Loot History \194\183 Gold"])
   f.title:ClearAllPoints()
   f.title:SetPoint("CENTER", f, "TOP", 0, -(f.inset + f.top) / 2)
-  local y = -f.top
+  local y = drawStrip(f, v)
   if v.note then
     y = y - PAD
     say(f.note, v.note, "text.muted")

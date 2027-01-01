@@ -363,6 +363,68 @@ test("gold tip: standing the addon down closes it, and a hover then says how to 
   end)
 end)
 
+-- The History part of test mode on, for `fn(object)`; the player's own saved gold stays behind it.
+local function withSample(fn)
+  withTip(function(obj)
+    NS.BrowserTable:SetTestMode(true)
+    local ok, err = pcall(fn, obj, NS.State.testGold)
+    NS.BrowserTable:SetTestMode(false)
+    if not ok then error(err, 0) end
+  end)
+end
+
+test("gold tip: in test mode the hover draws the sample under the test strip, and names no real character", function()
+  -- red under: the broker's hover reading the saved record whatever the mode (the owner, 2027-01-02).
+  withSample(function(obj, gold)
+    local b, make, mouse = button(), NS.MakeTestStrip, nil
+    NS.MakeTestStrip = function(...)
+      local s = make(...)
+      rawset(s, "EnableMouse", function(_, on) mouse = on end)
+      return s
+    end
+    local ok, err = pcall(obj.OnEnter, b)
+    NS.MakeTestStrip = make
+    assertTrue(ok, tostring(err))
+    local f, sample = GP.frame, GM.Live()
+    assertEqual(f.total:GetText(), coins(sample:Balance()), "the sample's total")
+    assertEqual(GP.view.holders[1].holder, gold.session.char, "the sample's own character leads")
+    for _, h in ipairs(GP.view.holders) do assertTrue(h.holder ~= A, "the player is not in the sample") end
+    assertTrue(f.strip:IsShown(), "the amber strip"); assertEqual(f.strip.kind, "test")
+    assertEqual(mouse, false, "a hover window takes no mouse")
+    assertTrue(#f.chart.__madeLines > 1 and #GP.view.changes == 8, "every section is filled")
+    NS.BrowserTable:SetTestMode(false)
+    assertFalse(GP:IsShown(), "the sample leaves with its mode")
+    obj.OnEnter(b)
+    assertFalse(f.strip:IsShown()); assertEqual(f.total:GetText(), coins(590 * G), "the player's gold is back")
+  end)
+end)
+
+test("gold tip: test mode shows the sample with recording off too, and its strip moves the rest down", function()
+  withSample(function(obj)
+    local b = button()
+    NS.db.profile.settings.recordGold = false
+    obj.OnEnter(b)
+    assertEqual(GP.view.note, nil); assertTrue(GP.frame.strip:IsShown())
+    local _, _, _, _, y = GP.frame.holdersHead:GetPoint(1)
+    NS.db.profile.settings.recordGold = true
+    NS.BrowserTable:SetTestMode(false)
+    obj.OnEnter(b)
+    local _, _, _, _, y0 = GP.frame.holdersHead:GetPoint(1)
+    assertEqual(y0 - y, GP.frame.strip:GetHeight())
+  end)
+end)
+
+test("gold broker tooltip: in test mode its lines are the sample's, said so under the title", function()
+  withSample(function(obj, gold)
+    local left = {}
+    obj.OnTooltipShow({ AddLine = function(_, s) left[#left + 1] = s end, AddDoubleLine = function(_, s) left[#left + 1] = s end })
+    assertEqual(left[1], "Loot History: Gold"); assertEqual(left[2], "TEST MODE: sample gold, not yours.")
+    local all = table.concat(left, "\n")
+    assertTrue(all:find(GT.HolderLabel(gold.session.char), 1, true) ~= nil, "the sample's character")
+    assertEqual(all:find("Alpha", 1, true), nil, "never the player's")
+  end)
+end)
+
 test("gold tip: without the library's chart the rest still draws", function()
   withTip(function(obj)
     local frame, chrome = GP.frame, NS.LineChartChrome
