@@ -20,22 +20,35 @@ end
 
 local UNIT = { px = "px", seconds = "seconds", minutes = "minutes" }
 
+--- The text of the list entry whose value is `v`, without color codes: "Poor", never "Poor and above". Nil
+--- when `row` has no list or no entry holds `v`.
+local function listLabel(row, v)
+  for _, o in ipairs(type(row.values) == "table" and row.values or {}) do
+    if type(o) == "table" and o.value == v then
+      return (o.text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub(" and above$", ""))
+    end
+  end
+end
+
+--- The number `v` as `row` words it: a percentage, or the number with the unit the label names.
+local function numberText(row, v)
+  if row.isPercent then return ("%d%%"):format(v * 100 + 0.5) end
+  local unit = UNIT[(row.label:match("%((%a+)[^()]*%)$")) or ""]
+  if unit and unit ~= "px" and v == 1 then unit = unit:sub(1, -2) end
+  return ("%g"):format(v) .. (unit and " " .. unit or "")
+end
+
 --- The value `row` ships with, as a player reads it: on or off, the list's own label, or the number with
 --- the unit its label names.
 local function said(row)
   local v = row.default
   if SAID[row.path] then return SAID[row.path] end
   if row.type == "bool" then return v and "on" or "off" end
-  local values = type(row.values) == "table" and row.values or {}
-  for _, o in ipairs(values) do if type(o) == "table" and o.value == v then
-    return (o.text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub(" and above$", ""))   -- "Poor", never "Poor and above"
-  end end
+  local label = listLabel(row, v)
+  if label then return label end
   if type(v) == "string" then return v == "" and "None" or v end
-  if type(v) ~= "number" then return nil end
-  if row.isPercent then return ("%d%%"):format(v * 100 + 0.5) end
-  local unit = UNIT[(row.label:match("%((%a+)[^()]*%)$")) or ""]
-  if unit and unit ~= "px" and v == 1 then unit = unit:sub(1, -2) end
-  return ("%g"):format(v) .. (unit and " " .. unit or "")
+  if type(v) == "number" then return numberText(row, v) end
+  return nil
 end
 
 --- The rows a page draws itself: not a library row (its stamp or its group), and not one a host control
