@@ -1,6 +1,6 @@
 # Module map
 
-Where each responsibility lives in the source tree, plus the TOC load order and the AceAddon lifecycle hooks. `LootHistory.toc` is the source of truth for load order — match this map to it before editing. 127 authored source files (every non-`libs/` TOC entry; the load-order list below numbers 123, because entry 3 covers the five `core/Compat*.lua` siblings) across `core/`, `defaults/`, `locales/`, `settings/`, `modules/`; the internal-only terms **Collector** (capture) and **Browser** (view) are used throughout.
+Where each responsibility lives in the source tree, plus the TOC load order and the AceAddon lifecycle hooks. `LootHistory.toc` is the source of truth for load order — match this map to it before editing. 130 authored source files (every non-`libs/` TOC entry; the load-order list below numbers 126, because entry 3 covers the five `core/Compat*.lua` siblings) across `core/`, `defaults/`, `locales/`, `settings/`, `modules/`; the internal-only terms **Collector** (capture) and **Browser** (view) are used throughout.
 
 ## The modules in brief
 
