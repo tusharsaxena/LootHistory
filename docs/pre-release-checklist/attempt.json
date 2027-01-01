@@ -893,8 +893,8 @@
       "recommendation": "Yes. The release's own complexity check refuses the tag until it is at 15 or less. Only a test file changes.",
       "changes_files": true,
       "blocks_release": false,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2027-01-01",
       "applied": false
     }
   ],
