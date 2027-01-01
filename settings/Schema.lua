@@ -1079,7 +1079,7 @@ NS.COMMANDS = gateFeatureVerbs{
     function(rest) NS.Browser.RunVerb(rest) end },
   -- The Gold tab (#60): bare opens Gold: Summary, or closes the window while a gold page is up; with a
   -- word, that page. A feature verb, so the gate above refuses it while the addon is disabled.
-  { "gold",     NS.L["Gold tab: gold [summary|income|history|insights] opens a page; bare shows or hides it"],
+  { "gold",     NS.L["Gold tab: gold [summary|income|timeline|insights] opens a page; bare shows or hides it"],
     function(rest) NS.GoldTab.RunVerb(rest) end },
   -- Farm mode (#39, farm spec §8): start, pause, resume and finish a farm session (modules/Farm.lua).
   -- A feature verb, so the gate above refuses it while the addon is disabled. Bare toggles the

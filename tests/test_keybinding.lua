@@ -109,7 +109,7 @@ test("keybinding: NS.BINDINGS is one table, Bindings.xml order, Show window firs
       "Starts a farm session, or finishes the running one and shows its summary.", "its tooltip")
     assertEqual(NS.BINDINGS[4].command, OPEN_ITEM_BINDING, "Open in Loot History fourth")
     assertEqual(NS.BINDINGS[4].tooltip,
-      "Opens the Holdings tab on the item in the tooltip you are looking at.", "its tooltip")
+      "Opens the Holdings page on the item in the tooltip you are looking at.", "its tooltip")
     assertEqual(NS.BINDINGS[5].command, GOLD_BINDING, "Toggle gold fifth")
     assertEqual(NS.BINDINGS[5].tooltip, "Shows or hides the Gold tab.", "its tooltip")
   end)

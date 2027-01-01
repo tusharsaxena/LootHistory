@@ -42,7 +42,7 @@ NS.L = setmetatable(NS.L or {}, { __index = function(_, k) return k end })
 --   "Delete" / "Cancel"                                       the Sessions kept confirm's buttons
 -- and the Open in Loot History binding (#34, D28: core/LauncherSetup.lua, modules/HoldingsTip.lua) --
 --   "Open in Loot History"                                    the binding's row
---   "Opens the Holdings tab on the item in the tooltip you are looking at."   its tooltip in the Keybindings tab
+--   "Opens the Holdings page on the item in the tooltip you are looking at."   its tooltip in the Keybindings tab
 --   "%s: open in Loot History"                                the hint line at the foot of an item's block
 --   "Loot History: Holdings"                                  the block's header (feedback round F24)
 -- and the Tooltip page's act (#34b, settings/PanelTooltip.lua) --
@@ -176,9 +176,9 @@ NS.L = setmetatable(NS.L or {}, { __index = function(_, k) return k end })
 --   "Keep the preset: it replaces your toast feeds' whole setup, look included. Asks first."
 --                                                             the tab's Apply preset... tooltip
 --   "Replaces your feeds' whole setup, look included."        the preset picker's scope line
--- and the Insights tab and its sub headers (#60, modules/Browser.lua, FarmInsightsView.lua) --
---   "Insights", "Loot", "Farm"                                the header and its two buttons; Export
---                                                             and Save name both ("Insights: Loot")
+-- and the window's headers and pages (#60, modules/Browser.lua, Timeline.lua, HoldingsTab.lua, FarmTab.lua) --
+--   "Loot", "Farm", "Browser", "Timeline", "Holdings", "Sessions", "Insights"
+--                                                             Export and Save name both ("Loot: Browser")
 -- and the farm tabs' two-row bar (R8-LH3, modules/BrowserFilterBar.lua, FarmTab.lua, FarmInsightsView.lua) --
 --   "Search sessions or zones…"                               the farm tabs' Search placeholder
 --   "Group: Week"                                             the Farm tab's fourth Group mode
@@ -200,7 +200,7 @@ NS.L = setmetatable(NS.L or {}, { __index = function(_, k) return k end })
 -- and the Gold tab (modules/GoldTab.lua, #60): its header and pages, the column heads, the bar --
 --   "Gold" / "Summary" / "Session" / "Today" / "This week" / "This month" / "This year" / "Last seen"
 --   "account total" / "Account total %s" / "Session since login, %s" / "In the mail: %s"
---   "Character: All" / "Period: %s" / "Export this page." / "Show gold history" / "Gold summary"
+--   "Character: All" / "Period: %s" / "Export this page." / "Show gold timeline" / "Gold summary"
 --   "Record gold is off, so there are no gold figures. Turn it on under General > Capture."  (and the
 --                                                 same for Track holdings and losses)
 -- and its Income & Expenses page (modules/GoldIncome.lua) --
@@ -209,7 +209,7 @@ NS.L = setmetatable(NS.L or {}, { __index = function(_, k) return k end })
 --   "Details by source since %s" / "%s; what came before is in Unexplained." / "%d days shown"
 --   "Moves to your other characters before then cannot be told apart."
 -- and its History page (modules/GoldHistory.lua) --
---   "Gold over time" / "Gained and lost each day" / "Gained and lost each month" / "Gold history"
+--   "Gold over time" / "Gained and lost each day" / "Gained and lost each month" / "Gold timeline"
 --   "Change" / "Balance" / "Balance at the end" / "Moved to or from your characters" / "Date"
 --   "Account" / "Total" / "Click to hide/show"
 --   "No gold was recorded in this period." / "No days recorded" / "1 day shown"
@@ -240,7 +240,7 @@ NS.L = setmetatable(NS.L or {}, { __index = function(_, k) return k end })
 --   "The most characters the gold tooltip lists. Default: 15. Needs Show characters."
 --   "Show everyone's gold over the last 30 days as a line in the gold tooltip. Default: on."
 --   "Show how everyone's gold changed over each period in the gold tooltip. Default: on."
---   "Gold tab: gold [summary|income|history|insights] opens a page; bare shows or hides it"
+--   "Gold tab: gold [summary|income|timeline|insights] opens a page; bare shows or hides it"
 -- and NS.RefusalLine's answer under the perf hold --
 --   "Not available during a performance capture."
 -- and the skin seam's one reload line (core/SkinSetup.lua, a profile event leaving an EllesmereUI

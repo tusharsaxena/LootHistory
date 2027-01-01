@@ -683,7 +683,7 @@ end
 
 if NS.Skin then NS.Skin.OnLooksChanged(function() TL:Reskin() end) end
 
-NS.Browser:RegisterTab{ name = "Timeline", order = 30,
+NS.Browser:RegisterTab{ name = "Timeline", label = NS.L["Timeline"], parent = "LootGroup", order = 20,
   -- The Timeline charts holdings over days: Search picks the thing, Date sets the window and
   -- Character narrows the holders; nothing else describes it (spec §8.0).
   filters = { search = true, date = true, char = true, export = true },

@@ -453,9 +453,9 @@ test("Browser.SaveView and ResetView announce the tab once each, byte for byte",
   cf.AddMessage = oldAdd
   if not ok then error(err, 0) end
   assertEqual(#lines, 3, table.concat(lines, " | "))
-  assertEqual(lines[1], NS.PREFIX .. " Loot view saved as default.")
-  assertEqual(lines[2], NS.PREFIX .. " Loot view saved as default.")
-  assertEqual(lines[3], NS.PREFIX .. " Loot view reset to stock defaults.")
+  assertEqual(lines[1], NS.PREFIX .. " Loot: Browser view saved as default.")
+  assertEqual(lines[2], NS.PREFIX .. " Loot: Browser view saved as default.")
+  assertEqual(lines[3], NS.PREFIX .. " Loot: Browser view reset to stock defaults.")
 end)
 
 test("Browser: History offers Group: Type & SubType right after Type, and a saved view keeps it", function()
@@ -761,50 +761,58 @@ end)
 -- The pane strip is a registry each owning module adds a spec to, not a hard-coded pair. History
 -- and Insights register inside Browser.lua itself, so they always lead in order.
 
-test("Browser: the tab registry opens with History and ends with the pages of Insights", function()
+test("Browser: the tab registry opens with Loot's pages and ends with Farm's", function()
   local names = NS.Browser:Tabs()
   assertEqual(names[1], "History"); assertEqual(names[2], "Timeline")
-  assertEqual(names[#names], "Gold Insights", "Insights is the last header (owner, 2026-12-31)")
+  assertEqual(names[#names], "Farm Insights", "Farm is the last header and Insights its last page")
 end)
 
-test("Browser: one Insights tab over Loot and Farm; both keep their keys (#60)", function()
+test("Browser: Loot, Gold and Farm each hold their pages, Insights last, and every page keeps its key (#60)", function()
   -- red under: a label renamed by renaming the key (every saved "Insights" and "Farm Insights" view
   -- would be orphaned), or the button, the Export title or the tab line still reading the key.
-  assertEqual(table.concat(B:Tabs(), ","), "History,Timeline,Holdings,Gold Summary,Gold Income,Gold History,Farm,Insights,Farm Insights,Gold Insights")
+  assertEqual(table.concat(B:Tabs(), ","), "History,Timeline,Holdings,Insights,Gold Summary,Gold Income,Gold History,Gold Insights,Farm,Farm Insights")
   local labels = {}
   for _, n in ipairs(B:Tabs()) do
     local header = B:TabLabel(B:HeaderOf(n) or n)
     if labels[#labels] ~= header then labels[#labels + 1] = header end
   end
-  assertEqual(table.concat(labels, ","), "Loot,Timeline,Holdings,Gold,Farm,Insights")
-  assertEqual(B:HeaderOf("Insights"), "InsightsGroup"); assertEqual(B:HeaderOf("Farm Insights"), "InsightsGroup")
+  assertEqual(table.concat(labels, ","), "Loot,Gold,Farm")
+  local function pages(header)
+    local out = {}
+    for _, n in ipairs(B:Tabs()) do if B:HeaderOf(n) == header then out[#out + 1] = B:TabLabel(n) end end
+    return table.concat(out, ",")
+  end
+  assertEqual(pages("LootGroup"), "Browser,Timeline,Holdings,Insights")
+  assertEqual(pages("GoldGroup"), "Summary,Income & Expenses,Timeline,Insights")
+  assertEqual(pages("FarmGroup"), "Sessions,Insights")
+  assertEqual(B:HeaderOf("Insights"), "LootGroup"); assertEqual(B:HeaderOf("Farm Insights"), "FarmGroup")
   assertEqual(B:SubHeaderKind("Insights"), "row"); assertEqual(B:SubHeaderKind("Farm Insights"), "row")
-  assertEqual(B:TabLabel("Insights"), "Loot"); assertEqual(B:TabLabel("Farm Insights"), "Farm")
-  assertEqual(B:TabTitle("Insights"), "Insights: Loot"); assertEqual(B:TabTitle("Farm Insights"), "Insights: Farm")
-  assertEqual(B:TabTitle("History"), "Loot", "a tab with no header is its label alone")
-  assertEqual(B:TabTitle("Farm"), "Farm")
+  assertEqual(B:TabLabel("Insights"), "Insights"); assertEqual(B:TabLabel("Farm Insights"), "Insights")
+  assertEqual(B:TabTitle("Insights"), "Loot: Insights"); assertEqual(B:TabTitle("Farm Insights"), "Farm: Insights")
+  assertEqual(B:TabTitle("History"), "Loot: Browser"); assertEqual(B:TabTitle("Gold History"), "Gold: Timeline")
+  assertEqual(B:TabTitle("Farm"), "Farm: Sessions")
   assertEqual(B:TabLabel("Nope"), "Nope", "an unknown name reads as itself")
   -- The Export title and the button read the label: a labeled test tab stands in for Insights, whose
   -- pane this file cannot build.
   local title
   B:RegisterTab{ name = "ZLabel", label = "Z Label Tab", order = 98, build = function() end,
     export = function(t) title = t end }
-  B:RegisterTab{ name = "ZChild", label = "Z Child", parent = "InsightsGroup", order = 98, build = function() end,
+  B:RegisterTab{ name = "ZChild", label = "Z Child", parent = "LootGroup", order = 98, build = function() end,
     export = function(t) title = t end }
   local ok, err = pcall(withSettings, { visibility = "always" }, function()
     B:Show()
     local win = B:GetWindow()
     assertEqual(win.tabs.Insights, nil, "no button of its own in the strip")
-    assertEqual(win.tabs.InsightsGroup.label:GetText(), "Insights")
-    assertEqual(win.subTabs.InsightsGroup.Insights.label:GetText(), "Loot")
-    assertEqual(win.subTabs.InsightsGroup["Farm Insights"].label:GetText(), "Farm")
+    assertEqual(win.tabs.LootGroup.label:GetText(), "Loot")
+    assertEqual(win.subTabs.LootGroup.Insights.label:GetText(), "Insights")
+    assertEqual(win.subTabs.FarmGroup["Farm Insights"].label:GetText(), "Insights")
     assertEqual(B:GetWindow().tabs.ZLabel.label:GetText(), "Z Label Tab")
     B:SelectTab("ZLabel")
     B:OpenExport()
     assertEqual(title, "Export Z Label Tab")
     B:SelectTab("ZChild")
     B:OpenExport()
-    assertEqual(title, "Export Insights: Z Child", "the header names it too")
+    assertEqual(title, "Export Loot: Z Child", "the header names it too")
     B:SelectTab("History")
     B:Hide()
   end)
@@ -823,12 +831,12 @@ test("Browser: the tab strip fits the minimum window width at its labels' widths
       saved[name] = rawget(tab.label, "GetUnboundedStringWidth")
       tab.label.GetUnboundedStringWidth = function(fs) return #(fs:GetText() or "") * 8 end
     end
-    tabs.InsightsGroup.label:SetText("A longer Insights")
+    tabs.LootGroup.label:SetText("A longer Loot tab")
     B:RelayoutTabs()
-    assertEqual(tabs.InsightsGroup:GetWidth(), #"A longer Insights" * 8 + 24, "sized to its label")
-    assertEqual(tabs.Farm:GetWidth(), 90, "a short label keeps the stock width")
+    assertEqual(tabs.LootGroup:GetWidth(), #"A longer Loot tab" * 8 + 24, "sized to its label")
+    assertEqual(tabs.FarmGroup:GetWidth(), 90, "a short label keeps the stock width")
     assertTrue(B:TabStripWidth() <= B:MinWidth() - 12, "the strip fits the minimum window inside its insets")
-    tabs.InsightsGroup.label:SetText("Insights")
+    tabs.LootGroup.label:SetText("Loot")
     for name, tab in pairs(tabs) do tab.label.GetUnboundedStringWidth = saved[name] end
     B:RelayoutTabs()
     B:Hide()

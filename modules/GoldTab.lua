@@ -478,8 +478,8 @@ end
 function GT.RowActions(row)
   local h, items = row.holder, {}
   if not h then return items end
-  items[1] = { label = L["Show gold history"], icon = "graph", enabled = B._tabSpec("Gold History") ~= nil,
-    fn = function() B:ShowGold("history", h) end }
+  items[1] = { label = L["Show gold timeline"], icon = "graph", enabled = B._tabSpec("Gold History") ~= nil,
+    fn = function() B:ShowGold("timeline", h) end }
   if h == WARBAND then return items end
   items[2] = { label = NS.BrowserTable.DangerLabel(L["Forget this character"]), icon = "clear",
     enabled = not NS.State.testHoldings and h ~= NS.Util.PlayerKey(),
@@ -618,13 +618,13 @@ function GT.Toggle()
   B:ShowGold("summary")
 end
 
---- `/lh gold [summary|income|history|insights]`: that page, or bare the toggle. Any other word, or a
+--- `/lh gold [summary|income|timeline|insights]`: that page, or bare the toggle. Any other word, or a
 --- page that is not there, prints the usage.
 function GT.RunVerb(rest)
   local word = tostring(rest or ""):match("^%s*(%S*)"):lower()
   if word == "" then return GT.Toggle() end
   if not B.HasGoldPage(word) then
-    return NS.Print(L["Usage: /lh %s [%s]"]:format("gold", "summary|income|history|insights"))
+    return NS.Print(L["Usage: /lh %s [%s]"]:format("gold", "summary|income|timeline|insights"))
   end
   B:ShowGold(word)
 end
@@ -660,7 +660,7 @@ function GT:Reskin()
 end
 if NS.Skin then NS.Skin.OnLooksChanged(function() GT:Reskin() end) end
 
-B:RegisterHeader{ name = "GoldGroup", label = L["Gold"], order = 50 }
+B:RegisterHeader{ name = "GoldGroup", label = L["Gold"], order = 20 }
 B:RegisterTab{ name = "Gold Summary", label = L["Summary"], parent = "GoldGroup", order = 10,
   gold = true, subInline = true, filters = {}, scope = "all", charSource = "holders",
   bar = GT.MakeBar(GT.state, { key = "goldSummary" }),

@@ -24,9 +24,9 @@
       "setup": [
         "/lh test",
         "/lh toggle to open the History window",
-        "click the Insights tab"
+        "click the Loot tab, then Insights"
       ],
-      "shows": "The Insights tab: loot broken down by source, value, quality and character"
+      "shows": "Loot's Insights page: loot broken down by source, value, quality and character"
     },
     {
       "id": "03-timeline",

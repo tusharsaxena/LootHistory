@@ -18,13 +18,13 @@ local print = NS.Print   -- secret-safe, [LH]-prefixed shared printer (events-fr
 -- control GRAYS it rather than hiding it, so the bar never reflows when the player switches tabs and
 -- the filter it still holds is visible. A spec with no `filters` set honors every control (History,
 -- Insights). Keys are B._dd's keys plus "search" and "export". A spec with `hideUnhonored` HIDES what
--- it does not honor instead (#54: Farm and Insights: Farm, where the history filters mean nothing).
+-- it does not honor instead (#54: Farm and Farm: Insights, where the history filters mean nothing).
 --
 -- THE ONE EXCEPTION to "the bar never reflows" (R8-LH3, owner Option A, round 8): a spec with
--- `barRows` (Farm and Insights: Farm) lays the bar out by its own two rows, its controls packed from the
+-- `barRows` (Farm and Farm: Insights) lays the bar out by its own two rows, its controls packed from the
 -- left with no holes (modules/BrowserFilterBar.lua B._barLayoutFor), and the controls only those rows
 -- place (Min. time, the Measure and Basis switches, their labels and the hint) are hidden on every
--- other tab. History, Insights: History, Timeline and Holdings keep the grid: their controls gray in
+-- other tab. History, Loot: Insights, Timeline and Holdings keep the grid: their controls gray in
 -- place and never move, and a switch back to one of them puts the grid back.
 local GRAY_ALPHA = 0.4
 
@@ -152,7 +152,7 @@ local function asSet(v)
   return s
 end
 
--- Picks that match gold rows alone. History and Insights: History show no gold (#60), so a view saved
+-- Picks that match gold rows alone. History and Loot: Insights show no gold (#60), so a view saved
 -- with one would open empty and name a value its list no longer offers.
 local GOLD_PICKS = {
   source = { REPAIR = true, TRAINING = true, TRAVEL = true, AH_POST_FEE = true },
@@ -340,7 +340,7 @@ B._currentKey = currentKey   -- the Character dropdown's "Current" preset (modul
 
 local live = {}
 
--- The tabs that read the farm store (#39, #54): the Farm tab's sessions and Insights: Farm.
+-- The tabs that read the farm store (#39, #54): the Farm tab's sessions and Farm: Insights.
 local FARM_TABS = { Farm = true, ["Farm Insights"] = true }
 B.FARM_TABS = FARM_TABS
 
@@ -419,7 +419,7 @@ end
 -- A tab's filter as a plain copy (issue #13; per tab since P11): the active tab's live filter, or,
 -- for `tab` naming another tab, that tab's own parked state. Shares the exact field shape
 -- Database:QueryList consumes (quality/source/itemType/itemSubType/zone/bound/char/from/text), with
--- `noGold` on a tab whose spec says so (History, Insights: History; #60).
+-- `noGold` on a tab whose spec says so (History, Loot: Insights; #60).
 function B:CurrentFilter(tab)
   tab = tab or B:ActiveTab()
   local out
@@ -541,12 +541,13 @@ function B:ShowGain(p)
 end
 
 -- The gold pages by the words `/lh gold` and the menus use (#60).
-local GOLD_PAGES = { summary = "Gold Summary", income = "Gold Income", history = "Gold History", insights = "Gold Insights" }
+local GOLD_PAGES = { summary = "Gold Summary", income = "Gold Income", timeline = "Gold History", insights = "Gold Insights",
+  history = "Gold History" }   -- the Timeline page's word until 2027-01-01, still answered
 
 --- Whether `child` names a gold page that is registered.
 function B.HasGoldPage(child) return GOLD_PAGES[child] ~= nil and B._tabSpec(GOLD_PAGES[child]) ~= nil end
 
---- Open a gold page: `child` is "summary", "income", "history" or "insights", `holder` (optional) the
+--- Open a gold page: `child` is "summary", "income", "timeline" or "insights", `holder` (optional) the
 --- character to show there. False, with nothing changed, when there is no such page or the window may
 --- not show (stood down, or the visibility setting).
 function B:ShowGold(child, holder)
@@ -866,7 +867,7 @@ function B:ShowHolding(itemID)
 end
 
 -- Route the Export button to the active tab's modal (issue #15), titled after the tab ("Export
--- Insights: History", #60). Every exporting tab's spec carries `export(title)` (History its loot rows, Insights
+-- Loot: Insights", #60). Every exporting tab's spec carries `export(title)` (History its loot rows, Insights
 -- the analytics summary off the SAME shared filter, LibKa0s#122); a tab without one exports nothing.
 function B:OpenExport()
   local title = "Export " .. B:TabTitle(B:ActiveTab())

@@ -237,10 +237,10 @@ modules\GoldTab.lua
 # LOAD-BEARING POSITION: the Gold tab's Income & Expenses page (#60); registers under GoldTab's header and binds
 # NS.GoldTab at file load, so modules\GoldTab.lua must be above.
 modules\GoldIncome.lua
-# LOAD-BEARING POSITION: the Gold tab's History page (#60); registers under GoldTab's header and binds NS.GoldTab and
+# LOAD-BEARING POSITION: the Gold tab's Timeline page (#60); registers under GoldTab's header and binds NS.GoldTab and
 # NS.GoldModel.LONG_PERIODS at file load, so modules\GoldTab.lua must be above.
 modules\GoldHistory.lua
-# LOAD-BEARING POSITION: Insights: Gold (#60); registers under the Insights header and binds NS.GoldTab at file load, so
+# LOAD-BEARING POSITION: Gold: Insights (#60); registers under GoldTab's header and binds NS.GoldTab at file load, so
 # modules\Browser.lua and modules\GoldTab.lua must be above. The chart context (modules\AnalyticsCharts.lua) and the
 # bar helpers (modules\AnalyticsLedger.lua) are reached at call time.
 modules\GoldInsights.lua

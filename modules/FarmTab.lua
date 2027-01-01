@@ -16,7 +16,7 @@ local L = NS.L
 --               Date, Character, Zone, Active, Total, Gross/h or Net/h and the best-per-zone star.
 --               The shared bar's farm rows (R8-LH3) carry the filters, the Measure (part of the tab's
 --               saved view), the HUD's Gross / Net and the hint; the tab has no band of its own any
---               more. The open session is not listed: it is on the panel. Insights: Farm
+--               more. The open session is not listed: it is on the panel. Farm: Insights
 --               sums the same sessions (#60, modules/FarmInsightsView.lua); its By zone rows and
 --               best tile open this list filtered to their zone.
 --   the rows    FT.Entry, the column builders, the click routes (summary, Details, the menu) and
@@ -483,7 +483,7 @@ end
 -- The sort and the measure ride in the Farm view, so Save, Reset and Clear reach them. A stored
 -- column this tab does not have (a view migrated from History's) reads as Date, newest first. The
 -- retired Sessions / Insights switch's `farmView` (#48) is read by nothing: #54 made Farm Insights a
--- tab (Insights: Farm since #60), and the v25 migration moved a stored one there.
+-- tab (Farm: Insights since #60), and the v25 migration moved a stored one there.
 local function captureView(v)
   v.sortKey, v.sortAsc, v.farmMeasure, v.farmGroup = FT.sortKey, FT.sortAsc, FT.measure, FT.groupBy
 end
@@ -522,7 +522,7 @@ local function onChanged(_, reason)
 end
 
 --- Stand-up: the tab's own bus target; FARM_CHANGED (a saved list's reasons) and SETTINGS_CHANGED,
---- coalesced, repaint the tab, and Insights: Farm, while it is on screen.
+--- coalesced, repaint the tab, and Farm: Insights, while it is on screen.
 function FT:Enable()
   if self.__ev or not NS.bus then return end
   self._refresh = NS.Coalesce(function()
@@ -556,7 +556,8 @@ end
 
 if NS.Skin then NS.Skin.OnLooksChanged(function() FT:Reskin() end) end
 
-NS.Browser:RegisterTab{ name = "Farm", order = 60,
+NS.Browser:RegisterHeader{ name = "FarmGroup", label = L["Farm"], order = 30 }
+NS.Browser:RegisterTab{ name = "Farm", label = L["Sessions"], parent = "FarmGroup", order = 10,
   -- Saved sessions are records, not loot rows: Search, Date, Zone, Character, Group and Min. time
   -- describe them, and Export copies them (LibKa0s#122); every history filter is hidden here (#54).
   -- The bar is laid out by the farm rows (R8-LH3, owner Option A): row 1 the filters and Save / Reset
@@ -580,7 +581,7 @@ NS.Browser:RegisterTab{ name = "Farm", order = 60,
   build = function(pane) FT:Attach(pane) end,
   refresh = function() FT:Refresh() end,
   -- The list as shown (Current View) or every saved session in the same order (All Data), in every
-  -- format (LibKa0s#122). Insights: Farm exports its own book.
+  -- format (LibKa0s#122). Farm: Insights exports its own book.
   export = function(title)
     return NS.Export:Open({ title = title, datasets = {
       { key = "allData", label = "All Data", get = function()

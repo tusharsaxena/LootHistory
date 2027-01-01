@@ -878,7 +878,7 @@ end
 
 if NS.Skin then NS.Skin.OnLooksChanged(function() HT:Reskin() end) end
 
-NS.Browser:RegisterTab{ name = "Holdings", order = 40,
+NS.Browser:RegisterTab{ name = "Holdings", label = NS.L["Holdings"], parent = "LootGroup", order = 30,
   suggest = function(text) return HT.Suggest(text) end,
   pick = function(item) NS.Browser.PickName(item) end,
   -- Holdings are current state: no Date, Source, Bound or Zone applies (spec §8.2). Group is live,

@@ -222,7 +222,7 @@ local ROWS = {
   { path = "settings.timelineMaxLines", default = PD.settings.timelineMaxLines, type = "number",
     min = 2, max = 16, step = 1, widget = "Slider", fmt = "%d",
     page = "General", group = "Interface", subgroup = "History window", label = "Maximum Timeline lines",
-    tooltip = "The most characters the Timeline and Gold > History draw as their own line, besides the Total. "
+    tooltip = "The most characters the Loot and Gold Timelines draw as their own line, besides the Total. "
       .. "Those holding the most come first. Default: 8.",
     onChange = function()
       if NS.Timeline and NS.Timeline.RefreshIfShown then NS.Timeline:RefreshIfShown() end

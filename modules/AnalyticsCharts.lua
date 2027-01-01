@@ -89,7 +89,7 @@ local function hourSpan(h) return ("%02d:00 to %02d:59"):format(h, h) end
 ---   what      the hover's word for the number ("Gains")
 ---   format    function(n) -> its text; tostring when left out
 ---   few, many, tip  the legend's two words and its hover
---- Insights: History and Insights: Gold both draw through it (#60).
+--- Loot: Insights and Gold: Insights both draw through it (#60).
 function Analytics._weekGrid(spec)
   local cells, format = spec.cells, spec.format or tostring
   local max = spec.max

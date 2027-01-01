@@ -56,7 +56,7 @@ local HISTORY_ROWS = 20000
 -- of them, by client and by what ran before, and is not the tab switch's own cost. Since LH-15 it lands in
 -- neither, and settingsGeneralHistory reads 136,517 bytes on both clients, 160 over its figure before the Gold
 -- tab: 136500 -> 139300, measured plus 2%.)
--- (Gold out of History and Insights: History, LH-11, 2026-12-28, the larger of the two clients plus 2%:
+-- (Gold out of History and Loot: Insights, LH-11, 2026-12-28, the larger of the two clients plus 2%:
 -- their filter carries one more field, `noGold`, and Holdings' option lists join the gold rows' values to
 -- the rest: tabAgainHoldings, searchSuggest, insightsFilter and insightsLive, 80 to 260 bytes each. tabAgainFarm
 -- and tabAgainFarmInsights too, over on Forever only: a switch away from History reads its saved picks and
@@ -69,7 +69,7 @@ local HISTORY_ROWS = 20000
 -- testStart's frames 412 -> 415 are the hour of the day: a run between about 21:00 and midnight spreads the
 -- sample over one more day, before LH-12 as after it. insightsFirstDraw and insightsRedraw are new: the page's
 -- draw was in no check, and the heatmap adds 190 frames to the first one, 502 at most over the hours of a day.)
--- (Insights: Gold, LH-13, 2026-12-28, the larger of the two clients plus 2%: one more page under Insights is
+-- (Gold: Insights, LH-13, 2026-12-28, the larger of the two clients plus 2%: one more page under Insights is
 -- one more entry in every walk of the pages. windowUnfold 14300 -> 15400 and windowFold 13100 -> 14100, 15,005
 -- and 13,760 measured on both; farmTestEnd 24200 -> 25200, 24,638 on both; simStart 847300 -> 868800, 851,703 on
 -- Retail.)
@@ -86,14 +86,17 @@ local HISTORY_ROWS = 20000
 -- Forever; the 9 frames are the notice's first card. 2.6 ms, so the replay stays one step.)
 -- (Automatic sessions on as shipped, 2026-12-29: test mode now shows the notice's sample card too, 9 frames and
 -- about 25 calls. testStart frames 415 -> 424, and 3397 -> 3469 calls, 3401 measured on Retail plus 2%.)
+-- (Three tabs with pages, 2027-01-01: the Farm tab and its Sessions page are both selected for the first time in
+-- tabFarm, so its frames go 12 -> 13, and tabInsights draws one less; the window builds the new buttons at its
+-- first open, 163 frames measured on Forever, 161 -> 163.)
 local CEIL = {
   browserWarm                = { bytes = 472100, api = 0, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0, steps = 30 },
-  windowFirstOpen            = { bytes = 6283100, api = 2612, frames = 161, widgets = 0, rows = 40, refresh = 3, queries = 0, stats = 0, storage = 2 },
+  windowFirstOpen            = { bytes = 6283100, api = 2612, frames = 163, widgets = 0, rows = 40, refresh = 3, queries = 0, stats = 0, storage = 2 },
   windowReopen               = { bytes = 313900, api = 767, frames = 0, widgets = 0, rows = 20, refresh = 1, queries = 0, stats = 0, storage = 1 },
   tabInsights                = { bytes = 1174400, api = 356, frames = 47, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 1, storage = 1 },
   tabTimeline                = { bytes = 481100, api = 858, frames = 10, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
   tabHoldings                = { bytes = 4911700, api = 2894, frames = 47, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
-  tabFarm                    = { bytes = 279100, api = 146, frames = 12, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
+  tabFarm                    = { bytes = 279100, api = 146, frames = 13, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
   tabFarmInsights            = { bytes = 617800, api = 243, frames = 33, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
   tabHistory                 = { bytes = 323000, api = 773, frames = 0, widgets = 0, rows = 20, refresh = 1, queries = 0, stats = 0, storage = 1 },
   tabAgainInsights           = { bytes = 86900, api = 60, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },

@@ -478,11 +478,11 @@ test("diagnostics: the browser section names the tab, the range and the filters 
               TabTitle = function(_, name) return real:TabTitle(name) end,
               DateRange = function() return "30d" end }
   local text = runBrowser(B, nil, nil, nil)
-  assertTrue(text:find("browser: tab Loot, range 30d, characters 1, filters search set, source=MAIL+VENDOR", 1, true) ~= nil, text)
+  assertTrue(text:find("browser: tab Loot: Browser, range 30d, characters 1, filters search set, source=MAIL+VENDOR", 1, true) ~= nil, text)
   assertEqual(text:find("private", 1, true), nil, text)
   f = {}
   text = runBrowser(B, nil, nil, nil)
-  assertTrue(text:find("browser: tab Loot, range 30d, characters all, filters none", 1, true) ~= nil, text)
+  assertTrue(text:find("browser: tab Loot: Browser, range 30d, characters all, filters none", 1, true) ~= nil, text)
 end)
 
 test("diagnostics: the browser section with a hidden window, a descending sort and no view", function()

@@ -302,7 +302,7 @@ function B._charButtonTip(dd)
 end
 
 -- ── The farm tabs' two rows (R8-LH3, owner Option A) ─────────────────────────────────────────
--- Farm and Insights: Farm lay the bar out by rows of their own (a spec's `barRows`), every other tab
+-- Farm and Farm: Insights lay the bar out by rows of their own (a spec's `barRows`), every other tab
 -- keeps the grid below. A row is `{ keys, flex, right }`: `keys` packed from the left with no holes
 -- (the flexible one, `flex`, as wide as the row leaves, never under its floor), then `right` packed
 -- against the bar's right edge, so each row's left block ends one gap before its right one (R8B-LH2:
@@ -322,7 +322,7 @@ local function farmRows(withGroup)
   return { { keys = row1, flex = "search", right = { "save", "reset", "clear" } },
            FARM_ROW2 }
 end
---- A farm tab spec's `barRows`: Farm's with Group, Insights: Farm's without.
+--- A farm tab spec's `barRows`: Farm's with Group, Farm: Insights's without.
 function B.FarmBarRows(withGroup) return farmRows(withGroup) end
 
 -- The three buttons over an Export `blockW` wide: equal widths, two gaps, the left-most (Save)

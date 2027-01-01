@@ -261,7 +261,7 @@ test("skin chrome: a skin switch repaints every chrome surface live, and Ka0s De
     for _, tab in pairs(win.tabs) do tab.label:SetTextColor(0, 0, 0) end
     B:SelectTab("History")
     for name, tab in pairs(win.tabs) do
-      assertEqual(textColor(tab.label), tokenOf(name == "History" and "tab.onText" or "tab.text"),
+      assertEqual(textColor(tab.label), tokenOf(name == "LootGroup" and "tab.onText" or "tab.text"),
         "SelectTab paints tab " .. name .. " in the skin")
     end
 

@@ -212,7 +212,7 @@ end
 -- the Browser's multi-select filters); quality accepts a number (EXACT match) or a set table.
 --   quality · source · char · itemType · zone · from/to (ts, inclusive) · text (case-
 --   insensitive substring on itemName) · dir · minQuality · minQualityExempt · noGold (gold rows
---   left out: History and Insights: History, #60). Empty/nil filter returns all.
+--   left out: History and Loot: Insights, #60). Empty/nil filter returns all.
 -- `zone` matches the zone NAME, not mapID: one named zone spans many UiMapIDs (each dungeon floor
 -- and sub-map carries its own), so an id-keyed filter splits a single zone into several. A record
 -- with no captured name matches the empty string — the "Unknown" bucket.
@@ -345,7 +345,7 @@ local function compileFilter(filter)
     dirSet   = membershipSet(filter.dir),
     minQ     = clauseOfType(filter.minQuality, "number"),
     minQEx   = clauseOfType(filter.minQualityExempt, "table"),
-    noGold   = filter.noGold == true or nil,   -- History and Insights: History leave gold rows out (#60)
+    noGold   = filter.noGold == true or nil,   -- History and Loot: Insights leave gold rows out (#60)
   }
   p.anyQ      = p.qSet or p.qExact
   p.anyScalar = p.srcSet or p.chrSet or p.itypeSet or p.isubSet or p.zoneSet

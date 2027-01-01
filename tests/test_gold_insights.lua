@@ -2,7 +2,7 @@ local T = _G.LH_TEST
 local NS = T.NS
 local test, assertEqual, assertTrue, assertFalse = T.upFirst(T.test), T.assertEqual, T.assertTrue, T.assertFalse
 
--- Insights: Gold (#60, spec 7.5; NS.GoldModel's Insights and EarnGrid, modules/GoldInsights.lua): the five
+-- Gold: Insights (#60, spec 7.5; NS.GoldModel's Insights and EarnGrid, modules/GoldInsights.lua): the five
 -- figures, what the gold came from and went to, the profit by character and by weekday, the week grid over
 -- single gold rows, the page's own period and character, and the export.
 
@@ -180,8 +180,8 @@ end)
 
 -- ── the page ─────────────────────────────────────────────────────────────────────────────────
 
-test("Gold Insights: a sub header of Insights with its controls beside it", function()
-  assertEqual(B:HeaderOf(TAB), "InsightsGroup"); assertEqual(B:TabTitle(TAB), "Insights: Gold")
+test("Gold Insights: a sub header of Gold with its controls beside it", function()
+  assertEqual(B:HeaderOf(TAB), "GoldGroup"); assertEqual(B:TabTitle(TAB), "Gold: Insights")
   assertEqual(B:SubHeaderKind(TAB), "inline"); assertTrue(B.HasGoldPage("insights"))
 end)
 

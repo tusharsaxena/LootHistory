@@ -231,7 +231,7 @@ C.Container = {
 -- On WoW Forever, which has no warband bank, it holds the account-wide currencies alone and reads
 -- "Account" (C.ACCOUNT.holder).
 C.WARBAND_HOLDER = "§warband"
--- The Character pick "Account" on the two gold charts' tabs (Timeline, Gold: History): everyone's total as one
+-- The Character pick "Account" on the two gold charts' tabs (Timeline, Gold: Timeline): everyone's total as one
 -- line. A pick, never a holder: nothing is stored under it.
 C.ACCOUNT_TOTAL = "§account"
 

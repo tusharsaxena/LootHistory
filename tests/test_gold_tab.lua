@@ -158,7 +158,7 @@ test("Gold Summary: the row menu shows the history and forgets another character
   withGold(function()
     local function row(holder, kind) return GT.RowActions({ kind = kind or "char", holder = holder }) end
     local me, other = row(A), row(B_)
-    assertEqual(me[1].label, "Show gold history")
+    assertEqual(me[1].label, "Show gold timeline")
     assertTrue(me[1].enabled)
     assertTrue(me[2].label:find("Forget this character", 1, true) ~= nil); assertFalse(me[2].enabled, "your own row")
     assertTrue(other[2].enabled)
@@ -179,10 +179,10 @@ end)
 
 -- ── the page ─────────────────────────────────────────────────────────────────────────────────
 
-test("Gold tab: between Holdings and Farm, its controls on the sub header row", function()
+test("Gold tab: between Loot's pages and Farm's, its controls on the sub header row", function()
   local names = table.concat(B:Tabs(), ",")
-  assertTrue(names:find("Holdings,Gold Summary,", 1, true) ~= nil, names)
-  assertTrue(names:find("Gold History,Farm,", 1, true) ~= nil, names)
+  assertTrue(names:find("Insights,Gold Summary,", 1, true) ~= nil, names)
+  assertTrue(names:find("Gold Insights,Farm,", 1, true) ~= nil, names)
   assertEqual(B:TabTitle("Gold Summary"), "Gold: Summary"); assertEqual(B:SubHeaderKind("Gold Summary"), "inline")
   withGold(function(f)
     assertFalse(f.filterHost:IsShown(), "no shared filters here")

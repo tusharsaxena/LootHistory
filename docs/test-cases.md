@@ -1408,8 +1408,8 @@ Total.
 - browser: a locked grip starts no sizing and its release saves nothing
 - browser: the resize grip is the Blizzard chat size grabber
 - browser: the History grip is Core.MakeResizable, not a hand-rolled copy
-- Browser: the tab registry opens with History and ends with the pages of Insights
-- Browser: one Insights tab over Loot and Farm; both keep their keys (#60)
+- Browser: the tab registry opens with Loot's pages and ends with Farm's
+- Browser: Loot, Gold and Farm each hold their pages, Insights last, and every page keeps its key (#60)
 - Browser: the tab strip fits the minimum window width at its labels' widths (#54, #60)
 - Browser: a registered tab builds lazily and refreshes on select
 - Browser: the stock view shows gains and losses, transfers per setting
@@ -1449,7 +1449,7 @@ Total.
 - Browser sub headers: the mode strip moves the row, the filter bar and the panes alike
 - Browser sub headers: a fold hides the row and unfolding shows only what the tab has
 - Browser sub headers: a child keeps its own saved view, and the message names it with its header
-- Insights: the tab opens History, then the sub header used last
+- Tabs: each header opens its first page, then the page used last
 - Insights: a view saved on either page before the change is still that page's (#60)
 - Insights: the farm part's sample marks Farm alone, not History
 
@@ -2187,7 +2187,7 @@ Total.
 - HoldingsTab: expanding a thing adds one line per holder
 - HoldingsTab: character filter narrows holders
 - HoldingsTab: age formatting
-- HoldingsTab: tab is registered after History and Timeline, before Gold
+- HoldingsTab: tab is registered after History and Timeline, before Insights
 - HoldingsTab: attach builds rows and recycles them on refresh
 - HoldingsTab: HOLDINGS_CHANGED does not rebuild the pane once the window is closed
 - Holdings row actions: a thing line offers Show in Timeline
@@ -2242,7 +2242,7 @@ Total.
 - Gold Summary: columns sit side by side inside the width, Character at least 140
 - Gold Summary: a money column fits its widest amount and 12 px
 - Gold Summary: the row menu shows the history and forgets another character only
-- Gold tab: between Holdings and Farm, its controls on the sub header row
+- Gold tab: between Loot's pages and Farm's, its controls on the sub header row
 - Gold Summary: the page draws the cards and one row per holder, and reuses its rows
 - Gold Summary, Income: a draw makes each cell's text once
 - Gold Summary: picking a character moves the change cards and marks its row
@@ -2281,7 +2281,7 @@ Total.
 - Gold History: a hovered bar keeps its tooltip over a live repaint, and the chart's hover leaves it
 - Gold History: seven digits of gold stay on the page, the plot and the bars moving in together
 - Gold History: with no chart library, or no day recorded, it says so
-- Gold History: Show gold history opens it on that character
+- Gold History: Show gold timeline opens it on that character
 - Gold History: the export is a row a day
 - Gold History: All draws the Total and a line per character on the figures the days carry
 - Gold History: one day's line per character runs from what it opened with
@@ -2302,7 +2302,7 @@ Total.
 - Gold Insights: the week grid sums the copper earned in each hour, own moves left out
 - Gold Insights: the summary's week grid is the rows' in every period but a session
 - Gold Insights: a session's grid is read from its rows, from the minute it began
-- Gold Insights: a sub header of Insights with its controls beside it
+- Gold Insights: a sub header of Gold with its controls beside it
 - Gold Insights: the five cards and the four lists
 - Gold Insights: This year says where the record starts
 - Gold Insights: Today has no weekdays, one character no list of characters
@@ -3701,7 +3701,7 @@ Total.
 
 ### test_farm_tab.lua (51)
 
-- FarmTab: registered at order 60, after Gold and before Insights
+- FarmTab: the first page of Farm, the last header
 - FarmTab: honors Search, Date, Zone, Character, Group, Min. time and Export; the history filters are hidden
 - FarmTab: the farm option sources list the characters and zones with saved sessions
 - FarmTab: selecting the tab reads its option sources; leaving it prunes a pick History lacks
@@ -3788,7 +3788,7 @@ Total.
 
 ### test_farm_insights_view.lua (14)
 
-- FarmInsights tab: the Farm sub header of Insights (#60), built the first time it shows
+- FarmInsights tab: the Insights sub header of Farm (#60), built the first time it shows
 - FarmInsights tab: honors Search, Character, Zone and Export and hides the history filters
 - FarmInsights tab: the Measure is part of the tab's saved view, apart from the Farm tab's
 - FarmInsights view: tiles, tables and the trend over every character's sessions

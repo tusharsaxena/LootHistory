@@ -205,7 +205,7 @@ NS.BINDINGS = {
   { command = "CLICK LootHistoryFarmStartFinish:LeftButton",
     tooltip = NS.L["Starts a farm session, or finishes the running one and shows its summary."] },
   { command = "CLICK LootHistoryOpenItem:LeftButton",
-    tooltip = NS.L["Opens the Holdings tab on the item in the tooltip you are looking at."] },
+    tooltip = NS.L["Opens the Holdings page on the item in the tooltip you are looking at."] },
   { command = "CLICK LootHistoryToggleGold:LeftButton", tooltip = NS.L["Shows or hides the Gold tab."] },
 }
 
