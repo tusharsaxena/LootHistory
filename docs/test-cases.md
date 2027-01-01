@@ -1813,7 +1813,7 @@ Total.
 - gold broker: left-click opens Gold: Summary, right-click the gold settings
 - gold broker: stood down it reads Off, listens to nothing, and a click says one line
 
-### test_gold_tip.lua (19)
+### test_gold_tip.lua (20)
 
 - gold tip: every amount is exact, in gold, silver and copper
 - gold tip: the window is as wide as its widest line, and an amount never runs into its bar
@@ -1829,6 +1829,7 @@ Total.
 - gold tip: seventeen characters are fifteen bars and '+2 more'
 - gold tip: each Gold tooltip row takes its own part away, and the height with it
 - gold tip: Maximum characters counts the current one, and holds a stray value to 1 to 30
+- gold tip: it wears the window's look, a band on each header and every second row striped
 - gold tip: a display's hover opens it on the button and its leave closes it
 - gold tip: a second hover makes no new region
 - gold tip: recording off it says why and shows no figure left from before
@@ -4659,7 +4660,7 @@ Total.
 | test_layers.lua | 15 |
 | test_launcher.lua | 24 |
 | test_gold_broker.lua | 22 |
-| test_gold_tip.lua | 19 |
+| test_gold_tip.lua | 20 |
 | test_launcher_skin_entry.lua | 2 |
 | test_keybinding.lua | 23 |
 | test_slash.lua | 50 |
@@ -4769,4 +4770,4 @@ Total.
 | test_lizard_sighted.lua | 9 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **4072** |
+| **Total** | **4073** |

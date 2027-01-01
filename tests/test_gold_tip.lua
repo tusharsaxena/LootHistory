@@ -76,8 +76,8 @@ test("gold tip: the window is as wide as its widest line, and an amount never ru
     wide = 170
     obj.OnEnter(b)
     assertEqual(f.valueW, 170)
-    assertEqual(f.w, 60 + 8 + 96 + 8 + 170 + 2 * 12, "label, bar and amount with a gap between each")
-    assertEqual(f:GetWidth(), f.w); assertEqual(f.clip:GetWidth(), f.w - 24, "the line is as wide")
+    assertEqual(f.w, 60 + 8 + 96 + 8 + 170 + 2 * 10, "label, bar and amount with a gap between each")
+    assertEqual(f:GetWidth(), f.w); assertEqual(f.clip:GetWidth(), f.w - 20, "the line is as wide")
     wide = 2000
     obj.OnEnter(b)
     assertEqual(f.w, 480, "and no more than the most")
@@ -228,19 +228,20 @@ test("gold tip: each Gold tooltip row takes its own part away, and the height wi
     local full = f:GetHeight()
     contents({ tipCharacters = false }, function()
       obj.OnEnter(b)
-      assertFalse(f.holdersHead:IsShown()); assertEqual(f.holders[1].name:GetText(), "Warband bank")
+      assertEqual(f.holdersHead:GetText(), "Total", "the total keeps a header to stand on")
+      assertEqual(f.holders[1].name:GetText(), "Warband bank")
       assertFalse(f.holders[2].fill:IsShown()); assertTrue(f.total:IsShown()); assertTrue(f.mail:IsShown())
-      assertEqual(f:GetHeight(), full - 19 - 2 * 23, "the heading and two characters")
+      assertEqual(f:GetHeight(), full - 2 * 27, "two characters")
     end)
     contents({ tipChart = false }, function()
       obj.OnEnter(b)
       assertFalse(f.clip:IsShown()); assertFalse(f.chartHead:IsShown()); assertFalse(f.first:IsShown())
-      assertEqual(f:GetHeight(), full - 16 - 19 - 48 - 2 - 16)
+      assertEqual(f:GetHeight(), full - 24 - 6 - 48 - 2 - 16)
     end)
     contents({ tipChanges = false }, function()
       obj.OnEnter(b)
       assertFalse(f.head:IsShown()); assertFalse(f.since:IsShown()); assertFalse(f.changes[1].fill:IsShown())
-      assertEqual(f:GetHeight(), full - 16 - 19 - #GM.PERIODS * 16)
+      assertEqual(f:GetHeight(), full - 24 - #GM.PERIODS * 20)
     end)
     obj.OnEnter(b)
     assertEqual(f:GetHeight(), full, "all on again")
@@ -258,6 +259,45 @@ test("gold tip: Maximum characters counts the current one, and holds a stray val
       NS.db.profile.settings.gold.tipMaxCharacters = "many"
       assertEqual(GP.Contents().max, 15)
     end)
+  end)
+end)
+
+-- The shown bands of the open window, each `{ y, h, r, g, b, a }`, top first.
+local function shownBands(f)
+  local out = {}
+  for _, t in ipairs(f.bands) do
+    if t:IsShown() then out[#out + 1] = { y = select(5, t:GetPoint(1)), h = t:GetHeight(), tex = t } end
+  end
+  return out
+end
+
+test("gold tip: it wears the window's look, a band on each header and every second row striped", function()
+  -- red under: a heading with no band, a stripe that starts on a section's first row, or a band left from before.
+  withTip(function(obj)
+    FEATURE.warbandBank = true
+    local b = button()
+    obj.OnEnter(b)
+    local f = GP.frame
+    assertEqual(f.title:GetText(), "Loot History \194\183 Gold")
+    assertEqual(f.hint:GetText(), "Click: Gold tab \194\183 Right-click: settings")
+    local heads, stripes = {}, {}
+    for _, s in ipairs(shownBands(f)) do
+      if s.h == 24 then heads[#heads + 1] = s.y else stripes[#stripes + 1] = s end
+    end
+    local first = -f.top
+    assertEqual(#heads, 3); assertEqual(heads[1], first, "the first header is right under the title band")
+    assertEqual(stripes[1].y, first - 24 - 27, "the second character"); assertEqual(stripes[1].h, 27)
+    -- Two characters and the bank, then the mail: the fourth row.
+    assertEqual(stripes[2].y, first - 24 - 3 * 27); assertEqual(stripes[2].h, 20)
+    assertEqual(stripes[3].y, heads[3] - 24 - 20, "the count starts again in the next section")
+    assertEqual(#stripes, 2 + #GM.PERIODS / 2)
+    local made = #f.bands
+    contents({ tipChanges = false }, function()
+      obj.OnEnter(b)
+      assertEqual(#shownBands(f), 4, "no band stays behind")
+    end)
+    obj.OnEnter(b)
+    assertEqual(#f.bands, made, "bands are reused")
   end)
 end)
 
@@ -300,7 +340,7 @@ test("gold tip: recording off it says why and shows no figure left from before",
     assertEqual(f.note:GetText(), GT.Off()); assertTrue(f.note:IsShown())
     assertFalse(f.total:IsShown()); assertFalse(f.clip:IsShown()); assertFalse(f.holders[1].fill:IsShown())
     assertFalse(f.changes[1].zero:IsShown())
-    assertFalse(f.holdersHead:IsShown()); assertFalse(f.chartHead:IsShown())
+    assertFalse(f.holdersHead:IsShown()); assertFalse(f.chartHead:IsShown()); assertEqual(#shownBands(f), 0)
   end)
 end)
 

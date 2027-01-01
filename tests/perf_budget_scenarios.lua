@@ -247,8 +247,10 @@ local CEIL = {
   -- most of the bytes, as it is of goldTooltip's.
   -- goldHoverFirst 1401500 -> 1443900 and 425 -> 438 (2026-12-30): the window's two rulers, made at the first hover and
   -- asked for each line's width, so exact amounts fit; 1415519 and 429 measured on Retail plus 2%.
-  goldHoverFirst             = { bytes = 1443900, api = 438, frames = 3, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
-  goldHover                  = { bytes = 1743600, api = 598, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  -- goldHoverFirst 438 -> 452 and 3 -> 5 frames, goldHover 598 -> 625 (2027-01-01; 443 and 612 measured plus 2%): the window wears the skin's shell
+  -- (its inner edge and title band are a frame each) and draws a band per header and per second row.
+  goldHoverFirst             = { bytes = 1443900, api = 452, frames = 5, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  goldHover                  = { bytes = 1743600, api = 625, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   goldBrokerRefresh          = { bytes = 1366100, api = 10, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   farmTrimLogin600           = { bytes = 53900, api = 7, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   farmAutoStart200           = { bytes = 237300, api = 85, frames = 9, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },

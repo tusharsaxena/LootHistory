@@ -53,7 +53,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | TIP-1 to 34 | [Holdings tooltip](#holdings-tooltip) | both | The holdings block on item and currency tooltips and its Tooltip page (#34b): holders, class colors, container icons and counts, the layouts, the segment editor and icon picker, each row's Choose icon…, clear mark and glyph color (TIP-21, F22), the separator and header size, the Total rule, currencies, live counts at a banker, the stale age, the Tooltip page's General and Containers rows, off with the ledger or the addon, every tooltip once and never on a comparison tooltip, the bank count after a reload (TIP-9, Retail), the Open in Loot History binding and its hint line (TIP-10, TIP-11), test mode's placeholder tooltip (TIP-20, F13), the block on LibKa0s-TooltipBlock-1.0 (TIP-23, TIP-24, TB-LH), each row's chooser as the library's O.IconChooser (TIP-25, IC-LH), and the placeholder showing each setting's effect (TIP-26), and Ctrl-Alt-L firing at last, an old stored chord repaired (TIP-27, SF 2026-12-10), the sample "you" on the placeholder (TIP-28), the binding opening exactly the item, not every name containing it (TIP-29, #55), the limit on the characters listed (TIP-33) and the Tooltip page's words (TIP-34) |
 | API-1 to 3 | [Holdings tooltip](#holdings-tooltip) | both | `LootHistory.API.v1`: counts that match the tooltip, the `HoldingsChanged` callback, the empty answers while disabled |
 | TL-1 to 19 | [Timeline](#timeline) | both | The Timeline tab: lines, line cap, hover, picker, ranges, dashed partial and marker, Warband and colors, per-tab filter graying, Show in Timeline, Forget this character, rollup retention, load, the WoW API facts to verify, the line toggles, the strip tooltips, smoother lines, the legend tooltip and spacing, the Timeline on the skin and where its tooltips open |
-| GOLD-1 to 21 | [Gold](#gold) | both | Gold: money as coins, the Gold tab, gold insights, the gold broker |
+| GOLD-1 to 22 | [Gold](#gold) | both | Gold: money as coins, the Gold tab, gold insights, the gold broker |
 | TOAST-1 to 45 | [Loot toasts](#loot-toasts) | both | The toast feeds (#38): a gain at its slot, every kind on each client, read before the capture filters, merge and pulse, the nine slots and the nudge, unlock and drag, pin on hover, combat hold, click-through and lock, the clicks, the detail lines, upgrades, highlights and sounds, every style override and Reset style to skin under three skins, motion, hiding Blizzard's alerts, test mode, the feed acts, the simulator's SIM-tagged toasts, disabled, no Feed major, Retail skill-ups on an expansion line, the level-ups, the Countdown tab (TOAST-24, F25), the Layout editor (TOAST-25, F20, round 2's F33 to F37), the Style tab's Icon group (TOAST-26, #43's F47), the corner count (TOAST-27, F45), the Layout tab's Icon picker and bare preview (TOAST-28, F46, F49) Price in its own slot with the split default (TOAST-29, #45 F54), the toasts above the windows (TOAST-30, #45 F57), three slot rows with the old bottom row migrated (TOAST-31, #51 F81) each type's elements after the review (TOAST-32, #51 F82) and the element changes of #52 (TOAST-33, F88-F93), the element editor (TOAST-34, F84, F85, F88), the slot string (TOAST-35, F86) and worded pieces with no value, Text elements and a narrow toast (TOAST-36, F87), the thinner, softer glow (TOAST-37), the edge state (TOAST-38), the TEST and SIM tags in each toast's own title with no feed strip (TOAST-39), the item's own icon on item and appearance toasts and **Use the item's icon** (TOAST-40, #57), the edge state's no-icon look (TOAST-41), the sound's volume slider (TOAST-44) and the Toasts page's words (TOAST-45) |
 | SKIN-1 to 56 | [Skins](#skins) | both | The skinning run's checks (CT-01's SK rows): Ka0s Default unchanged but for its face and bar texture, the Skin tab, each skin live, other addons stock, WoW Forever and High Contrast, fonts, the tool windows, EllesmereUI on and off and the reload, copy to every addon, profiles, combat, the minimap button, tooltips and popups, the AH table, other Ka0s addons unchanged; the font and texture overrides and the first-run skin picker (LibKa0s#63, #64), and the picker's preview, Apply, Apply to all, one window across Ka0s addons and combat (LibKa0s PK-02), a queued picker in combat, every skin's bar texture; the v1.82.0 faces' width parity with the outline on, text outlined from the skin with no font setting of its own, no box where a character should be, no line under any window title, the round 4 third re-cut unchanged here, the round 5 re-cut, every header on the title band, the round 6 re-cut, the picker's test-mode preview, the ledger reset prompt's headings and an open row menu following a switch |
 | PRESET-1 to 15 | [Toast presets](#toast-presets) | both | The first-run toast preset picker (#46 F62): offered first on a new profile, the preview and Not now, the first-run Apply, never on an upgrade, `/lh toast preset` on demand with its confirm, combat, the gear, the stand-down and a profile switch; then the apply surfaces (F63): `/lh toast preset <name>` and its alias, the Toasts page's Presets tab (#47) with its preview and every route that restores it, each preset's feeds, the presets on WoW Forever, and a preset replacing each feed whole, look and layouts included (#50 F76), and each preset's own toast layouts (PRESET-14, #51 F83) |
@@ -3289,8 +3289,8 @@ Left-click opens Gold: Summary, right-click opens the Gold settings page (GOLD-1
 Off and a click says how to enable it. Result:
 
 **GOLD-12. Its hover window.** Client: both, on an EllesmereUI data bar and, if installed, another broker display. Hover
-it. **Expected:** a window in your Ka0s skin, above the bar or below it when the bar is at the top: the total, then
-three sections with a header and a clear gap between them. **Characters**: a bar for each character in its class color, the one you are on first and the others by gold (fifteen at most, then
+it. **Expected:** a window in your Ka0s skin, above the bar or below it when the bar is at the top:
+three sections with a header band each, the total at the right of the first. **Characters**: a bar for each character in its class color, the one you are on first and the others by gold (fifteen at most, then
 "+N more"). An Alliance or Horde badge stands before each name, and a name with no known faction still lines up. Gold
 in the mail between your characters has a line of its own. **Gold, last 30 days**: a gold line, filled under it, from **30 days ago** (or the day
 your record began) to **Today**, with no axis numbers and nothing drawn outside its box. **Change, everyone**:
@@ -3355,6 +3355,14 @@ and hover the bar → no characters, the total still there. Tick it again, set *
 and "+N more". Untick **Show the 30-day chart**, then **Show changes by period**, hovering after each → each part goes and
 the window gets shorter, with no empty space. Set all four back. **Fail:** a part still drawn, a gap where it was, or a
 missing total. Result:
+
+**GOLD-22. The gold tooltip looks like Character Ledger's (the owner, 2027-01-01).** Client: both, on an EllesmereUI data
+bar, with Character Ledger installed. Hover **Loot History: Gold**, then a Character Ledger feed. **Expected:** the same
+look: a title band with **Loot History · Gold** centered, a darker band behind **Characters**, **Gold, last 30 days** and
+**Change, everyone** in the same heading color, every second row lighter from edge to edge, and a gray line of hints at the
+bottom. The total is at the right of the **Characters** band. Untick **Show characters** under `/lh config` → **Gold** → that
+band reads **Total**; tick it again. Switch the skin and hover both again → they still match. **Fail:** a stripe over a
+name, an amount or a bar, a stripe that stops short of an edge, a heading that cannot be read, or the total missing. Result:
 
 ## Loot toasts
 
@@ -6410,6 +6418,9 @@ PANEL-37, PANEL-38, FARM-91, FARM-92, TIP-33, TIP-34, GOLD-21, TOAST-44 and TOAS
 
 Added by the debug coverage review of 2026-12-31 (docs/debug-coverage/2026-12-31/), awaiting the owner, new, on both
 clients: DIAG-35 to DIAG-43.
+
+Added by the gold tooltip's restyle of 2027-01-01, awaiting the owner, new, on both clients: GOLD-22. GOLD-12 is reworded
+for the header bands; GOLD-19 and GOLD-20 read as before, so their passes stand.
 
 Added by the test and sim mode re-look of 2026-12-31, second run (docs/test-sim/2026-12-31-2/), awaiting the owner, new,
 on both clients: TM-9 and SIM-26. TOAST-44, still unrun, now plays the simulated legendary.

@@ -7,6 +7,10 @@ local GP = NS.GoldTip
 -- change with a bar each. A frame of our own, because GameTooltip draws neither a bar nor a line; a broker
 -- display hands its button to the object's OnEnter (modules/GoldBroker.lua) and it opens on that.
 --
+-- It wears the look of Character Ledger's feed window (the owner, 2027-01-01, mockup A): the skin's window and
+-- title band with the title centered, a header band over each section, the total on the first, and every second
+-- row striped. All of it is the skin's own colors, so the two addons match under any skin.
+--
 -- Every amount is exact, in gold, silver and copper (the owner, 2026-12-30), so the window is as wide as its widest
 -- line needs (fit), WIDTH at least and WIDTH_MAX at most.
 --
@@ -19,13 +23,13 @@ local L, C = NS.L, NS.Constants
 local WARBAND = C.WARBAND_HOLDER
 
 local MAX_CHARS, MOST_CHARS = 15, 30   -- the current character included: as shipped, and the setting's most
-local WIDTH, WIDTH_MAX, PAD, GAP = 300, 480, 12, 8
-local SECTION, HEAD_H = 16, 19   -- the space above a section, and its header's own height
-local TITLE_H, LINE_H, BAR_H, HOLDER_H = 30, 16, 4, 23
-local CHART_H, BAR_W = 48, 96
+local WIDTH, WIDTH_MAX, PAD, GAP = 300, 480, 10, 8
+local TITLE_H, HEAD_H = 31, 24   -- the title band's bottom when the skin lays none, and a section header's band
+local ROW_H, HOLDER_H, TEXT_Y = 20, 27, 4   -- a row, a row with its bar under it, and the text's inset in either
+local LINE_H, BAR_H, BAR_W = 16, 4, 96
+local CHART_H, CHART_PAD = 48, 6
 local ARROW_SIZE = 14
 local NO_CHANGE = "\226\128\148"
-local WHITE = "Interface\\Buttons\\WHITE8X8"
 
 -- ── pure ─────────────────────────────────────────────────────────────────────────────────────
 
@@ -128,16 +132,17 @@ end
 
 -- ── the frame ────────────────────────────────────────────────────────────────────────────────
 
-local function text(parent, justify, template)
+-- `role` is one of Skin.Text's, whose color and font it keeps through a skin switch; without one the color is `say`'s.
+local function text(parent, justify, template, role)
   local fs = parent:CreateFontString(nil, "OVERLAY", template or "GameFontHighlightSmall")
-  NS.Skin.Font(fs)
+  if role then NS.Skin.Text(fs, role) else NS.Skin.Font(fs) end
   fs:SetJustifyH(justify or "LEFT")
   fs:SetWordWrap(false)
   return fs
 end
 
 local function newBar(f)
-  return { track = f:CreateTexture(nil, "BACKGROUND", nil, 1), fill = f:CreateTexture(nil, "ARTWORK") }
+  return { track = f:CreateTexture(nil, "ARTWORK", nil, 0), fill = f:CreateTexture(nil, "ARTWORK", nil, 1) }
 end
 
 local function newHolder(f)
@@ -165,11 +170,16 @@ local function makeChart(f)
   f.chartPad, f.chartH = LC.PAD_LEFT + LC.PAD_RIGHT, CHART_H + LC.PAD_TOP + LC.PAD_BOTTOM
 end
 
--- A skin with no tooltip colors of its own leaves the window's.
+-- The skin's window, its title band included. `f.inset` and `f.top` are the band's inset and its bottom edge, as
+-- the skin laid it: every other band keeps to the same inset, and the first section starts under it.
 local function paintFrame(f)
-  f:SetBackdropColor(NS.Skin.Color("win.bg"))
-  f:SetBackdropBorderColor(NS.Skin.Color("win.border"))
-  if NS.Skin.Tooltip then NS.Skin.Tooltip(f) end
+  NS.Skin.Shell(f)
+  local band = NS.Skin.Band and NS.Skin.Band(f)
+  local h = band and band:GetHeight() or 0
+  f.inset, f.top = 1, TITLE_H
+  if h <= 0 then return end
+  f.inset = math.abs(select(5, band:GetPoint(1)) or 0)
+  f.top = f.inset + h
 end
 
 local function make()
@@ -178,18 +188,17 @@ local function make()
   f:SetFrameStrata(C.LAYERS.STRATA.CURSOR)
   f:SetClampedToScreen(true)
   f:EnableMouse(false)
-  f:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1, insets = { left = 1, right = 1, top = 1, bottom = 1 } })
-  f.title, f.total = text(f, "LEFT", "GameFontNormal"), text(f, "RIGHT", "GameFontNormalLarge")
+  f.title, f.total = text(f, "CENTER", "GameFontNormal", "title"), text(f, "RIGHT", "GameFontHighlight")
   f.note, f.more = text(f), text(f)
   f.note:SetWordWrap(true)
   f.mail, f.mailValue = text(f), text(f, "RIGHT")
   f.first, f.last = text(f), text(f, "RIGHT")
-  f.holdersHead, f.chartHead = text(f, "LEFT", "GameFontNormal"), text(f, "LEFT", "GameFontNormal")
-  f.head, f.since = text(f, "LEFT", "GameFontNormal"), text(f, "RIGHT")
+  f.holdersHead, f.chartHead = text(f, "LEFT", "GameFontNormal", "heading"), text(f, "LEFT", "GameFontNormal", "heading")
+  f.head, f.since = text(f, "LEFT", "GameFontNormal", "heading"), text(f, "RIGHT")
   f.hint = text(f)
-  f.ruler, f.rulerLarge = text(f), text(f, "LEFT", "GameFontNormalLarge")   -- never shown: fit measures on them
-  f.ruler:Hide(); f.rulerLarge:Hide()
-  f.holders, f.changes = {}, {}
+  f.ruler, f.rulerHead = text(f), text(f, "LEFT", "GameFontNormal", "heading")   -- never shown: fit measures on them
+  f.ruler:Hide(); f.rulerHead:Hide()
+  f.holders, f.changes, f.bands, f.used = {}, {}, {}, 0
   makeChart(f)
   return f
 end
@@ -205,11 +214,37 @@ local function say(fs, words, token)
   fs:SetTextColor(NS.SkinColor(token))
 end
 
--- A section's header at `y`; answers where its content starts.
-local function header(f, y, fs, words)
-  say(fs, words, "gtip.title")
-  place(f, y, fs)
+-- A band `h` high at `y` in the color `token`, from edge to edge and under everything else the window draws (the
+-- BORDER layer, above the skin's fill). Nothing where a skin leaves the token alone.
+local function band(f, y, h, token)
+  local r, g, b, a = NS.SkinColor(token)
+  if not r then return end
+  f.used = f.used + 1
+  local t = f.bands[f.used]
+  if not t then t = f:CreateTexture(nil, "BORDER"); f.bands[f.used] = t end
+  t:ClearAllPoints()
+  t:SetPoint("TOPLEFT", f, "TOPLEFT", f.inset, y)
+  t:SetPoint("TOPRIGHT", f, "TOPRIGHT", -f.inset, y)
+  t:SetHeight(h)
+  t:SetColorTexture(r, g, b, a or 1)
+  t:Show()
+end
+
+-- A section's header at `y`, `right` at its other end (may be nil); answers where its content starts. Its rows
+-- stripe from the top again.
+local function header(f, y, fs, words, right)
+  band(f, y, HEAD_H, "list.header.bg")
+  fs:SetText(words)
+  place(f, y - (HEAD_H - 12) / 2, fs, right)
+  f.rows = 0
   return y - HEAD_H
+end
+
+-- The next row of a section, `h` high at `y`: every second one is striped. Answers where its text starts.
+local function nextRow(f, y, h)
+  f.rows = f.rows + 1
+  if f.rows % 2 == 0 then band(f, y, h, "list.stripe") end
+  return y - TEXT_Y
 end
 
 -- A bar `w` wide at `x`, `y`, filled from `from` to `to`; a figure that is not nothing keeps a pixel.
@@ -240,7 +275,7 @@ local function holderName(h) return h.icon and h.icon .. " " .. h.label or h.lab
 
 -- A change as the old tooltip wrote it: an arrow for the sign in the skin's green or red, a dash for nothing.
 local function changeText(n)
-  if n == 0 then return NO_CHANGE, "gtip.muted" end
+  if n == 0 then return NO_CHANGE, "text.muted" end
   local token = n > 0 and "sem.goodAlt" or "sem.badAlt"
   return GP.Arrow(n, token) .. coins(math.abs(n)), token
 end
@@ -252,10 +287,13 @@ local function measure(fs, words)
   return type(w) == "number" and not NS.Compat.IsSecret(w) and math.ceil(w) or 0
 end
 
+-- The first header's words, which the total stands on: the characters', or its own with the characters off.
+local function totalHead(v) return v.noNames and L["Total"] or L["Characters"] end
+
 -- What each line of `v` needs between the margins, the widest of them; and the width of the changes' amounts.
 local function needs(f, v)
   local ruler, label, value = f.ruler, 0, 0
-  local most = measure(f.rulerLarge, L["Loot History: Gold"]) + GAP + measure(f.rulerLarge, coins(v.total))
+  local most = measure(f.rulerHead, totalHead(v)) + GAP + measure(f.rulerHead, coins(v.total))
   for _, h in ipairs(v.holders) do
     most = math.max(most, measure(ruler, holderName(h)) + GAP + measure(ruler, coins(h.copper)))
   end
@@ -285,42 +323,42 @@ local function fit(f, v)
 end
 
 local function drawHolders(f, v, y)
-  if not v.noNames then y = header(f, y, f.holdersHead, L["Characters"]) end   -- the bank alone needs no heading
+  say(f.total, coins(v.total), "text.highlight")
+  y = header(f, y, f.holdersHead, totalHead(v), f.total)
   for i, h in ipairs(v.holders) do
-    local r = row(f.holders, i, newHolder, f)
+    local r, at = row(f.holders, i, newHolder, f), nextRow(f, y, HOLDER_H)
     local cr, cg, cb = h.color[1], h.color[2], h.color[3]
-    r.value:SetText(coins(h.copper))
-    r.value:SetTextColor(NS.SkinColor("gtip.value"))
+    say(r.value, coins(h.copper), "text.highlight")
     r.name:SetText(holderName(h))
     r.name:SetTextColor(cr, cg, cb)
-    place(f, y, r.name, r.value)
+    place(f, at, r.name, r.value)
     r.name:SetPoint("RIGHT", r.value, "LEFT", -GAP, 0)
-    drawBar(f, r, PAD, y - LINE_H + 1, f.w - 2 * PAD, 0, h.share, cr, cg, cb)
+    drawBar(f, r, PAD, at - LINE_H + 1, f.w - 2 * PAD, 0, h.share, cr, cg, cb)
     y = y - HOLDER_H
   end
   hideFrom(f.holders, #v.holders + 1)
   return y
 end
 
--- The characters left out and the mail, each a plain line while there is any.
+-- The characters left out and the mail, each a plain row while there is any.
 local function drawRest(f, v, y)
   if v.more > 0 then
-    say(f.more, L["+%d more"]:format(v.more), "gtip.muted")
-    place(f, y, f.more)
-    y = y - LINE_H
+    say(f.more, L["+%d more"]:format(v.more), "text.muted")
+    place(f, nextRow(f, y, ROW_H), f.more)
+    y = y - ROW_H
   end
   if v.mail > 0 then
-    say(f.mail, L["Mail on its way to your characters"], "gtip.body")
-    say(f.mailValue, coins(v.mail), "gtip.value")
-    place(f, y, f.mail, f.mailValue)
-    y = y - LINE_H
+    say(f.mail, L["Mail on its way to your characters"], "text.body")
+    say(f.mailValue, coins(v.mail), "text.highlight")
+    place(f, nextRow(f, y, ROW_H), f.mail, f.mailValue)
+    y = y - ROW_H
   end
   return y
 end
 
 local function drawChart(f, v, y)
   if not (f.chart and v.chart) then return y end
-  y = header(f, y - SECTION, f.chartHead, L["Gold, last 30 days"])
+  y = header(f, y, f.chartHead, L["Gold, last 30 days"]) - CHART_PAD
   f.clip:ClearAllPoints()
   f.clip:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, y)
   f.clip:Show()
@@ -329,31 +367,30 @@ local function drawChart(f, v, y)
   f.chart:SetData({ xMin = v.chart.xMin, xMax = v.chart.xMax, yMin = yMin, yMax = yMax, integer = true, series = series })
   f.chart:Render(f.chartW, f.chartH)
   y = y - CHART_H - 2
-  say(f.first, v.first, "gtip.muted")
-  say(f.last, L["Today"], "gtip.muted")
+  say(f.first, v.first, "text.muted")
+  say(f.last, L["Today"], "text.muted")
   place(f, y, f.first, f.last)
   return y - LINE_H
 end
 
 local function drawChanges(f, v, y)
   if #v.changes == 0 then return y end
-  y = y - SECTION
-  if v.since then say(f.since, v.since, "gtip.muted"); place(f, y, nil, f.since) end
-  y = header(f, y, f.head, L["Change, everyone"])
+  if v.since then say(f.since, v.since, "text.muted") end
+  y = header(f, y, f.head, L["Change, everyone"], v.since and f.since)
   local x = f.w - PAD - f.valueW - GAP - BAR_W
   for i, c in ipairs(v.changes) do
-    local r = row(f.changes, i, newChange, f)
-    say(r.name, c.label, "gtip.body")
+    local r, at = row(f.changes, i, newChange, f), nextRow(f, y, ROW_H)
+    say(r.name, c.label, "text.body")
     say(r.value, c.words, c.token)
-    place(f, y, r.name, r.value)
+    place(f, at, r.name, r.value)
     local cr, cg, cb = NS.SkinColor(c.token)
-    drawBar(f, r, x, y - 4, BAR_W, c.from, c.to, cr, cg, cb)
+    drawBar(f, r, x, at - 4, BAR_W, c.from, c.to, cr, cg, cb)
     r.zero:ClearAllPoints()
-    r.zero:SetPoint("TOPLEFT", f, "TOPLEFT", x + math.min(v.zero * BAR_W, BAR_W - 1), y - 2)
+    r.zero:SetPoint("TOPLEFT", f, "TOPLEFT", x + math.min(v.zero * BAR_W, BAR_W - 1), at - 2)
     r.zero:SetSize(1, BAR_H + 4)
     r.zero:SetColorTexture(NS.SkinColor("chart.axisAlt"))
     r.zero:SetShown(v.zero > 0)   -- with no loss every bar starts at the left end, and a line there says nothing
-    y = y - LINE_H
+    y = y - ROW_H
   end
   return y
 end
@@ -365,28 +402,30 @@ local function clear(f)
   end
   hideFrom(f.holders, 1)
   hideFrom(f.changes, 1)
+  for i = 1, f.used do f.bands[i]:Hide() end
+  f.used = 0
 end
 
 local function draw(f, v)
   clear(f)
   fit(f, v)
-  say(f.title, L["Loot History: Gold"], "gtip.title")
-  place(f, -PAD, f.title)
-  local y = -PAD - TITLE_H
+  f.title:SetText(L["Loot History \194\183 Gold"])
+  f.title:ClearAllPoints()
+  f.title:SetPoint("CENTER", f, "TOP", 0, -(f.inset + f.top) / 2)
+  local y = -f.top
   if v.note then
-    say(f.note, v.note, "gtip.muted")
+    y = y - PAD
+    say(f.note, v.note, "text.muted")
     place(f, y, f.note)
     local h = f.note:GetStringHeight()
     f:SetHeight(PAD - y + math.max(LINE_H, type(h) == "number" and h or 0))
     return
   end
-  say(f.total, coins(v.total), "gtip.value")
-  place(f, -PAD + 2, nil, f.total)
   y = drawChanges(f, v, drawChart(f, v, drawRest(f, v, drawHolders(f, v, y))))
-  y = y - GAP
-  say(f.hint, L["Click: Gold tab. Right-click: settings"], "gtip.muted")
+  y = y - TEXT_Y - 1
+  say(f.hint, L["Click: Gold tab \194\183 Right-click: settings"], "text.muted")
   place(f, y, f.hint)
-  f:SetHeight(PAD - y + LINE_H)
+  f:SetHeight(TEXT_Y - y + LINE_H)
 end
 
 -- ── what the broker calls ────────────────────────────────────────────────────────────────────
