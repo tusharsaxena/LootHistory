@@ -522,7 +522,7 @@
     }
   ],
   "skins": {
-    "surface": "the History window on the Loot tab's Browser page with its own sample on (/lh history test): select each skin in /lh skin and press Apply, close the picker, then capture",
+    "surface": "the History window in test mode (/lh test, /lh toggle) on the Loot tab: select each skin in /lh skin and press Apply, close the picker, then capture",
     "shots": {
       "ka0s": "skin-ka0s.png",
       "obsidian": "skin-obsidian.png",
