@@ -188,7 +188,7 @@ local SESSION_TIPS = {
   ["Money"] = "Coin looted from mobs, containers and quests.",
   ["Vendor"] = "Every item looted, at what a vendor pays.",
   ["AH"] = "Every item looted, at its AH price. The vendor price stands in where there is none.",
-  ["Costs"] = "Repairs, vendor buys and other gold spent, from History's loss rows. Net takes them off.",
+  ["Costs"] = "Repairs, vendor buys and other gold spent, from the Loot tab's loss rows. Net takes them off.",
 }
 
 local function rowTip(label) return { "text", L[label], L[SESSION_TIPS[label]] } end

@@ -472,15 +472,17 @@ end)
 test("diagnostics: the browser section names the tab, the range and the filters set, never the search text (DC-9)", function()
   -- red under: a report that gives the matched count and no reason for it.
   local f = { source = { VENDOR = true, MAIL = true }, text = "private", from = 1, char = { ["A-B"] = true } }
-  local B = { GetWindow = function() return fakeWindow(true) end, FiltersOn = NS.Browser.FiltersOn,
+  local real = NS.Browser   -- runBrowser puts the stand-in below in its place
+  local B = { GetWindow = function() return fakeWindow(true) end, FiltersOn = real.FiltersOn,
               CurrentFilter = function() return f end, ActiveTab = function() return "History" end,
+              TabTitle = function(_, name) return real:TabTitle(name) end,
               DateRange = function() return "30d" end }
   local text = runBrowser(B, nil, nil, nil)
-  assertTrue(text:find("browser: tab History, range 30d, characters 1, filters search set, source=MAIL+VENDOR", 1, true) ~= nil, text)
+  assertTrue(text:find("browser: tab Loot, range 30d, characters 1, filters search set, source=MAIL+VENDOR", 1, true) ~= nil, text)
   assertEqual(text:find("private", 1, true), nil, text)
   f = {}
   text = runBrowser(B, nil, nil, nil)
-  assertTrue(text:find("browser: tab History, range 30d, characters all, filters none", 1, true) ~= nil, text)
+  assertTrue(text:find("browser: tab Loot, range 30d, characters all, filters none", 1, true) ~= nil, text)
 end)
 
 test("diagnostics: the browser section with a hidden window, a descending sort and no view", function()

@@ -115,9 +115,9 @@ COLUMNS[#COLUMNS + 1] = { "newLook",      function(r) return r.newLook and "true
 local EXPORT_COLUMNS = {}
 for i, c in ipairs(COLUMNS) do EXPORT_COLUMNS[i] = { key = c[1], label = c[1], export = c[2] } end
 
---- The History rows as an Export table: every column, the raw per-provider auc_ columns included.
+--- The Loot tab's rows as an Export table: every column, the raw per-provider auc_ columns included.
 function E:Table(records)
-  return { title = "History", columns = EXPORT_COLUMNS, rows = records or {} }
+  return { title = "Loot", columns = EXPORT_COLUMNS, rows = records or {} }
 end
 
 --- Serialize an Export table or book through the library: the text, or nil without the major.

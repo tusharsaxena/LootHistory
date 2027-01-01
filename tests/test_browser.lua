@@ -453,9 +453,9 @@ test("Browser.SaveView and ResetView announce the tab once each, byte for byte",
   cf.AddMessage = oldAdd
   if not ok then error(err, 0) end
   assertEqual(#lines, 3, table.concat(lines, " | "))
-  assertEqual(lines[1], NS.PREFIX .. " History view saved as default.")
-  assertEqual(lines[2], NS.PREFIX .. " History view saved as default.")
-  assertEqual(lines[3], NS.PREFIX .. " History view reset to stock defaults.")
+  assertEqual(lines[1], NS.PREFIX .. " Loot view saved as default.")
+  assertEqual(lines[2], NS.PREFIX .. " Loot view saved as default.")
+  assertEqual(lines[3], NS.PREFIX .. " Loot view reset to stock defaults.")
 end)
 
 test("Browser: History offers Group: Type & SubType right after Type, and a saved view keeps it", function()
@@ -767,7 +767,7 @@ test("Browser: the tab registry opens with History and ends with the pages of In
   assertEqual(names[#names], "Gold Insights", "Insights is the last header (owner, 2026-12-31)")
 end)
 
-test("Browser: one Insights tab over History and Farm; both keep their keys (#60)", function()
+test("Browser: one Insights tab over Loot and Farm; both keep their keys (#60)", function()
   -- red under: a label renamed by renaming the key (every saved "Insights" and "Farm Insights" view
   -- would be orphaned), or the button, the Export title or the tab line still reading the key.
   assertEqual(table.concat(B:Tabs(), ","), "History,Timeline,Holdings,Gold Summary,Gold Income,Gold History,Farm,Insights,Farm Insights,Gold Insights")
@@ -776,12 +776,12 @@ test("Browser: one Insights tab over History and Farm; both keep their keys (#60
     local header = B:TabLabel(B:HeaderOf(n) or n)
     if labels[#labels] ~= header then labels[#labels + 1] = header end
   end
-  assertEqual(table.concat(labels, ","), "History,Timeline,Holdings,Gold,Farm,Insights")
+  assertEqual(table.concat(labels, ","), "Loot,Timeline,Holdings,Gold,Farm,Insights")
   assertEqual(B:HeaderOf("Insights"), "InsightsGroup"); assertEqual(B:HeaderOf("Farm Insights"), "InsightsGroup")
   assertEqual(B:SubHeaderKind("Insights"), "row"); assertEqual(B:SubHeaderKind("Farm Insights"), "row")
-  assertEqual(B:TabLabel("Insights"), "History"); assertEqual(B:TabLabel("Farm Insights"), "Farm")
-  assertEqual(B:TabTitle("Insights"), "Insights: History"); assertEqual(B:TabTitle("Farm Insights"), "Insights: Farm")
-  assertEqual(B:TabTitle("History"), "History", "a tab with no header is its label alone")
+  assertEqual(B:TabLabel("Insights"), "Loot"); assertEqual(B:TabLabel("Farm Insights"), "Farm")
+  assertEqual(B:TabTitle("Insights"), "Insights: Loot"); assertEqual(B:TabTitle("Farm Insights"), "Insights: Farm")
+  assertEqual(B:TabTitle("History"), "Loot", "a tab with no header is its label alone")
   assertEqual(B:TabTitle("Farm"), "Farm")
   assertEqual(B:TabLabel("Nope"), "Nope", "an unknown name reads as itself")
   -- The Export title and the button read the label: a labeled test tab stands in for Insights, whose
@@ -796,7 +796,7 @@ test("Browser: one Insights tab over History and Farm; both keep their keys (#60
     local win = B:GetWindow()
     assertEqual(win.tabs.Insights, nil, "no button of its own in the strip")
     assertEqual(win.tabs.InsightsGroup.label:GetText(), "Insights")
-    assertEqual(win.subTabs.InsightsGroup.Insights.label:GetText(), "History")
+    assertEqual(win.subTabs.InsightsGroup.Insights.label:GetText(), "Loot")
     assertEqual(win.subTabs.InsightsGroup["Farm Insights"].label:GetText(), "Farm")
     assertEqual(B:GetWindow().tabs.ZLabel.label:GetText(), "Z Label Tab")
     B:SelectTab("ZLabel")

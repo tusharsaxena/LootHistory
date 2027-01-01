@@ -826,7 +826,7 @@ function B:BuildFilterBar(bar)
   -- Insights the analytics summary. Both respect the shared filter.
   local exportW = B._EXPORT_MIN
   local exportBtn = makeBarButton(bar, "Export", exportW, function() B:OpenExport() end,
-    "Export the current tab — loot rows (History) or the analytics summary (Insights).")
+    "Export the current tab — loot rows (Loot) or the analytics summary (Insights).")
   self._exportBtn = exportBtn
   -- All three act on the ACTIVE tab alone (P11): every tab keeps its own filters and saved view.
   local clear = makeBarButton(bar, "Clear", exportW, function() B:ClearFilters() end,

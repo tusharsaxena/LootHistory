@@ -268,7 +268,7 @@ function B:Tabs() local out = {}; for i, n in ipairs(tabOrder) do out[i] = n end
 function B:ActiveTab() return lastTab end
 -- What a tab's button, its Export title and its debug line call it: the spec's `label`, else its
 -- name. The name is the tab's stable key (saved views, SelectTab, CurrentFilter), so a renamed tab
--- keeps its key and nobody's saved view moves (#60: "Insights" reads History, under Insights).
+-- keeps its key and nobody's saved view moves ("History" reads Loot, and "Insights" reads Loot under Insights).
 function B:TabLabel(name)
   local spec = tabSpecs[name]
   return (spec and spec.label) or headers:Label(name) or tostring(name)
@@ -276,7 +276,7 @@ end
 --- The header `name` sits under, nil for a tab with a header button of its own.
 function B:HeaderOf(name) return headers:Parent(name) end
 --- `name` where its header is not in view (Export's title, the Save and Reset lines, the debug line):
---- "Insights: History", or the label alone for a tab under no header.
+--- "Insights: Loot", or the label alone for a tab under no header.
 function B:TabTitle(name)
   local parent = headers:Parent(name)
   return (parent and B:TabLabel(parent) .. ": " or "") .. B:TabLabel(name)
@@ -716,12 +716,13 @@ function B:BuildTable(pane)
   end
 end
 
--- The built-in tabs. History's filter push stays ApplyFilter's unconditional half (the footer needs it).
+-- The built-in tabs. The loot table's tab reads Loot (the owner, 2027-01-01); its key stays "History", which the
+-- saved views and SelectTab hold. Its filter push stays ApplyFilter's unconditional half (the footer needs it).
 -- Both offer the item and currency names their rows hold, and a pick puts the name in Search
 -- (B.SuggestNames / B.PickName, modules/BrowserFilterBar.lua, which loads after this file). `noGold`:
 -- neither shows gold rows (#60, spec 7.6), in its filter (B:CurrentFilter), its option lists or its
 -- saved picks; All Data on History still exports them.
-B:RegisterTab{ name = "History", order = 10, noGold = true,
+B:RegisterTab{ name = "History", label = L["Loot"], order = 10, noGold = true,
   suggest = function(text) return B.SuggestNames(text) end,
   pick = function(item) B.PickName(item) end,
   build = function(pane) B:BuildTable(pane) end,
@@ -737,12 +738,12 @@ B:RegisterTab{ name = "History", order = 10, noGold = true,
         return (NS.BrowserTable and NS.BrowserTable.OrderedFilteredRecords
           and NS.BrowserTable:OrderedFilteredRecords()) or {}
       end } }) end }
--- One Insights tab (#60) over History (this pane, key still "Insights", so its saved views, every
+-- One Insights tab (#60) over Loot (this pane, History until 2027-01-01, key still "Insights", so its saved views, every
 -- CurrentFilter("Insights") and the [Insights] debug lines need no migration) and Farm
 -- (modules/FarmInsightsView.lua). The header's own key is not a tab's. It is the last header: it
 -- sums up what the tabs before it list (owner ruling of 2026-12-31).
 B:RegisterHeader{ name = "InsightsGroup", label = L["Insights"], order = 70 }
-B:RegisterTab{ name = "Insights", label = L["History"], parent = "InsightsGroup", order = 10, noGold = true,
+B:RegisterTab{ name = "Insights", label = L["Loot"], parent = "InsightsGroup", order = 10, noGold = true,
   suggest = function(text) return B.SuggestNames(text) end,
   pick = function(item) B.PickName(item) end,
   build = function(pane) if NS.Analytics and NS.Analytics.Attach then NS.Analytics:Attach(pane) end end,

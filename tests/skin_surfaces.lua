@@ -125,7 +125,7 @@ return function(NS, mocks)
       for i = #mocks.UISpecialFrames, special + 1, -1 do table.remove(mocks.UISpecialFrames, i) end
     end)
     B:Show()
-    E:Open({ title = "Export History", providers = {} })
+    E:Open({ title = "Export Loot", providers = {} })
     return B:GetWindow(), E:Window()
   end
 

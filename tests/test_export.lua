@@ -381,7 +381,7 @@ end)
 
 test("Export: the modal is a companion, its title bar reads the close alone (FB-LH-01)", function()
   -- red under: the modal still building the settings mark, or opting out by a waiver instead.
-  NS.Export:Open({ title = "Export History", providers = {}, csv = function() return "" end })
+  NS.Export:Open({ title = "Export Loot", providers = {}, csv = function() return "" end })
   local win = NS.Export:Window()
   local ok, err = pcall(function()
     local hb = win.headerButtons
@@ -400,7 +400,7 @@ end)
 
 test("Export: the modal's close hides it (FB-LH-01)", function()
   -- red under: a close that leaves the modal up.
-  NS.Export:Open({ title = "Export History", providers = {}, csv = function() return "" end })
+  NS.Export:Open({ title = "Export Loot", providers = {}, csv = function() return "" end })
   local win = NS.Export:Window()
   local ok, err = pcall(function()
     assertTrue(win:IsShown(), "the export modal did not open")
@@ -569,7 +569,7 @@ local function countRefresh()
   return function() return n end
 end
 
-local VIEW = { title = "Export History", datasets = { { key = "currentView", label = "Current View",
+local VIEW = { title = "Export Loot", datasets = { { key = "currentView", label = "Current View",
   get = function() return { columns = { { key = "a", label = "A" } }, rows = { { a = "1" } } } end } } }
 
 test("Export: the modal's marker is nil on real rows and the test strip's sentence in test mode (LibKa0s#171)", function()

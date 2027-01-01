@@ -83,11 +83,11 @@ What gets recorded is set on the **Capture** tab: **Minimum quality**, which sou
 
 ### The History window
 
-Open the History window with **Show window**, `/lh toggle` (or `/lh history`), or a key you bind to **Toggle history browser** under Options > Keybindings > Ka0s Loot History. `/lh show` and `/lh hide` only open or only close it. Drag it by its title bar, size it from the bottom-right corner, lock it with the padlock, and fold it to its title bar with the minimize mark beside the gear. Windows and displays fade in and out; the settings' **Window** tab sets how fast, or turns it off. `/lh lock` and `/lh unlock` (or **Lock frame** on Master controls) lock the window, the toasts and the farm panel together; add `history`, `toast` or `farm` for that part alone. The window has six tabs: History, Timeline, Holdings, Gold, Farm and Insights. On History, click a header to sort, and narrow the rows with the filter bar (date, quality, type, source, zone, character and more), the search box and **Group by**. Each tab keeps its own filters, and only a view you **Save** survives to your next session; **Clear** goes back to it and **Reset** forgets it. Shift-click a row to link it in chat, or right-click it for **Show in Timeline**, **Blacklist item** and **Delete**.
+Open the History window with **Show window**, `/lh toggle` (or `/lh history`), or a key you bind to **Toggle history browser** under Options > Keybindings > Ka0s Loot History. `/lh show` and `/lh hide` only open or only close it. Drag it by its title bar, size it from the bottom-right corner, lock it with the padlock, and fold it to its title bar with the minimize mark beside the gear. Windows and displays fade in and out; the settings' **Window** tab sets how fast, or turns it off. `/lh lock` and `/lh unlock` (or **Lock frame** on Master controls) lock the window, the toasts and the farm panel together; add `history`, `toast` or `farm` for that part alone. The window has six tabs: Loot, Timeline, Holdings, Gold, Farm and Insights. On Loot, click a header to sort, and narrow the rows with the filter bar (date, quality, type, source, zone, character and more), the search box and **Group by**. Each tab keeps its own filters, and only a view you **Save** survives to your next session; **Clear** goes back to it and **Reset** forgets it. Shift-click a row to link it in chat, or right-click it for **Show in Timeline**, **Blacklist item** and **Delete**.
 
 ### Insights and Timeline
 
-Insights has three pages. **History** breaks your loot down by source, value, quality and character, with currency, reputation and, on Retail, appearances. **Farm** adds up your saved farm sessions, and **Gold** shows where your gold comes from, where it goes and when you earn it. Timeline charts gold, a currency or an item over time: a Total line, a line per character and, on Retail, the Warband, with daily gained and lost bars. Pick **Account** under Character for one line of everything you own. Every tab has an **Export** button that writes CSV, TSV, Markdown or plain text (History's rows: CSV or TSV) in a box you copy from.
+Insights has three pages. **Loot** breaks your loot down by source, value, quality and character, with currency, reputation and, on Retail, appearances. **Farm** adds up your saved farm sessions, and **Gold** shows where your gold comes from, where it goes and when you earn it. Timeline charts gold, a currency or an item over time: a Total line, a line per character and, on Retail, the Warband, with daily gained and lost bars. Pick **Account** under Character for one line of everything you own. Every tab has an **Export** button that writes CSV, TSV, Markdown or plain text (Loot's rows: CSV or TSV) in a box you copy from.
 
 ### Holdings
 
@@ -137,7 +137,7 @@ If you have **Auctionator**, **TSM** or **OribosExchange** installed, the addon 
 
 You decide which prices count. The **AH price** tab in the settings lists every price your installed addons can supply in one table (TSM's market value alongside its region average, for instance). Tick the ones you want and drag them by the handle on each row into the order you trust them in. When more than one has a price for an item, the highest-ranked ticked source wins. Unticked sources, and any whose addon isn't installed, drop to the bottom.
 
-The value shown throughout the History table and Insights is the higher of an item's vendor sell price and its auction price. Nothing ever shows as worth less than a vendor would pay for it.
+The value shown throughout the Loot table and Insights is the higher of an item's vendor sell price and its auction price. Nothing ever shows as worth less than a vendor would pay for it.
 
 ## FAQ
 
@@ -154,7 +154,7 @@ The value shown throughout the History table and Insights is the higher of an it
 | Does Export send my loot anywhere? | No. It opens a box with the text for you to copy by hand. Nothing leaves the game. |
 | How long is everything kept? | Loot records stay for 90 days unless you change **Keep history for** on the settings' **History** tab. Gold and your saved farm sessions are kept for good; only a session's **Log** and **Kills** tabs are cleared with the old records. |
 | How do I wipe everything and start clean? | `/lh purge` deletes all history, and asks you to confirm first. To reset your settings but keep the history, use `/lh resetall`, or **Reset all settings** on the Master controls tab. Both reset only the profile you're on. |
-| What is `/lh test` for? | It shows sample data in every part (History, Insights and Gold, the toasts, the farm windows and sessions, and the holdings tooltip), so you can see how they look before you have real loot. The **Test mode** box on Master controls is the same switch. For one part alone, name it: `/lh history test`, `/lh toast test`, `/lh farm test` or `/lh tooltip test` (or `/lh test history` and so on). `/lh toast test edge` shows the rarer toasts instead: a reputation loss, a level-up, and a currency and a skill-up at their caps. It's never saved, and it clears when you run the command again, untick the box, or enter combat. |
+| What is `/lh test` for? | It shows sample data in every part (Loot, Insights and Gold, the toasts, the farm windows and sessions, and the holdings tooltip), so you can see how they look before you have real loot. The **Test mode** box on Master controls is the same switch. For one part alone, name it: `/lh history test`, `/lh toast test`, `/lh farm test` or `/lh tooltip test` (or `/lh test history` and so on). `/lh toast test edge` shows the rarer toasts instead: a reputation loss, a level-up, and a currency and a skill-up at their caps. It's never saved, and it clears when you run the command again, untick the box, or enter combat. |
 | Does `/lh sim` change my history? | No. A simulation records into a scratch copy that's thrown away when it stops, so your history, holdings and Timeline are exactly as they were. While it runs, purging, deleting a row and forgetting a character are refused. |
 
 ## Troubleshooting
@@ -206,7 +206,7 @@ The addon's icons, and the glyphs the Tooltip page's icon browser offers on its 
 three icon sets, each shipped with its license beside its art:
 
 - **Open Iconic**, by Waybury, MIT license (<https://github.com/iconic/open-iconic>): the row menus,
-  column sort arrows and group chevrons in the History and Holdings tables, the Bound lock, the
+  column sort arrows and group chevrons in the Loot and Holdings tables, the Bound lock, the
   History window's lock and unlock marks, the minimize and expand marks on the History and session
   Details windows' title bars, the farm panel's minimize, expand, running and paused
   marks, the farm session lists' best-per-zone star, the timer on farm sessions that started on their

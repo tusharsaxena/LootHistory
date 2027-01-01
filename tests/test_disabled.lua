@@ -468,7 +468,7 @@ test("slash-commands-§7 step 3: an \"Export first\" re-ask does not pop the res
   g.history, g.resetPrompt, g.resetPromptPending = { {} }, nil, true
   local shown = {}
   M.StaticPopup_Show = function(which) shown[#shown + 1] = which end
-  NS.Export:Open({ title = "Export History", providers = {}, csv = function() return "" end })
+  NS.Export:Open({ title = "Export Loot", providers = {}, csv = function() return "" end })
   local win = NS.Export:Window()
   local ok, err = pcall(function()
     assertTrue(win ~= nil, "the export window did not open")

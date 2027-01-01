@@ -1409,7 +1409,7 @@ Total.
 - browser: the resize grip is the Blizzard chat size grabber
 - browser: the History grip is Core.MakeResizable, not a hand-rolled copy
 - Browser: the tab registry opens with History and ends with the pages of Insights
-- Browser: one Insights tab over History and Farm; both keep their keys (#60)
+- Browser: one Insights tab over Loot and Farm; both keep their keys (#60)
 - Browser: the tab strip fits the minimum window width at its labels' widths (#54, #60)
 - Browser: a registered tab builds lazily and refreshes on select
 - Browser: the stock view shows gains and losses, transfers per setting

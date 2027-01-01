@@ -45,7 +45,7 @@ local ROWS = {
   { path = "settings.qualityThreshold", default = PD.settings.qualityThreshold, type = "number", widget = "Dropdown",
     page = "General", group = "Capture", subgroup = "Loot", label = "Minimum quality", values = C.QUALITY_OPTIONS,
     tooltip = "Items at or above this quality get a detailed loot record (source, zone, encounter). " ..
-      "Every item is still tracked in the ledger; History hides items below this quality until you " ..
+      "Every item is still tracked in the ledger; the Loot tab hides items below this quality until you " ..
       "pick qualities in its Quality filter. Default: Common.",
     onChange = function()
       if NS.bus then NS.bus:SendMessage(NS.MSG.SETTINGS_CHANGED, "quality") end
@@ -70,7 +70,7 @@ local ROWS = {
 
   { path = "settings.recordCurrency", default = PD.settings.recordCurrency, type = "bool", widget = "CheckBox",
     page = "General", group = "Capture", subgroup = "Loot", label = "Record currency",
-    tooltip = "Record looted currency (Valorstones, crests and the like) in History. " ..
+    tooltip = "Record looted currency (Valorstones, crests and the like) on the Loot tab. " ..
       "Obeys Record data from; ignores Minimum quality. Default: on.",
     onChange = function()
       if NS.bus then NS.bus:SendMessage(NS.MSG.SETTINGS_CHANGED, "currency") end
@@ -79,7 +79,7 @@ local ROWS = {
   -- Unticking it UNREGISTERS the Reputation owner's row (modules/Reputation.lua), never a draw gate.
   { path = "settings.recordReputation", default = PD.settings.recordReputation, type = "bool", widget = "CheckBox",
     page = "General", group = "Capture", subgroup = "Loot", label = "Record reputation",
-    tooltip = "Record reputation gains and losses in History, with the faction and its standing. " ..
+    tooltip = "Record reputation gains and losses on the Loot tab, with the faction and its standing. " ..
       "Obeys Record data from. Losses are recorded only while Track holdings and losses is on. Default: on.",
     onChange = function()
       if NS.bus then NS.bus:SendMessage(NS.MSG.SETTINGS_CHANGED, "reputation") end
@@ -91,7 +91,7 @@ local ROWS = {
   { path = "settings.recordAppearances", default = PD.settings.recordAppearances, type = "bool", widget = "CheckBox",
     clients = C.FEATURE_CLIENTS.appearances,
     page = "General", group = "Capture", subgroup = "Loot", label = "Record appearances",
-    tooltip = "Record each appearance you collect in History, and its removal (a refund) as a loss. " ..
+    tooltip = "Record each appearance you collect on the Loot tab, and its removal (a refund) as a loss. " ..
       "Obeys Record data from. Removals are recorded only while Track holdings and losses is on. Default: on.",
     onChange = function()
       if NS.bus then NS.bus:SendMessage(NS.MSG.SETTINGS_CHANGED, "appearance") end
@@ -196,7 +196,7 @@ local ROWS = {
     min = 14, max = 28, step = 1, widget = "Slider",
     fmt = "%dpx",
     page = "General", group = "Interface", subgroup = "History window", label = "Row height (px)",
-    tooltip = "Height of one row in the History table, in pixels. Lower fits more on screen. Default: 18 px.",
+    tooltip = "Height of one row in the Loot table, in pixels. Lower fits more on screen. Default: 18 px.",
     onChange = function()
       if NS.BrowserTable and NS.BrowserTable.Bind then NS.BrowserTable:Bind() end
     end },
@@ -236,7 +236,7 @@ local ROWS = {
   { path = "settings.showTransfers", default = PD.settings.showTransfers, type = "bool", widget = "CheckBox",
     page = "General", group = "Interface", subgroup = "History window", label = "Show transfers by default",
     tooltip = "Include transfers (bank deposits, " .. (C.FEATURE.warbandBank and "warband moves, " or "") ..
-      "mail to your alts) in History's " ..
+      "mail to your alts) in the Loot tab's " ..
       "default Direction filter. Applies the next time the default view is loaded (Clear or reopen). Default: on.",
     onChange = function()
       if NS.bus then NS.bus:SendMessage(NS.MSG.SETTINGS_CHANGED, "view") end

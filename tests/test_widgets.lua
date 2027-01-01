@@ -533,7 +533,7 @@ test("Widgets: the export modal's close path closes the shared popup", function(
     created[#created + 1] = f
     return f
   end
-  NS.Export:Open({ title = "Export History", providers = {}, csv = function() return "" end })
+  NS.Export:Open({ title = "Export Loot", providers = {}, csv = function() return "" end })
   T.mocks.CreateFrame = stock
   local modal
   for _, f in ipairs(created) do
@@ -617,7 +617,7 @@ test("degraded install: the export modal's refusal builds no frame, on the first
     mocks.CreateFrame = function(...) made = made + 1; return stock(...) end
     local ok, err = pcall(function()
       for _ = 1, 10 do
-        ns.Export:Open({ title = "Export History", providers = {}, csv = function() return "" end })
+        ns.Export:Open({ title = "Export Loot", providers = {}, csv = function() return "" end })
       end
     end)
     mocks.CreateFrame = stock
@@ -629,7 +629,7 @@ test("degraded install: the export modal refuses rather than calling methods on 
   function()
     local ns, lines = loadDegraded()
     ns:InitDB()
-    ns.Export:Open({ title = "Export History", providers = {}, csv = function() return "" end })
+    ns.Export:Open({ title = "Export Loot", providers = {}, csv = function() return "" end })
     local body = table.concat(lines, "\n")
     assertTrue(body:find(ns.LIBKA0S_MISSING, 1, true) ~= nil,
       "the refusal must be explained through the shared cause clause: " .. body)

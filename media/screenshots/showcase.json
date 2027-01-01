@@ -13,9 +13,9 @@
       "setup": [
         "/lh test",
         "/lh toggle to open the History window",
-        "stay on the History tab, no filters set"
+        "stay on the Loot tab, no filters set"
       ],
-      "shows": "The History window's History tab: the filter bar and a full table of sample rows with their sources, values and characters"
+      "shows": "The History window's Loot tab: the filter bar and a full table of sample rows with their sources, values and characters"
     },
     {
       "id": "02-insights",
@@ -412,7 +412,7 @@
     }
   ],
   "skins": {
-    "surface": "the History window in test mode (/lh test, /lh toggle) on the History tab: select each skin in /lh skin and press Apply, close the picker, then capture",
+    "surface": "the History window in test mode (/lh test, /lh toggle) on the Loot tab: select each skin in /lh skin and press Apply, close the picker, then capture",
     "shots": {
       "ka0s": "skin-ka0s.png",
       "obsidian": "skin-obsidian.png",

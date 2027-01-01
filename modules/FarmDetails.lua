@@ -1005,7 +1005,7 @@ end
 local function paintNote(f, s)
   local text
   if f.tab == "Costs" and not costsTracked() then
-    text = L["Costs come from the loss rows History records. Needs Track holdings and losses and Record gold (the General page > Capture)."]
+    text = L["Costs come from the loss rows on the Loot tab. Needs Track holdings and losses and Record gold (the General page > Capture)."]
   elseif f.tab == "Log" and s.trimmed then
     text = NS.FarmKillsView.Cleared(s)
   elseif f.tab == "Log" and (s.logDropped or 0) > 0 then

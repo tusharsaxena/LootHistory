@@ -360,7 +360,7 @@ end
 -- two steps below); the library prints nothing while no host is registered. An older winning copy of
 -- the library has no Announce: then nothing is hosted and nothing prints.
 NS.ANNOUNCE_HOST = "LootHistory"
-local ANNOUNCE_LABELS = { historyWarm = "History" }
+local ANNOUNCE_LABELS = { historyWarm = "Loot" }
 
 --- The host's enabled(): the "Announce load-time indexing in chat" setting AND not stood down AND
 --- not perf-held AND not in test mode. The library reads it at each Begin and when each line is due.

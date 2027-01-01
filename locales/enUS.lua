@@ -177,8 +177,8 @@ NS.L = setmetatable(NS.L or {}, { __index = function(_, k) return k end })
 --                                                             the tab's Apply preset... tooltip
 --   "Replaces your feeds' whole setup, look included."        the preset picker's scope line
 -- and the Insights tab and its sub headers (#60, modules/Browser.lua, FarmInsightsView.lua) --
---   "Insights", "History", "Farm"                             the header and its two buttons; Export
---                                                             and Save name both ("Insights: History")
+--   "Insights", "Loot", "Farm"                                the header and its two buttons; Export
+--                                                             and Save name both ("Insights: Loot")
 -- and the farm tabs' two-row bar (R8-LH3, modules/BrowserFilterBar.lua, FarmTab.lua, FarmInsightsView.lua) --
 --   "Search sessions or zones…"                               the farm tabs' Search placeholder
 --   "Group: Week"                                             the Farm tab's fourth Group mode
@@ -221,7 +221,7 @@ NS.L = setmetatable(NS.L or {}, { __index = function(_, k) return k end })
 --   "Profit leaves out gold moved between your characters" / "Gold insights" / "Section" / "Label" / "Share"
 -- and the Log and Kills tabs of a farm session whose detail the retention cleared (modules/FarmKillsView.lua) --
 --   "Cleared with old history (Keep history for). The session's totals are kept." / "Cleared with old history."
--- and the heatmap on Insights: History (modules/Analytics.lua, AnalyticsCharts.lua, LibKa0s#169) --
+-- and the heatmap on Insights: Loot (modules/Analytics.lua, AnalyticsCharts.lua, LibKa0s#169) --
 --   "When you loot" / "Gains" / "Fewer" / "More" / "Sunday" / "Tuesday" to "Saturday"
 --   "Green hours have the fewest gains, red ones the most."
 -- and the gold data source for broker displays (modules/GoldBroker.lua) --
@@ -247,7 +247,7 @@ NS.L = setmetatable(NS.L or {}, { __index = function(_, k) return k end })
 -- skin that painted this session) --
 --   "Reload your interface (/reload) to finish changing the skin."
 -- and the load-time indexing notice (LN-AD-LootHistory, core/LifecycleSetup.lua NS.AnnounceHost) --
---   "History"                                                 the History window warm-up's job name
+--   "Loot"                                                    the History window warm-up's job name
 --   the library's ANNOUNCE_STRINGS keys (ANNOUNCE_DONE "Indexing done: %s", no start line since
 --   v1.140.1, ANNOUNCE_SECONDS, ANNOUNCE_STEPS, ANNOUNCE_PAUSED and the ANNOUNCE_JOB_* names): the
 --   host passes NS.L as its `L`, read with rawget, so a key listed here overrides the English

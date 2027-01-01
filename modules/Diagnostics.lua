@@ -426,7 +426,7 @@ local function browserFilters(out)
   end
   local chars = 0
   for _, on in pairs(type(f.char) == "table" and f.char or {}) do if on then chars = chars + 1 end end
-  out:add(TAG, "browser: tab %s, range %s, characters %s, filters %s", B:ActiveTab(), B:DateRange(),
+  out:add(TAG, "browser: tab %s, range %s, characters %s, filters %s", B:TabTitle(B:ActiveTab()), B:DateRange(),
     chars > 0 and chars or "all", #parts > 0 and out:plain(table.concat(parts, ", ")) or "none")
 end
 
