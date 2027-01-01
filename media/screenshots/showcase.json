@@ -84,15 +84,14 @@
       "shows": "Gold's Income & Expenses page: each source with its green and red bars, the Income, Expenses and Net totals, and the gold moved between characters, not counted"
     },
     {
-      "id": "08-farm",
-      "file": "08-farm.png",
+      "id": "08-farm-sessions",
+      "file": "08-farm-sessions.png",
       "skin": "ka0s",
       "setup": [
-        "Close the History window",
-        "/lh farm test (the sample farm panel opens with its sessions list beside it)",
-        "Move both clear of your own bars"
+        "/lh test",
+        "/lh show, Farm tab, Sessions page"
       ],
-      "shows": "The farm panel and the Farm sessions list side by side"
+      "shows": "Farm's Sessions page: the saved runs by date with their zone, time, take and take per hour, and the gold and blue stars"
     },
     {
       "id": "09-farm-insights",
@@ -103,6 +102,46 @@
         "/lh show, Farm tab, Insights page, scrolled to the top"
       ],
       "shows": "Farm's Insights page: session totals, value per hour by session, the By zone table and top items"
+    },
+    {
+      "id": "10-gold-insights",
+      "file": "10-gold-insights.png",
+      "skin": "ka0s",
+      "setup": [
+        "Hide names first: /console UnitNameOwn 0, UnitNameFriendlyPlayerName 0, UnitNameEnemyPlayerName 0",
+        "/lh history test (fills only the History window, so no sample toast or tooltip covers it, and opens it)",
+        "Gold tab, Insights page, scrolled to the top"
+      ],
+      "shows": "Gold's Insights page: the cards, where gold comes from and goes, profit by character and When you earn gold"
+    },
+    {
+      "id": "11-item-tooltip",
+      "file": "11-item-tooltip.png",
+      "skin": "ka0s",
+      "setup": [
+        "/lh tooltip test"
+      ],
+      "shows": "The sample item tooltip with its Loot History: Holdings block: each character's counts by place, and the total"
+    },
+    {
+      "id": "12-farm-panel",
+      "file": "12-farm-panel.png",
+      "skin": "ka0s",
+      "setup": [
+        "/lh farm test"
+      ],
+      "shows": "The farm panel: vendor and auction value with the take per hour, the session table and the activity counts"
+    },
+    {
+      "id": "13-gold-tooltip",
+      "file": "13-gold-tooltip.png",
+      "skin": "ka0s",
+      "setup": [
+        "/lh history test",
+        "Hover Loot History: Gold on a broker bar (EllesmereUI's, for example)",
+        "Take the screenshot without moving the mouse"
+      ],
+      "shows": "The gold tooltip under its amber strip: each sample character's gold with a bar, the 30 day line and the change by period"
     }
   ],
   "slides": [
@@ -296,7 +335,45 @@
       ]
     },
     {
-      "id": "06-gold-summary",
+      "id": "06-item-tooltip",
+      "layout": "callouts",
+      "shot": "11-item-tooltip",
+      "kicker": "ITEM TOOLTIPS",
+      "headline": [
+        "Who has it,",
+        "and where"
+      ],
+      "body": "Every item and currency tooltip lists what each character holds,\nin which bag or bank, and the total across your account.",
+      "crop": "auto",
+      "callouts": [
+        {
+          "title": "By place",
+          "text": "Bags, bank, mail, auctions and worn gear",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "Every character",
+          "text": "Your own counts live, an alt's from its last login",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "One key",
+          "text": "Ctrl-Alt-L opens the item in Loot History",
+          "target": [
+            0.5,
+            0.5
+          ]
+        }
+      ]
+    },
+    {
+      "id": "07-gold-summary",
       "layout": "callouts",
       "shot": "06-gold-summary",
       "kicker": "GOLD",
@@ -339,7 +416,7 @@
       ]
     },
     {
-      "id": "07-gold-income",
+      "id": "08-gold-income",
       "layout": "callouts",
       "shot": "07-gold-income",
       "kicker": "INCOME AND EXPENSES",
@@ -382,9 +459,98 @@
       ]
     },
     {
-      "id": "08-farm",
+      "id": "09-gold-insights",
       "layout": "callouts",
-      "shot": "08-farm",
+      "shot": "10-gold-insights",
+      "kicker": "GOLD INSIGHTS",
+      "headline": [
+        "How you make",
+        "your gold"
+      ],
+      "body": "Any period summed up: profit, your best day, the biggest source\nand cost, and the hours and weekdays that earn the most.",
+      "crop": [
+        884,
+        300,
+        1672,
+        840
+      ],
+      "callouts": [
+        {
+          "title": "At a glance",
+          "text": "Profit, average per day and best day",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "Comes from, goes to",
+          "text": "Each source with its share",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "By character",
+          "text": "Who made gold and who spent it",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "When you earn gold",
+          "text": "By weekday and hour",
+          "target": [
+            0.5,
+            0.5
+          ]
+        }
+      ]
+    },
+    {
+      "id": "10-gold-tooltip",
+      "layout": "callouts",
+      "shot": "13-gold-tooltip",
+      "kicker": "ON YOUR DATA BAR",
+      "headline": [
+        "Your gold,",
+        "one hover away"
+      ],
+      "body": "Add Loot History: Gold to a broker bar such as EllesmereUI's or Titan Panel\nand hover it for every character, 30 days and each period's change.",
+      "crop": "auto",
+      "callouts": [
+        {
+          "title": "Characters",
+          "text": "Each one's gold against the richest",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "Last 30 days",
+          "text": "Everyone's gold as a line",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "Change",
+          "text": "From this session to this year",
+          "target": [
+            0.5,
+            0.5
+          ]
+        }
+      ]
+    },
+    {
+      "id": "11-farm",
+      "layout": "callouts",
+      "shot": "12-farm-panel",
       "kicker": "FARM MODE",
       "headline": [
         "What your farm",
@@ -425,9 +591,9 @@
       ]
     },
     {
-      "id": "09-farm-sessions",
+      "id": "12-farm-sessions",
       "layout": "callouts",
-      "shot": "08-farm",
+      "shot": "08-farm-sessions",
       "kicker": "FARM SESSIONS",
       "headline": [
         "Every run,",
@@ -435,10 +601,10 @@
       ],
       "body": "Finished runs are saved by zone with their time and take,\nand a star marks the best per hour in each zone.",
       "crop": [
-        434,
-        576,
-        624,
-        408
+        884,
+        300,
+        1672,
+        840
       ],
       "callouts": [
         {
@@ -468,7 +634,7 @@
       ]
     },
     {
-      "id": "10-farm-insights",
+      "id": "13-farm-insights",
       "layout": "callouts",
       "shot": "09-farm-insights",
       "kicker": "FARM INSIGHTS",
@@ -511,7 +677,7 @@
       ]
     },
     {
-      "id": "11-skins",
+      "id": "14-skins",
       "layout": "skins",
       "headline": [
         "Nine skins,",
